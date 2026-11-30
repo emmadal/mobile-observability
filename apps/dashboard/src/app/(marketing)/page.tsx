@@ -354,7 +354,7 @@ function HowItWorks() {
               <pre className="p-5 font-mono text-xs leading-7 text-ink-2">
                 {STEPS.map((line, index) => (
                   <span
-                    key={index}
+                    key={line || 'blank'}
                     className={`m-type block ${index === 0 ? '' : ['m-i-1', 'm-i-2', 'm-i-3', 'm-i-4', 'm-i-5'][index - 1]}`}
                   >
                     {line || ' '}
