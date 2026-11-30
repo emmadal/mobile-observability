@@ -10,7 +10,6 @@ import {
 } from '@/components/marketing/bits';
 import { FEATURES, type FeatureContent, featureForSlug } from '@/components/marketing/features';
 
-
 const SLUGS = FEATURES.map((feature) => feature.slug);
 
 /** Feature page by slug: /features/{crashes,network,sessions,performance}. */

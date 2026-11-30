@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CtaBlock, IncludedPoint, SectionHeading } from '@/components/marketing/bits';
+import { CtaBlock, IncludedPoint } from '@/components/marketing/bits';
 
 import { MOBS_ENV } from '@/features/projects/env-snippet';
 

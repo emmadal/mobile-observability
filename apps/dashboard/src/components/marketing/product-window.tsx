@@ -61,7 +61,7 @@ function Bars({
         const barHeight = (value / 100) * height;
         return (
           <rect
-            key={index}
+            key={value}
             className={`m-bar ${['m-i-1', 'm-i-2', 'm-i-3', 'm-i-4', 'm-i-5', 'm-i-6'][index % 6]} ${classFor?.(value) ?? 'fill-series/80'}`}
             x={index * (barWidth + gap)}
             y={height - barHeight}
@@ -200,7 +200,12 @@ export function SessionTimeline() {
 export function RequestRows() {
   const rows = [
     { status: '200', tone: 'bg-good/10 text-good', text: 'GET /api/catalog', ms: '118 ms' },
-    { status: '500', tone: 'bg-critical/10 text-critical', text: 'POST /api/identity/token', ms: '412 ms' },
+    {
+      status: '500',
+      tone: 'bg-critical/10 text-critical',
+      text: 'POST /api/identity/token',
+      ms: '412 ms',
+    },
     { status: 'ERR', tone: 'bg-warning/10 text-warning', text: 'GET /api/cart', ms: 'timed out' },
     { status: '200', tone: 'bg-good/10 text-good', text: 'GET /api/session', ms: '96 ms' },
   ];
@@ -211,7 +216,9 @@ export function RequestRows() {
           key={row.text}
           className={`m-row ${['m-i-1', 'm-i-2', 'm-i-3', 'm-i-4'][index]} flex items-center gap-3 text-xs`}
         >
-          <span className={`w-11 shrink-0 rounded-md px-1.5 py-0.5 text-center font-mono text-2xs font-semibold ${row.tone}`}>
+          <span
+            className={`w-11 shrink-0 rounded-md px-1.5 py-0.5 text-center font-mono text-2xs font-semibold ${row.tone}`}
+          >
             {row.status}
           </span>
           <span className="min-w-0 flex-1 truncate font-mono text-ink-2">{row.text}</span>

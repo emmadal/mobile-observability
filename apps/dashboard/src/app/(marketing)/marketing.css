@@ -271,18 +271,20 @@
     animation: m-in-up 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
 
-  /* Bars of the mini charts: grow from the baseline when in view. */
+  /* SVG rects grow from their own baseline (motion-independent). */
+  .m-bar {
+    transform-box: fill-box;
+    transform-origin: bottom;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
   .m-armed .m-bar {
     transform: scaleY(0.04);
     transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1) var(--m-i, 0s);
   }
   .m-inview .m-bar {
     transform: scaleY(1);
-  }
-  /* SVG rects grow from their own baseline. */
-  .m-bar {
-    transform-box: fill-box;
-    transform-origin: bottom;
   }
 
   /* Rows of the mini lists: slide in one after another. */
@@ -343,7 +345,13 @@
 
 /* Gradient accent text: one phrase, pan slowly. */
 .m-gradient {
-  background: linear-gradient(100deg, var(--color-series), #7a5cf0 45%, #2ab6f0 80%, var(--color-series));
+  background: linear-gradient(
+    100deg,
+    var(--color-series),
+    #7a5cf0 45%,
+    #2ab6f0 80%,
+    var(--color-series)
+  );
   background-size: 220% 100%;
   background-clip: text;
   -webkit-background-clip: text;

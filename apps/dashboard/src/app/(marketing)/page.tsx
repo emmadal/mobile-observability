@@ -11,8 +11,8 @@ import {
   IssueRows,
   LaunchChart,
   RequestRows,
-  SessionTimeline,
   SessionsChart,
+  SessionTimeline,
 } from '@/components/marketing/product-window';
 import { CountUp, Reveal } from '@/components/marketing/reveal';
 import { formatLimit, PLANS } from '@/lib/billing/plans';
@@ -60,8 +60,8 @@ function Hero() {
           it.
         </h1>
         <p className="m-rise m-delay-2 mt-7 max-w-xl text-lg leading-relaxed text-ink-2 sm:text-xl">
-          Crashes with readable stack traces, the requests around them, the session they happened
-          in — and the launch times your users feel.
+          Crashes with readable stack traces, the requests around them, the session they happened in
+          — and the launch times your users feel.
         </p>
         <div className="m-rise m-delay-3 mt-9 flex flex-wrap items-center gap-4">
           <Link href="/signup" className={`${heroButtonClass} m-cta`}>
@@ -172,7 +172,10 @@ function FeatureRows() {
             href="/features/crashes"
             title="Crashes & errors"
             body="Identical crashes group into one issue with its stack resolved against the source maps your CI uploaded. Fix the top item, fix hundreds of sessions."
-            points={['Symbolicated traces, regression markers', 'Breadcrumbs in order, capped on device']}
+            points={[
+              'Symbolicated traces, regression markers',
+              'Breadcrumbs in order, capped on device',
+            ]}
             mock={
               <MiniWindow title="Issues · checkout-flow">
                 <IssueRows />
@@ -284,7 +287,14 @@ function MiniWindow({ title, children }: { title: string; children: React.ReactN
   );
 }
 
-const STEPS = ['npx expo install @mobile-observability/react-native', '', 'Observe.configure({', '  apiKey: process.env.EXPO_PUBLIC_MOBS_KEY,', '  endpoint: process.env.EXPO_PUBLIC_MOBS_ENDPOINT,', '});'];
+const STEPS = [
+  'npx expo install @mobile-observability/react-native',
+  '',
+  'Observe.configure({',
+  '  apiKey: process.env.EXPO_PUBLIC_MOBS_KEY,',
+  '  endpoint: process.env.EXPO_PUBLIC_MOBS_ENDPOINT,',
+  '});',
+];
 
 function HowItWorks() {
   return (
@@ -343,7 +353,10 @@ function HowItWorks() {
               </div>
               <pre className="p-5 font-mono text-xs leading-7 text-ink-2">
                 {STEPS.map((line, index) => (
-                  <span key={index} className={`m-type block ${index === 0 ? '' : ['m-i-1', 'm-i-2', 'm-i-3', 'm-i-4', 'm-i-5'][index - 1]}`}>
+                  <span
+                    key={index}
+                    className={`m-type block ${index === 0 ? '' : ['m-i-1', 'm-i-2', 'm-i-3', 'm-i-4', 'm-i-5'][index - 1]}`}
+                  >
                     {line || ' '}
                   </span>
                 ))}
