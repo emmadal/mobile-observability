@@ -8,7 +8,10 @@
         "DATABASE_URL",
         "BETTER_AUTH_SECRET",
         "BETTER_AUTH_URL",
-        "MAIL_PROVIDER_CONFIGURED",
+        "RESEND_API_KEY",
+        "MAIL_FROM",
+        "PUBLIC_SIGNUP_ENABLED",
+        "BILLING_ENABLED",
         "NEXT_TELEMETRY_DISABLED"
       ]
     },

@@ -10,7 +10,7 @@ import { assertCanAdd, PlanLimitError } from '@/lib/billing/limits';
 import { isPublicSignupEnabled } from '@/lib/flags';
 
 import { canCreateAccount, canCreateOrganization, INVITE_ONLY_MESSAGE } from './access-policy';
-import { sendEmail } from './mailer';
+import { isMailConfigured, sendEmail } from './mailer';
 
 const secret = process.env.BETTER_AUTH_SECRET;
 if (!secret || secret.length < 16) {
@@ -75,8 +75,8 @@ export const authOptions = {
       allowUserToCreateOrganization: (user) => canCreateOrganization(user.id),
       // Invitations are shared as links from Settings; no email provider is required.
       sendInvitationEmail: async () => undefined,
-      // With a mail provider configured, invitees must also prove email ownership.
-      requireEmailVerificationOnInvitation: process.env.MAIL_PROVIDER_CONFIGURED === 'true',
+      // With email configured, invitees must also prove email ownership.
+      requireEmailVerificationOnInvitation: isMailConfigured(),
       invitationExpiresIn: 7 * 24 * 60 * 60,
       // Plan seats: members plus pending invitations (Better Auth caps both
       // at 100 by default, which would also cap "unlimited" plans).

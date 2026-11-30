@@ -125,7 +125,7 @@ Hardening tips: keep the Postgres port off the public interface (drop the `5433:
 - **External Postgres** (managed or self-managed): point `DATABASE_URL` at it, remove the local `db` service, and run migrations before starting the app: `docker build --target migrations -t mobs-migrate . && docker run --rm -e DATABASE_URL=postgres://… mobs-migrate`.
 - **Multiple app instances** behind a load balancer: build and run every instance with the same `NEXT_SERVER_ACTIONS_ENCRYPTION_KEY` (base64, 16/24/32 bytes) so Server Action encryption keys match, and consider a [shared cache handler](https://nextjs.org/docs/app/building-your-application/caching) for the Next.js cache.
 - **Rolling deployments**: set `deploymentId` in `next.config.ts` to enable version-skew protection.
-- **Email**: no provider ships by default. Verification links are logged in development; wire a provider in `apps/dashboard/src/lib/auth/mailer.ts` and set `MAIL_PROVIDER_CONFIGURED=true`.
+- **Email**: set `RESEND_API_KEY` and `MAIL_FROM` (a sender on a domain verified in [Resend](https://resend.com)) to send verification and invitation emails. Without them, links are logged in development only.
 
 ### Updating
 
