@@ -1,16 +1,19 @@
 import type { Breadcrumb, Frame } from '@mobile-observability/protocol';
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   bigserial,
   boolean,
   check,
   customType,
+  date,
   doublePrecision,
   index,
   integer,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   real,
   smallint,
   text,
@@ -351,6 +354,23 @@ export const workspaceClaim = pgTable(
     claimedAt: createdAt(),
   },
   (table) => [check('workspace_claim_singleton', sql`${table.id} = 1`)],
+);
+
+/**
+ * Telemetry items accepted per organization and UTC month, for the plan
+ * quota (src/server/ingest/quota.ts) and Settings → Billing.
+ */
+export const usageCounters = pgTable(
+  'usage_counters',
+  {
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    /** First day of the UTC month. */
+    period: date({ mode: 'string' }).notNull(),
+    items: bigint({ mode: 'number' }).default(0).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.period] })],
 );
 
 /** Threshold alerts per project, evaluated at ingest with a 60 s throttle. */

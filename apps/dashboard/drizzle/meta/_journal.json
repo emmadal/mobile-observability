@@ -85,6 +85,13 @@
       "when": 1796062822204,
       "tag": "0011_billing-plan-override",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796063018936,
+      "tag": "0012_usage-counters",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import { resolveKey } from '../keys/resolve';
 import { BodyDecodeError, BodyTooLargeError, decodeBody, readLimitedBody } from './body';
 import { clientContextOf } from './client-context';
 import { processEnvelope } from './process-envelope';
+import { admitItems, QUOTA_HEADER } from './quota';
 import { RateLimiter } from './rate-limit';
 
 const limiter = new RateLimiter();
@@ -59,9 +60,22 @@ export async function handleEnvelope(
   if (!parsed.ok)
     return json(400, { error: 'invalid_envelope', issues: parsed.issues.slice(0, 20) });
 
+  const entitlements = await getCachedEntitlements(project.organizationId, db);
+  const { features, limits } = entitlements;
+  // Plans count items per UTC month; self-hosted instances (planId null) do not.
+  if (entitlements.planId !== null) {
+    const count = parsed.envelope.items.length;
+    if (!(await admitItems(db, project.organizationId, count, limits.monthlyItems, now()))) {
+      return json(
+        202,
+        { accepted: 0, dropped: count + parsed.droppedItems, quotaExceeded: true },
+        { [QUOTA_HEADER]: 'exceeded' },
+      );
+    }
+  }
+
   let result: Awaited<ReturnType<typeof processEnvelope>>;
   try {
-    const { features, limits } = await getCachedEntitlements(project.organizationId, db);
     result = await processEnvelope(db, project, parsed.envelope, now(), clientContextOf(request), {
       fullRequestDetails: features.fullRequestDetails,
       retentionDays: limits.retentionDays,
