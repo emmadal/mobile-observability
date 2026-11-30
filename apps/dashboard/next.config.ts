@@ -6,13 +6,20 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-DNS-Prefetch-Control', value: 'off' },
   { key: 'X-Frame-Options', value: 'DENY' },
-  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+  {
+    key: 'Permissions-Policy',
+    value: 'camera=(), microphone=(), geolocation=()',
+  },
 ];
 
 const nextConfig: NextConfig = {
   // Minimal runtime image for self-hosting (see the root Dockerfile).
   output: 'standalone',
   poweredByHeader: false,
+  compress: true,
+  reactCompiler: {
+    compilationMode: 'infer',
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
