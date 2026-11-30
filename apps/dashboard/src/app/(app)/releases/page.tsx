@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import { HealthBadge, PageHeader, Panel } from '@/components/ui';
+import { UpgradePanel } from '@/features/billing/upgrade-panel';
 import { parseOverviewFilters, rangeLabel, resolveWindow } from '@/features/overview/filters';
 import { formatDuration } from '@/features/overview/format';
 import { OverviewFrame } from '@/features/overview/overview-frame';
@@ -14,6 +15,7 @@ import {
   platformLabel,
   timeAgo,
 } from '@/features/telemetry/format';
+import { getEntitlements } from '@/lib/billing/entitlements';
 
 export const metadata = { title: 'Releases' };
 
@@ -39,6 +41,17 @@ async function ReleasesContent({ searchParams }: Pick<PageProps<'/releases'>, 's
       <div className="px-5 py-8 sm:px-8">
         <p className="text-sm text-ink-2">This account is not part of a workspace yet.</p>
       </div>
+    );
+  }
+
+  const { features } = await getEntitlements(context.organizationId);
+  if (!features.releases) {
+    return (
+      <UpgradePanel
+        feature="Releases"
+        plan="starter"
+        description="See crash-free rate, adoption and errors for every app version, build and OTA update, and spot a bad release before your users do."
+      />
     );
   }
 
