@@ -19,6 +19,10 @@ describe('safeNextPath', () => {
     'javascript:alert(1)',
     ' /settings',
     '/%2F%2Fevil.com/x',
+    '/.//evil.com',
+    '/..//evil.com',
+    '/a/../..//evil.com',
+    '/./\u002f/evil.com',
     '',
   ])('rejects %j', (raw) => {
     const result = safeNextPath(raw);

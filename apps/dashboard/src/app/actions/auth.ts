@@ -52,11 +52,18 @@ export interface AuthFormState {
   sent?: { email: string };
 }
 
-/** Client IP as seen by the Vercel edge (first X-Forwarded-For hop). */
+/**
+ * Client IP for rate limits. Vercel sets x-real-ip (and overwrites
+ * x-forwarded-for) itself, so clients cannot spoof it there; self-hosted
+ * deployments must have their proxy set x-real-ip.
+ */
 async function clientIp(): Promise<string | null> {
   const requestHeaders = await headers();
-  const forwarded = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim();
-  return forwarded || requestHeaders.get('x-real-ip') || null;
+  return (
+    requestHeaders.get('x-real-ip')?.trim() ||
+    requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    null
+  );
 }
 
 function fieldErrors(error: z.ZodError): AuthFormState['fieldErrors'] {

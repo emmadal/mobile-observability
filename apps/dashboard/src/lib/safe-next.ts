@@ -27,5 +27,8 @@ export function safeNextPath(raw: unknown, fallback = '/'): string {
     return fallback;
   }
   if (url.origin !== BASE) return fallback;
+  // Dot segments can normalize into a protocol-relative path (`/.//evil.com`
+  // becomes `//evil.com`): check the result, not only the input.
+  if (url.pathname.startsWith('//') || url.pathname.includes('\\')) return fallback;
   return `${url.pathname}${url.search}${url.hash}`;
 }

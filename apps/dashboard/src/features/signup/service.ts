@@ -19,10 +19,11 @@ export const SIGNUPS_PER_IP_PER_HOUR = 5;
 export const LINKS_PER_EMAIL_PER_HOUR = 3;
 
 /**
- * Links sent to one address per hour from all IPs: high enough that one
- * attacker (5 requests per IP per hour) cannot lock the owner out of recovery.
+ * Links sent to one address per hour from all IPs. A tradeoff: low enough to
+ * cap email bombing of one inbox, high enough that a single attacker IP (3
+ * links per address per hour) cannot lock the owner out of recovery.
  */
-const LINKS_PER_EMAIL_PER_HOUR_GLOBAL = 20;
+const LINKS_PER_EMAIL_PER_HOUR_GLOBAL = 10;
 
 /** Every sign-up answer takes at least this long (no timing side channel). */
 const MIN_RESPONSE_MS = 800;
