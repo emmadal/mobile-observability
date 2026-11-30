@@ -1,7 +1,13 @@
 'use client';
 
 import { type InputHTMLAttributes, useActionState } from 'react';
-import { type AuthFormState, acceptInvitation, setUpWorkspace, signIn } from '@/app/actions/auth';
+import {
+  type AuthFormState,
+  acceptInvitation,
+  setUpWorkspace,
+  signIn,
+  signUp,
+} from '@/app/actions/auth';
 import { FieldError, FormError, inputClass, labelClass, primaryButtonClass } from '@/components/ui';
 
 const initialState: AuthFormState = {};
@@ -93,8 +99,55 @@ export function SetupForm() {
   );
 }
 
+/** Shown after public sign-up: the account waits for its email link. */
+function CheckInbox({ email }: { email: string }) {
+  return (
+    <div role="status" className="rounded-lg border border-line bg-panel px-5 py-6">
+      <p className="font-medium text-ink">Check your inbox</p>
+      <p className="mt-2 text-sm text-ink-2">
+        We sent a verification link to <span className="font-medium text-ink">{email}</span>. Open
+        it within 24 hours to finish creating your account. No email? Check your spam folder, or
+        sign in to get a new link.
+      </p>
+    </div>
+  );
+}
+
+export function SignUpForm({ plan }: { plan?: string }) {
+  const [state, action, pending] = useActionState(signUp, initialState);
+  if (state.sent) return <CheckInbox email={state.sent.email} />;
+  return (
+    <form action={action} className="flex flex-col gap-5">
+      {plan ? <input type="hidden" name="plan" value={plan} /> : null}
+      <Field name="name" label="Your name" autoComplete="name" required state={state} />
+      <Field
+        name="email"
+        label="Work email"
+        type="email"
+        autoComplete="email"
+        required
+        state={state}
+      />
+      <Field
+        name="password"
+        label="Password"
+        type="password"
+        autoComplete="new-password"
+        minLength={10}
+        required
+        state={state}
+      />
+      <FormError message={state.error} />
+      <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
+        {pending ? 'Creating your account…' : 'Create account'}
+      </button>
+    </form>
+  );
+}
+
 export function InvitationForm({ invitationId, email }: { invitationId: string; email: string }) {
   const [state, action, pending] = useActionState(acceptInvitation, initialState);
+  if (state.sent) return <CheckInbox email={state.sent.email} />;
   return (
     <form action={action} className="flex flex-col gap-5">
       <input type="hidden" name="invitation" value={invitationId} />

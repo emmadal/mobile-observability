@@ -9,7 +9,13 @@ import { getEntitlements } from '@/lib/billing/entitlements';
 import { assertCanAdd, PlanLimitError } from '@/lib/billing/limits';
 import { isPublicSignupEnabled } from '@/lib/flags';
 
-import { canCreateAccount, canCreateOrganization, INVITE_ONLY_MESSAGE } from './access-policy';
+import {
+  canCreateAccount,
+  canCreateOrganization,
+  createPersonalOrganization,
+  INVITE_ONLY_MESSAGE,
+} from './access-policy';
+import { verificationEmail } from './emails';
 import { isMailConfigured, sendEmail } from './mailer';
 
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -46,17 +52,21 @@ export const authOptions = {
           }
           return { data: newUser };
         },
+        after: async (createdUser) => {
+          await createPersonalOrganization(createdUser);
+        },
       },
     },
   },
   emailVerification: {
-    sendOnSignUp: false,
+    // Public sign-up: the link goes out at sign-up and again on a sign-in
+    // attempt before verification; following it signs the visitor in.
+    sendOnSignUp: isPublicSignupEnabled(),
+    sendOnSignIn: isPublicSignupEnabled(),
+    autoSignInAfterVerification: true,
+    expiresIn: 24 * 60 * 60,
     sendVerificationEmail: async ({ user, url }) => {
-      await sendEmail({
-        to: user.email,
-        subject: 'Verify your email',
-        text: `Verify your email: ${url}`,
-      });
+      await sendEmail({ to: user.email, ...verificationEmail(url) });
     },
   },
   emailAndPassword: {

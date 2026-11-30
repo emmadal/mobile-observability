@@ -373,6 +373,16 @@ export const usageCounters = pgTable(
   (table) => [primaryKey({ columns: [table.organizationId, table.period] })],
 );
 
+/**
+ * Fixed-window counters for abuse limits that must hold across serverless
+ * instances (sign-up attempts per IP). See src/server/db/rate-limit.ts.
+ */
+export const rateLimits = pgTable('rate_limits', {
+  key: text().primaryKey(),
+  count: integer().notNull(),
+  windowStart: timestamp({ withTimezone: true }).notNull(),
+});
+
 /** Threshold alerts per project, evaluated at ingest with a 60 s throttle. */
 export const alertRules = pgTable(
   'alert_rules',

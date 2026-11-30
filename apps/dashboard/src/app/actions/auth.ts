@@ -5,9 +5,12 @@ import { applySetCookies } from 'better-auth/cookies/utils';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { DASHBOARD_HOME, registerAccount } from '@/features/signup/service';
 import { getInvitationForSignup } from '@/features/team/service';
 import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
 import { auth } from '@/lib/auth/server';
+import { isPlanId } from '@/lib/billing/plans';
+import { isPublicSignupEnabled } from '@/lib/flags';
 import { slugify } from '@/lib/slug';
 
 const credentialsSchema = z.object({
@@ -29,9 +32,20 @@ const invitationSchema = z.object({
   password: credentialsSchema.shape.password,
 });
 
+const signUpSchema = credentialsSchema.extend({ name: nameSchema });
+
 export interface AuthFormState {
   error?: string;
   fieldErrors?: Partial<Record<'name' | 'email' | 'password' | 'organization', string>>;
+  /** Public sign-up: a verification link was emailed to this address. */
+  sent?: { email: string };
+}
+
+/** Client IP as seen by the Vercel edge (first X-Forwarded-For hop). */
+async function clientIp(): Promise<string | null> {
+  const requestHeaders = await headers();
+  const forwarded = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim();
+  return forwarded || requestHeaders.get('x-real-ip') || null;
 }
 
 /** Same-origin relative paths only; blocks protocol-relative //host and \ tricks. */
@@ -117,6 +131,31 @@ export async function setUpWorkspace(
   redirect('/');
 }
 
+/** Public sign-up: creates the account and emails its verification link. */
+export async function signUp(_state: AuthFormState, formData: FormData): Promise<AuthFormState> {
+  const parsed = signUpSchema.safeParse({
+    name: formData.get('name'),
+    email: formData.get('email'),
+    password: formData.get('password'),
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+  const plan = formData.get('plan');
+  const result = await registerAccount({
+    ...parsed.data,
+    plan: isPlanId(plan) ? plan : null,
+    ip: await clientIp(),
+  });
+  if (!result.ok) return { error: result.error };
+  return { sent: { email: parsed.data.email } };
+}
+
+/** Signed-in invitee (public sign-up): joins the organization of the link. */
+export async function joinInvitation(formData: FormData): Promise<void> {
+  const invitationId = String(formData.get('invitation') ?? '').slice(0, 128);
+  await auth.api.acceptInvitation({ body: { invitationId }, headers: await headers() });
+  redirect(DASHBOARD_HOME);
+}
+
 /** Invitation link: creates the invitee's account and joins the organization. */
 export async function acceptInvitation(
   _state: AuthFormState,
@@ -132,6 +171,21 @@ export async function acceptInvitation(
   const invitation = await getInvitationForSignup(parsed.data.invitation);
   if (!invitation) {
     return { error: 'This invite link has expired or was revoked. Ask for a new one.' };
+  }
+
+  // Public sign-up: the address must be proven first; the verification link
+  // signs the invitee in on the join page.
+  if (isPublicSignupEnabled()) {
+    const result = await registerAccount({
+      name: parsed.data.name,
+      email: invitation.email,
+      password: parsed.data.password,
+      plan: null,
+      ip: await clientIp(),
+      callbackURL: `/join/${invitation.id}`,
+    });
+    if (!result.ok) return { error: result.error };
+    return { sent: { email: invitation.email } };
   }
 
   try {
@@ -163,7 +217,14 @@ export async function signIn(_state: AuthFormState, formData: FormData): Promise
   try {
     await auth.api.signInEmail({ body: parsed.data });
   } catch (error) {
-    if (error instanceof APIError) return { error: formError(error) };
+    if (error instanceof APIError) {
+      if (Number(error.statusCode) === 403) {
+        return {
+          error: 'Verify your email first. We just sent you a new link.',
+        };
+      }
+      return { error: formError(error) };
+    }
     throw error;
   }
 
