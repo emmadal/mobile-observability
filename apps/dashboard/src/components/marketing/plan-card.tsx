@@ -58,9 +58,22 @@ export function PlanCard({
       </Link>
       <ul className="flex flex-col gap-2.5 border-t border-line pt-5">
         {plan.rows.map((row) => (
-          <li key={row} className="flex items-start gap-2.5 text-sm text-ink-2">
-            <CheckIcon className="mt-0.5 size-4 shrink-0 text-good" />
-            <span>{row}</span>
+          <li
+            key={row.text}
+            className={`flex items-start gap-2.5 text-sm ${
+              row.included ? 'text-ink-2' : 'text-ink-3/70'
+            }`}
+          >
+            {row.included ? (
+              <CheckIcon className="mt-0.5 size-4 shrink-0 text-good" />
+            ) : (
+              <span aria-hidden="true" className="mt-0.5 w-4 shrink-0 text-center text-ink-3">
+                —
+              </span>
+            )}
+            <span className={row.included ? '' : 'line-through decoration-line-strong'}>
+              {row.text}
+            </span>
           </li>
         ))}
       </ul>

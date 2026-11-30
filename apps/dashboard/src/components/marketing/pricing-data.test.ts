@@ -20,20 +20,23 @@ describe('planCards', () => {
   it('spells the limits out the way the catalog states them', () => {
     const [free] = planCards();
     expect(free?.rows).toEqual([
-      '1 project',
-      '1 member',
-      '10K telemetry items / month',
-      '7 days retention',
-      '0 alert rules',
-      'Overview, issues, sessions, network and events',
-      'Request status, method and path',
-      'Documentation',
+      { text: '1 project', included: true },
+      { text: '1 member', included: true },
+      { text: '5K telemetry items / month', included: true },
+      { text: '7 days retention', included: true },
+      { text: '0 alert rules', included: true },
+      { text: 'Releases page', included: false },
+      { text: 'Sessions, network and events pages', included: false },
+      { text: 'Full request URLs and bodies', included: false },
+      { text: 'Documentation', included: true },
     ]);
   });
 
   it('shows unlimited as a word, never as a number', () => {
     const [, , enterprise] = planCards();
-    expect(enterprise?.rows[0]).toBe(`${formatLimit(Number.POSITIVE_INFINITY)} projects`);
-    expect(enterprise?.rows).toContain('Unlimited alert rules');
+    expect(enterprise?.rows[0]?.text).toBe(`${formatLimit(Number.POSITIVE_INFINITY)} projects`);
+    expect(enterprise?.rows.find((row) => row.text === 'Unlimited alert rules')?.included).toBe(
+      true,
+    );
   });
 });

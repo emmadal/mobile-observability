@@ -2,6 +2,7 @@ import { HEADERS } from '@mobile-observability/protocol';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { requests, usageCounters } from '@/db/schema';
+import { PLANS } from '@/lib/billing/plans';
 import {
   createTestProject,
   db,
@@ -15,7 +16,7 @@ import { handleEnvelope } from './handle-envelope';
 import { periodOf } from './quota';
 import { RateLimiter } from './rate-limit';
 
-const FREE_QUOTA = 10_000;
+const FREE_QUOTA = PLANS.free.limits.monthlyItems;
 const NOV_15 = Date.UTC(2026, 10, 15, 12);
 const DEC_01 = Date.UTC(2026, 11, 1, 0, 0, 1);
 

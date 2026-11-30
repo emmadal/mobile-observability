@@ -1,5 +1,10 @@
 import { formatLimit, PLANS, type Plan, type PlanId } from '@/lib/billing/plans';
 
+export interface PlanCardRow {
+  text: string;
+  included: boolean;
+}
+
 export interface PlanCard {
   id: PlanId;
   name: string;
@@ -7,8 +12,8 @@ export interface PlanCard {
   tagline: string;
   /** Trial length, shown when the plan has one. */
   trialDays: number;
-  /** The lines under the price, ready to render. */
-  rows: string[];
+  /** The lines under the CTA, ready to render. */
+  rows: PlanCardRow[];
   support: string;
 }
 
@@ -25,16 +30,30 @@ export function planCards(): PlanCard[] {
     trialDays: plan.trialDays,
     support: plan.support,
     rows: [
-      `${formatLimit(plan.limits.projects)} project${plan.limits.projects === 1 ? '' : 's'}`,
-      `${formatLimit(plan.limits.members)} member${plan.limits.members === 1 ? '' : 's'}`,
-      `${formatLimit(plan.limits.monthlyItems, { compact: true })} telemetry items / month`,
-      `${formatLimit(plan.limits.retentionDays)} days retention`,
-      `${formatLimit(plan.limits.alertRules)} alert rule${plan.limits.alertRules === 1 ? '' : 's'}`,
-      plan.features.releases ? 'Releases page' : 'Overview, issues, sessions, network and events',
-      plan.features.fullRequestDetails
-        ? 'Full request URLs and bodies'
-        : 'Request status, method and path',
-      `${plan.support}`,
+      {
+        text: `${formatLimit(plan.limits.projects)} project${plan.limits.projects === 1 ? '' : 's'}`,
+        included: true,
+      },
+      {
+        text: `${formatLimit(plan.limits.members)} member${plan.limits.members === 1 ? '' : 's'}`,
+        included: true,
+      },
+      {
+        text: `${formatLimit(plan.limits.monthlyItems, { compact: true })} telemetry items / month`,
+        included: true,
+      },
+      { text: `${formatLimit(plan.limits.retentionDays)} days retention`, included: true },
+      {
+        text: `${formatLimit(plan.limits.alertRules)} alert rule${plan.limits.alertRules === 1 ? '' : 's'}`,
+        included: true,
+      },
+      { text: 'Releases page', included: plan.features.releases },
+      { text: 'Sessions, network and events pages', included: plan.features.detailedPages },
+      {
+        text: 'Full request URLs and bodies',
+        included: plan.features.fullRequestDetails,
+      },
+      { text: plan.support, included: true },
     ],
   }));
 }

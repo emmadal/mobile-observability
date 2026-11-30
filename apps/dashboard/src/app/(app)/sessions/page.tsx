@@ -2,6 +2,7 @@ import { SearchIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { type Health, HealthBadge, PageHeader, Panel } from '@/components/ui';
+import { UpgradePanel } from '@/features/billing/upgrade-panel';
 import {
   parseOverviewFilters,
   rangeLabel,
@@ -30,6 +31,7 @@ import {
   osLabel,
   timeAgo,
 } from '@/features/telemetry/format';
+import { getEntitlements } from '@/lib/billing/entitlements';
 
 export const metadata = { title: 'Sessions' };
 
@@ -100,6 +102,17 @@ async function SessionsContent({ searchParams }: Pick<PageProps<'/sessions'>, 's
       <div className="px-5 py-8 sm:px-8">
         <p className="text-sm text-ink-2">This account is not part of a workspace yet.</p>
       </div>
+    );
+  }
+
+  const { features } = await getEntitlements(context.organizationId);
+  if (!features.detailedPages) {
+    return (
+      <UpgradePanel
+        feature="Sessions"
+        description="Follow one session end to end: the screens it visited, the requests it made and the crash it ended with, in order."
+        plan="starter"
+      />
     );
   }
 

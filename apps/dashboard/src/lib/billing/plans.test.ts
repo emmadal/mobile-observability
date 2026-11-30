@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { formatLimit, PLAN_IDS, PLANS, planForLookupKey } from './plans';
 
-describe('plans (spec §3)', () => {
+describe('plans (spec §3, as revised 2026-11-30: Free drops to 5k items and loses the detailed pages)', () => {
   it('matches the agreed prices, trials and limits', () => {
     expect(PLANS.free).toMatchObject({
       priceUsd: 0,
       trialDays: 0,
       lookupKey: null,
-      limits: { projects: 1, members: 1, monthlyItems: 10_000, retentionDays: 7, alertRules: 0 },
-      features: { fullRequestDetails: false, releases: false },
+      limits: { projects: 1, members: 1, monthlyItems: 5_000, retentionDays: 7, alertRules: 0 },
+      features: { fullRequestDetails: false, releases: false, detailedPages: false },
     });
     expect(PLANS.starter).toMatchObject({
       priceUsd: 5,
       trialDays: 7,
       lookupKey: 'starter_monthly',
       limits: { projects: 3, members: 5, monthlyItems: 100_000, retentionDays: 30, alertRules: 3 },
-      features: { fullRequestDetails: false, releases: true },
+      features: { fullRequestDetails: false, releases: true, detailedPages: true },
     });
     expect(PLANS.enterprise).toMatchObject({
       priceUsd: 20,
@@ -28,7 +28,7 @@ describe('plans (spec §3)', () => {
         retentionDays: 90,
         alertRules: Number.POSITIVE_INFINITY,
       },
-      features: { fullRequestDetails: true, releases: true },
+      features: { fullRequestDetails: true, releases: true, detailedPages: true },
     });
   });
 

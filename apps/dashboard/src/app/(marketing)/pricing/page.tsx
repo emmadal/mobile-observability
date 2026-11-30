@@ -127,6 +127,7 @@ function CompareTable() {
     { label: 'Telemetry items / month', cell: (p) => formatLimit(p.limits.monthlyItems) },
     { label: 'Data retention', cell: (p) => `${formatLimit(p.limits.retentionDays)} days` },
     { label: 'Alert rules', cell: (p) => formatLimit(p.limits.alertRules) },
+    { label: 'Sessions, network & events', cell: (p) => (p.features.detailedPages ? 'yes' : 'no') },
     { label: 'Releases page', cell: (p) => (p.features.releases ? 'yes' : 'no') },
     {
       label: 'Full request URLs & bodies',

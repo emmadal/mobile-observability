@@ -40,17 +40,18 @@ function Bars({
             x2={width}
             y1={(100 - targetPercent) * 0.01 * height}
             y2={(100 - targetPercent) * 0.01 * height}
-            className="stroke-warning/70"
-            strokeWidth="1"
-            strokeDasharray="4 4"
+            className="stroke-warning"
+            strokeWidth="1.5"
+            strokeDasharray="5 4"
           />
           {targetLabel && (
             <text
-              x={width}
-              y={(100 - targetPercent) * 0.01 * height - 5}
-              textAnchor="end"
-              className="fill-warning"
-              fontSize="9"
+              x="2"
+              y={(100 - targetPercent) * 0.01 * height - 6}
+              textAnchor="start"
+              className="fill-warning font-semibold"
+              fontSize="10"
+              fontWeight="600"
             >
               {targetLabel}
             </text>

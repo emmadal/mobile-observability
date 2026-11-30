@@ -2,6 +2,7 @@ import { SearchIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageHeader, Panel } from '@/components/ui';
+import { UpgradePanel } from '@/features/billing/upgrade-panel';
 import {
   EVENT_SEVERITIES,
   EVENT_SEVERITY_FILTERS,
@@ -25,6 +26,7 @@ import { getFilterOptions } from '@/features/overview/service';
 import { OverviewToolbar } from '@/features/overview/toolbar';
 import { getOrgContext } from '@/features/projects/access';
 import { formatCompact, formatCount, formatDateTime, timeAgo } from '@/features/telemetry/format';
+import { getEntitlements } from '@/lib/billing/entitlements';
 
 export const metadata = { title: 'Events' };
 
@@ -60,6 +62,17 @@ async function EventsContent({ searchParams }: Pick<PageProps<'/events'>, 'searc
       <div className="px-5 py-8 sm:px-8">
         <p className="text-sm text-ink-2">This account is not part of a workspace yet.</p>
       </div>
+    );
+  }
+
+  const { features } = await getEntitlements(context.organizationId);
+  if (!features.detailedPages) {
+    return (
+      <UpgradePanel
+        feature="Events"
+        description="Log events grouped by name with severities, sessions and flags, plus a detail view per event."
+        plan="starter"
+      />
     );
   }
 

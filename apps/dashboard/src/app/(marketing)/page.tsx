@@ -48,7 +48,7 @@ function Hero() {
         <div className="m-drift-a absolute -top-32 left-[8%] h-96 w-[36rem] rounded-full bg-series/15 blur-3xl" />
         <div className="m-drift-b absolute top-24 right-[4%] h-80 w-[30rem] rounded-full bg-good/10 blur-3xl" />
       </div>
-      <div className="mx-auto grid w-full max-w-7xl gap-14 px-5 pt-16 pb-20 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12 lg:pt-24 lg:pb-28">
+      <div className="mx-auto grid w-full max-w-7xl gap-14 px-5 pt-16 pb-20 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-center lg:gap-14 lg:pt-24 lg:pb-28">
         <div>
           <p className="m-fade inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3.5 py-1.5 text-xs font-medium text-ink-2">
             <span aria-hidden="true" className="relative flex size-2">
@@ -84,7 +84,7 @@ function Hero() {
           <div aria-hidden="true" className="m-glow" />
           <Reveal className="m-float">
             <ProductWindow>
-              <div className="flex w-full max-w-md flex-col gap-5 p-5 lg:max-w-none">
+              <div className="flex w-full flex-col gap-5 p-5 sm:p-6">
                 <div className="flex flex-col gap-2">
                   <p className="text-2xs font-semibold tracking-widest text-ink-3 uppercase">
                     Top issues

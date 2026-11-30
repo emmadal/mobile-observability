@@ -2,6 +2,7 @@ import { SearchIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageHeader, Panel } from '@/components/ui';
+import { UpgradePanel } from '@/features/billing/upgrade-panel';
 import { singleParam } from '@/features/events/filters';
 import {
   MAX_NETWORK_SEARCH_LENGTH,
@@ -32,6 +33,7 @@ import { formatCompact, formatCount, formatPercent } from '@/features/telemetry/
 import { type NetworkRequest, userLabel } from '@/features/telemetry/request-trace';
 import { RequestTraceRow, UserChip } from '@/features/telemetry/request-trace-details';
 import { MAX_SEGMENT_LENGTH, NO_SEGMENT } from '@/features/users/service';
+import { getEntitlements } from '@/lib/billing/entitlements';
 
 export const metadata = { title: 'Network' };
 
@@ -73,6 +75,17 @@ async function NetworkContent({ searchParams }: Pick<PageProps<'/network'>, 'sea
       <div className="px-5 py-8 sm:px-8">
         <p className="text-sm text-ink-2">This account is not part of a workspace yet.</p>
       </div>
+    );
+  }
+
+  const { features } = await getEntitlements(context.organizationId);
+  if (!features.detailedPages) {
+    return (
+      <UpgradePanel
+        feature="Network"
+        description="Every request with status, method and path, grouped by your API segments — plus request traces per session."
+        plan="starter"
+      />
     );
   }
 
