@@ -1,7 +1,9 @@
 'use server';
 
 import { APIError } from 'better-auth/api';
+import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { auth } from '@/lib/auth/server';
 import { getCurrentUser } from '@/lib/auth/session';
@@ -76,4 +78,75 @@ export async function changePasswordAction(
     throw error;
   }
   return { changed: true };
+}
+
+const accountIdSchema = z.string().min(1).max(128);
+
+function unlinkError(error: APIError): string {
+  const status = Number(error.statusCode ?? 500);
+  const code = (error.body as { code?: string } | undefined)?.code;
+  if (code === 'SESSION_NOT_FRESH' || status === 403) {
+    return 'For your security this needs a fresh sign-in. Sign in again, then try once more.';
+  }
+  if (status === 400) {
+    return 'This is your only way in, so it cannot be removed. Connect another method first.';
+  }
+  return 'The sign-in method could not be removed. Please try again.';
+}
+
+export interface UnlinkMethodState {
+  error?: string;
+  removed?: boolean;
+}
+
+/**
+ * Removes one sign-in method by its Better Auth account row id. The endpoint
+ * only ever looks among the signed-in user's own accounts, so the row id
+ * cannot name somebody else's; the panel hides the button when only one
+ * method is left, and Better Auth refuses that case anyway.
+ */
+export async function unlinkSignInMethod(
+  _state: UnlinkMethodState,
+  formData: FormData,
+): Promise<UnlinkMethodState> {
+  await getCurrentUser();
+  const parsed = accountIdSchema.safeParse(formData.get('accountId'));
+  if (!parsed.success)
+    return { error: 'This sign-in method is no longer listed. Refresh the page.' };
+
+  try {
+    const status = await auth.api.unlinkAccount({
+      body: { accountId: parsed.data },
+      headers: await headers(),
+    });
+    if (!status) return { error: 'The sign-in method could not be removed. Please try again.' };
+  } catch (error) {
+    if (error instanceof APIError) return { error: unlinkError(error) };
+    throw error;
+  }
+  revalidatePath('/account');
+  return { removed: true };
+}
+
+/**
+ * Starts linking Google or GitHub to the signed-in account through the
+ * provider's own redirect (no client-supplied tokens). The provider comes
+ * back to /account; linking only succeeds when both sides carry the same
+ * verified address (see src/lib/auth/server.ts).
+ */
+export async function connectSignInMethod(formData: FormData): Promise<void> {
+  await getCurrentUser();
+  const provider = formData.get('provider');
+  if (typeof provider !== 'string') redirect('/account');
+  const { url } = await auth.api.linkSocialAccount({
+    body: {
+      provider: provider as 'google' | 'github',
+      callbackURL: '/account',
+      errorCallbackURL: '/account?error=link',
+    },
+    headers: await headers(),
+  });
+  // A configured provider always returns a URL; anything else is a bug.
+  if (!url) redirect('/account?error=link');
+  redirect(url);
 }
