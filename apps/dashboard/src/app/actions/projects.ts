@@ -11,6 +11,7 @@ import {
   ProjectNotFoundError,
   rotateKey,
 } from '@/features/projects/service';
+import { PlanLimitError } from '@/lib/billing/limits';
 import type { KeyKind } from '@/server/keys/keys';
 
 const nameSchema = z.object({
@@ -67,11 +68,17 @@ export async function createProjectAction(
     return { fieldErrors: { name: parsed.error.issues[0]?.message } };
   }
 
-  const project = await createProject({
-    organizationId: context.organizationId,
-    userId: context.userId,
-    name: parsed.data.name,
-  });
+  let project: Awaited<ReturnType<typeof createProject>>;
+  try {
+    project = await createProject({
+      organizationId: context.organizationId,
+      userId: context.userId,
+      name: parsed.data.name,
+    });
+  } catch (error) {
+    if (error instanceof PlanLimitError) return { error: error.message };
+    throw error;
+  }
   revalidatePath('/settings');
   return {
     created: {

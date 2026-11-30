@@ -1,8 +1,9 @@
 import 'server-only';
 
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { alertRules, projects } from '@/db/schema';
+import { assertCanAdd } from '@/lib/billing/limits';
 import type { AlertMetric, AlertWindow } from '@/server/alerts/evaluate';
 
 export interface AlertRuleRow {
@@ -40,4 +41,36 @@ export async function listAlertRules(organizationId: string): Promise<AlertRuleR
     lastStatus: (row.lastStatus as 'firing' | 'ok' | null) ?? null,
     lastFiredAt: row.lastFiredAt ? new Date(row.lastFiredAt) : null,
   }));
+}
+
+export interface NewAlertRule {
+  organizationId: string;
+  projectId: string;
+  metric: AlertMetric;
+  window: AlertWindow;
+  threshold: number;
+}
+
+/**
+ * Adds a rule to a project of the organization, within the plan's alert-rule
+ * limit (PlanLimitError otherwise). Returns false when the project is not the
+ * organization's.
+ */
+export async function createAlertRule(rule: NewAlertRule): Promise<boolean> {
+  return getDb().transaction(async (tx) => {
+    const [project] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(and(eq(projects.id, rule.projectId), eq(projects.organizationId, rule.organizationId)))
+      .limit(1);
+    if (!project) return false;
+    await assertCanAdd(tx, rule.organizationId, 'alertRules', { lock: true });
+    await tx.insert(alertRules).values({
+      projectId: rule.projectId,
+      metric: rule.metric,
+      window: rule.window,
+      threshold: rule.threshold,
+    });
+    return true;
+  });
 }

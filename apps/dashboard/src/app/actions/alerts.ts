@@ -5,7 +5,9 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
 import { alertRules, projects } from '@/db/schema';
+import { createAlertRule } from '@/features/alerts/service';
 import { getOrgContext } from '@/features/projects/access';
+import { PlanLimitError } from '@/lib/billing/limits';
 
 const createSchema = z.object({
   projectId: z.uuid(),
@@ -36,24 +38,19 @@ export async function createAlertRuleAction(formData: FormData): Promise<void> {
 
   const context = await getOrgContext();
   if (context?.role !== 'owner') return;
-  const [project] = await getDb()
-    .select({ id: projects.id })
-    .from(projects)
-    .where(
-      and(
-        eq(projects.id, parsed.data.projectId),
-        eq(projects.organizationId, context.organizationId),
-      ),
-    )
-    .limit(1);
-  if (!project) return;
-
-  await getDb().insert(alertRules).values({
-    projectId: parsed.data.projectId,
-    metric,
-    window: parsed.data.window,
-    threshold,
-  });
+  try {
+    await createAlertRule({
+      organizationId: context.organizationId,
+      projectId: parsed.data.projectId,
+      metric,
+      window: parsed.data.window,
+      threshold,
+    });
+  } catch (error) {
+    // The form has no error slot: the panel shows the plan limit up front.
+    if (error instanceof PlanLimitError) return;
+    throw error;
+  }
   revalidatePath('/settings');
   revalidatePath('/');
 }

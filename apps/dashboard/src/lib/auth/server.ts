@@ -5,6 +5,8 @@ import { nextCookies } from 'better-auth/next-js';
 import { organization } from 'better-auth/plugins';
 import * as authSchema from '@/db/auth-schema';
 import { getDb } from '@/db/client';
+import { getEntitlements } from '@/lib/billing/entitlements';
+import { assertCanAdd, PlanLimitError } from '@/lib/billing/limits';
 import { isPublicSignupEnabled } from '@/lib/flags';
 
 import { canCreateAccount, canCreateOrganization, INVITE_ONLY_MESSAGE } from './access-policy';
@@ -76,6 +78,27 @@ export const authOptions = {
       // With a mail provider configured, invitees must also prove email ownership.
       requireEmailVerificationOnInvitation: process.env.MAIL_PROVIDER_CONFIGURED === 'true',
       invitationExpiresIn: 7 * 24 * 60 * 60,
+      // Plan seats: members plus pending invitations (Better Auth caps both
+      // at 100 by default, which would also cap "unlimited" plans).
+      invitationLimit: 10_000,
+      membershipLimit: async (_user, org) => {
+        const { members } = (await getEntitlements(org.id)).limits;
+        return Number.isFinite(members) ? members : 10_000;
+      },
+      organizationHooks: {
+        beforeCreateInvitation: async ({ invitation }) => {
+          try {
+            await assertCanAdd(getDb(), invitation.organizationId, 'members', {
+              excludeInviteEmail: invitation.email,
+            });
+          } catch (error) {
+            if (error instanceof PlanLimitError) {
+              throw new APIError('FORBIDDEN', { message: error.message });
+            }
+            throw error;
+          }
+        },
+      },
     }),
     nextCookies(),
   ],

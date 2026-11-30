@@ -3,6 +3,7 @@ import 'server-only';
 import { and, desc, eq, inArray, isNull, like, or } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { apiKeys, projects } from '@/db/schema';
+import { assertCanAdd } from '@/lib/billing/limits';
 import { slugify } from '@/lib/slug';
 import { decodeCursor, encodeCursor, keysetCondition, nextCursor } from '@/server/db/keyset';
 import { generateKey, type KeyKind } from '@/server/keys/keys';
@@ -158,6 +159,7 @@ export async function createProject(input: {
   for (let attempt = 0; attempt < 3; attempt += 1) {
     try {
       return await db.transaction(async (tx) => {
+        await assertCanAdd(tx, input.organizationId, 'projects', { lock: true });
         const base = slugify(input.name, 44);
         const taken = await tx
           .select({ slug: projects.slug })

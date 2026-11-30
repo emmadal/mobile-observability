@@ -8,6 +8,7 @@ import { CreateProjectForm } from '@/features/projects/create-project-form';
 import { ProjectCard } from '@/features/projects/project-card';
 import { listProjects } from '@/features/projects/service';
 import { TeamPanel } from '@/features/team/team-panel';
+import { getEntitlements } from '@/lib/billing/entitlements';
 import { getRequestOrigin } from '@/lib/request-origin';
 
 export const metadata = { title: 'Settings' };
@@ -66,6 +67,7 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
     typeof cursor === 'string' ? cursor : null,
   );
   const isOwner = context.role === 'owner';
+  const entitlements = await getEntitlements(context.organizationId);
 
   return (
     <div className="flex flex-col gap-4 px-5 py-6 sm:px-8">
@@ -128,6 +130,7 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
         rules={await listAlertRules(context.organizationId)}
         projects={page.projects.map((project) => ({ id: project.id, name: project.name }))}
         canManage={isOwner}
+        limit={entitlements.limits.alertRules}
       />
 
       <TeamPanel context={context} origin={origin} />
