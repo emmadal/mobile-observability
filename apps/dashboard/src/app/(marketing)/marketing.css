@@ -1,0 +1,118 @@
+/*
+ * Marketing motion (T10, AC-4): CSS-only helpers. Every helper turns itself
+ * off under prefers-reduced-motion: reduce — no animation, no transition, no
+ * delay — so nothing ever moves for visitors who asked for stillness.
+ *
+ * Keyframes declare only a `from` state: the natural state is fully visible,
+ * so cancelling the animation (reduced motion) leaves the element in place.
+ * No inline styles — the nonce CSP blocks them.
+ */
+
+@keyframes m-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@keyframes m-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Draws a path by unwinding its dash (the product mock's crash trace). */
+@keyframes m-draw {
+  from {
+    stroke-dashoffset: var(--m-length, 600);
+  }
+}
+
+/* The live session dots of the product mock, one at a time. */
+@keyframes m-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.6);
+    opacity: 0.6;
+  }
+}
+
+.m-rise {
+  animation: m-rise 0.6s ease-out both;
+}
+
+.m-fade {
+  animation: m-fade 0.9s ease-out both;
+}
+
+.m-draw {
+  animation: m-draw 1.4s ease-out 0.3s both;
+}
+
+.m-pulse {
+  animation: m-pulse 2.4s ease-in-out infinite;
+  transform-origin: center;
+  transform-box: fill-box;
+}
+
+/* Stagger: apply after .m-rise / .m-fade. */
+.m-delay-1 {
+  animation-delay: 0.08s;
+}
+.m-delay-2 {
+  animation-delay: 0.16s;
+}
+.m-delay-3 {
+  animation-delay: 0.24s;
+}
+.m-delay-4 {
+  animation-delay: 0.32s;
+}
+.m-delay-5 {
+  animation-delay: 0.4s;
+}
+.m-delay-6 {
+  animation-delay: 0.48s;
+}
+/* The crash spike draws after the session series. */
+.m-delay-crash {
+  animation-delay: 1.2s;
+}
+
+/* Gentle lift for cards; transitions only, never layout. */
+.m-lift {
+  transition:
+    transform 0.2s ease,
+    border-color 0.2s ease;
+}
+.m-lift:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-line-strong);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .m-rise,
+  .m-fade,
+  .m-draw,
+  .m-pulse {
+    animation: none;
+    animation-delay: 0s;
+  }
+  .m-lift,
+  .m-lift:hover {
+    transition: none;
+    transform: none;
+  }
+  /* Belt and braces (AC-4): nothing inside the public site moves, whatever
+     utility a component picked up. */
+  .marketing,
+  .marketing * {
+    animation-duration: 0s;
+    animation-delay: 0s;
+    transition-duration: 0s;
+  }
+}
