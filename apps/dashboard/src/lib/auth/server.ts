@@ -129,6 +129,21 @@ export const authOptions = {
         },
       },
     },
+    session: {
+      create: {
+        // Self-healing: if the account's personal organization failed to be
+        // created earlier (a transient database error after the user row was
+        // committed), the next sign-in finishes the job. Idempotent.
+        after: async (session) => {
+          const user = session.user as { id: string; name: string; email: string };
+          try {
+            await createPersonalOrganization(user);
+          } catch (error) {
+            console.error('[auth] could not back-fill the personal organization', error);
+          }
+        },
+      },
+    },
   },
   emailVerification: {
     // Public sign-up verifies through the set-password link instead

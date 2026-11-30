@@ -95,7 +95,9 @@ export const INVITE_ONLY_MESSAGE =
 
 /**
  * Public sign-up: a new account that is not joining through an invitation
- * gets its own organization, owned by it, on the Free plan.
+ * gets its own organization, owned by it, on the Free plan. Idempotent: a
+ * user that already has a membership (the org creation raced or a retry
+ * follows an earlier failure) is left alone.
  */
 export async function createPersonalOrganization(newUser: {
   id: string;
@@ -104,6 +106,12 @@ export async function createPersonalOrganization(newUser: {
 }): Promise<void> {
   if (!isPublicSignupEnabled() || (await hasPendingInvitation(newUser.email))) return;
   const db = getDb();
+  const [existing] = await db
+    .select({ id: member.id })
+    .from(member)
+    .where(eq(member.userId, newUser.id))
+    .limit(1);
+  if (existing) return;
   const firstName = newUser.name.trim().split(/\s+/)[0] || 'My';
   const name = `${firstName.slice(0, 40)}'s workspace`;
   const organizationId = randomUUID();
