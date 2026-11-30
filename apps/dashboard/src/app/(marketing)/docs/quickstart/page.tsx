@@ -31,14 +31,14 @@ export default function QuickstartPage() {
   return (
     <>
       <section className="border-b border-line">
-        <div className="mx-auto w-full max-w-3xl px-5 py-16 text-center sm:px-8 lg:py-20">
+        <div className="mx-auto w-full max-w-3xl px-5 py-20 text-center sm:px-8 lg:py-28">
           <p className="m-fade text-2xs font-semibold tracking-widest text-series uppercase">
             Quickstart
           </p>
-          <h1 className="font-wide m-rise m-delay-1 mt-3 text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+          <h1 className="font-wide m-rise m-delay-1 mt-4 text-4xl leading-[1.05] font-semibold tracking-tight text-ink text-balance sm:text-5xl">
             From empty project to first session in ten minutes.
           </h1>
-          <p className="m-rise m-delay-2 mt-5 text-base text-ink-2">
+          <p className="m-rise m-delay-2 mt-6 text-lg leading-relaxed text-ink-2">
             Four steps: create a project, add two environment variables, call{' '}
             <code className="font-mono text-ink">Observe.configure</code> once, and let CI upload
             source maps.
@@ -129,8 +129,10 @@ function Step({
         {number}
       </span>
       <div>
-        <h2 className="text-base font-semibold text-ink">{title}</h2>
-        <div className="mt-2 flex flex-col gap-3 text-sm text-ink-2">{children}</div>
+        <h2 className="text-xl font-semibold text-ink">{title}</h2>
+        <div className="mt-3 flex flex-col gap-3 text-base leading-relaxed text-ink-2">
+          {children}
+        </div>
       </div>
     </li>
   );

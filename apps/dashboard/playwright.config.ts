@@ -55,6 +55,11 @@ export default defineConfig({
         DATABASE_URL,
         BETTER_AUTH_URL: baseURL,
         BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? 'e2e-only-secret-e2e-only-secret',
+        // Pin the hosted flags off for this project: it asserts the
+        // self-hosted default, whatever the developer's local .env says.
+        PUBLIC_SITE_ENABLED: 'false',
+        PUBLIC_SIGNUP_ENABLED: 'false',
+        BILLING_ENABLED: 'false',
         NEXT_TELEMETRY_DISABLED: '1',
       },
     },
@@ -70,7 +75,9 @@ export default defineConfig({
         DATABASE_URL,
         BETTER_AUTH_URL: marketingBaseURL,
         BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? 'e2e-only-secret-e2e-only-secret',
+        PUBLIC_SITE_ENABLED: 'true',
         PUBLIC_SIGNUP_ENABLED: 'true',
+        BILLING_ENABLED: 'false',
         NEXT_TELEMETRY_DISABLED: '1',
       },
     },

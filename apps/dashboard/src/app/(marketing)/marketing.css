@@ -1,17 +1,66 @@
 /*
- * Marketing motion (T10, AC-4): CSS-only helpers. Every helper turns itself
- * off under prefers-reduced-motion: reduce — no animation, no transition, no
- * delay — so nothing ever moves for visitors who asked for stillness.
+ * Public-site design system (T10, refined).
  *
- * Keyframes declare only a `from` state: the natural state is fully visible,
- * so cancelling the animation (reduced motion) leaves the element in place.
- * No inline styles — the nonce CSP blocks them.
+ * THEMING: the marketing tree owns its own palette. The custom properties
+ * below override the dashboard's `@theme` colors inside `.marketing`, so
+ * every Tailwind utility used there (bg-night, text-ink, border-line…)
+ * follows the visitor's system preference — dark by night, light by day.
+ * The dashboard itself keeps its night-shift palette.
+ *
+ * MOTION (AC-4): CSS-only. Every helper turns itself off under
+ * prefers-reduced-motion: reduce — no animation, no transition, no delay.
+ * Scroll reveals use scroll-driven animations behind @supports, so browsers
+ * without them simply show the content. No inline styles — the nonce CSP
+ * blocks them; no JavaScript at all on these pages.
  */
+
+/* ---------------------------------- theme --------------------------------- */
+
+.marketing {
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: light) {
+  .marketing {
+    color-scheme: light;
+    --color-night: #f7f8fc;
+    --color-panel: #ffffff;
+    --color-raised: #eef1f8;
+    --color-line: #e4e8f1;
+    --color-line-strong: #c9d2e4;
+    --color-ink: #0f1726;
+    --color-ink-2: #43506b;
+    --color-ink-3: #67728c;
+    --color-series: #2a6cd4;
+    --color-series-wash: rgb(42 108 212 / 0.1);
+    --color-good: #0d8a2f;
+    --color-warning: #a46a00;
+    --color-critical: #d24343;
+  }
+  /* The page behind the wrapper (overscroll, scrollbar gutters). */
+  body:has(.marketing) {
+    background: #f7f8fc;
+  }
+}
+
+/* --------------------------------- layout --------------------------------- */
+
+.marketing {
+  font-size: 1rem;
+  background: var(--color-night);
+}
+
+/* Anchors clear the sticky header. */
+.marketing section[id] {
+  scroll-margin-top: 5rem;
+}
+
+/* --------------------------------- motion --------------------------------- */
 
 @keyframes m-rise {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translateY(18px);
   }
 }
 
@@ -21,14 +70,14 @@
   }
 }
 
-/* Draws a path by unwinding its dash (the product mock's crash trace). */
+/* Draws a path by unwinding its dash (the product mock's traces). */
 @keyframes m-draw {
   from {
     stroke-dashoffset: var(--m-length, 600);
   }
 }
 
-/* The live session dots of the product mock, one at a time. */
+/* Live session dots of the product mock. */
 @keyframes m-pulse {
   0%,
   100% {
@@ -41,22 +90,66 @@
   }
 }
 
+/* The hero aurora: two soft blobs drifting behind the content. */
+@keyframes m-drift-a {
+  0%,
+  100% {
+    transform: translate(-6%, -4%) scale(1);
+  }
+  50% {
+    transform: translate(5%, 6%) scale(1.15);
+  }
+}
+
+@keyframes m-drift-b {
+  0%,
+  100% {
+    transform: translate(4%, 2%) scale(1.1);
+  }
+  50% {
+    transform: translate(-5%, -6%) scale(0.95);
+  }
+}
+
+/* The product mock breathes above the fold. */
+@keyframes m-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
 .m-rise {
-  animation: m-rise 0.6s ease-out both;
+  animation: m-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .m-fade {
-  animation: m-fade 0.9s ease-out both;
+  animation: m-fade 1s ease-out both;
 }
 
 .m-draw {
-  animation: m-draw 1.4s ease-out 0.3s both;
+  animation: m-draw 1.6s cubic-bezier(0.4, 0, 0.2, 1) 0.3s both;
 }
 
 .m-pulse {
   animation: m-pulse 2.4s ease-in-out infinite;
   transform-origin: center;
   transform-box: fill-box;
+}
+
+.m-drift-a {
+  animation: m-drift-a 26s ease-in-out infinite;
+}
+
+.m-drift-b {
+  animation: m-drift-b 32s ease-in-out infinite;
+}
+
+.m-float {
+  animation: m-float 7s ease-in-out infinite;
 }
 
 /* Stagger: apply after .m-rise / .m-fade. */
@@ -80,35 +173,102 @@
 }
 /* The crash spike draws after the session series. */
 .m-delay-crash {
-  animation-delay: 1.2s;
+  animation-delay: 1.3s;
 }
 
 /* Gentle lift for cards; transitions only, never layout. */
 .m-lift {
   transition:
-    transform 0.2s ease,
-    border-color 0.2s ease;
+    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
 }
 .m-lift:hover {
-  transform: translateY(-2px);
+  transform: translateY(-3px);
   border-color: var(--color-line-strong);
+  box-shadow: 0 12px 32px -16px rgb(16 24 40 / 0.25);
+}
+
+/*
+ * Scroll reveals, without JavaScript: while the element crosses the
+ * viewport, its entrance animation runs on the scroll timeline. Browsers
+ * without scroll-driven animations (and everything before this @supports)
+ * leave the content plainly visible.
+ */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .m-scroll {
+      animation: m-rise 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 70%;
+    }
+  }
+}
+
+/* Nav links: an underline grows in from the left. */
+.m-nav-link {
+  position: relative;
+}
+.m-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 2px;
+  border-radius: 999px;
+  background: var(--color-series);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.m-nav-link:hover::after,
+.m-nav-link:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* CTA arrows nudge on hover (arrow is the last child). */
+.m-cta > :last-child {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.m-cta:hover > :last-child {
+  transform: translateX(3px);
+}
+
+/* Soft elevation that works on both themes. */
+.m-shadow {
+  box-shadow: 0 24px 48px -24px rgb(8 12 24 / 0.5);
+}
+@media (prefers-color-scheme: light) {
+  .m-shadow {
+    box-shadow:
+      0 1px 2px rgb(16 24 40 / 0.06),
+      0 24px 48px -24px rgb(16 24 40 / 0.18);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .m-rise,
   .m-fade,
   .m-draw,
-  .m-pulse {
+  .m-pulse,
+  .m-drift-a,
+  .m-drift-b,
+  .m-float {
     animation: none;
     animation-delay: 0s;
   }
   .m-lift,
-  .m-lift:hover {
+  .m-lift:hover,
+  .m-cta > :last-child,
+  .m-nav-link::after,
+  .m-nav-link:hover::after,
+  .m-nav-link:focus-visible::after {
     transition: none;
     transform: none;
   }
   /* Belt and braces (AC-4): nothing inside the public site moves, whatever
-     utility a component picked up. */
+     utility a component picked up. Unlayered rules beat Tailwind's layer. */
   .marketing,
   .marketing * {
     animation-duration: 0s;

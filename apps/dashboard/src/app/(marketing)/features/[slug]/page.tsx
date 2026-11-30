@@ -52,17 +52,17 @@ export default async function FeaturePage(props: PageProps<'/features/[slug]'>) 
 function Hero({ feature }: { feature: FeatureContent }) {
   return (
     <section className="border-b border-line">
-      <div className="mx-auto w-full max-w-3xl px-5 py-16 text-center sm:px-8 lg:py-20">
+      <div className="mx-auto w-full max-w-3xl px-5 py-20 text-center sm:px-8 lg:py-28">
         <span className="m-fade mx-auto flex size-12 items-center justify-center rounded-[10px] border border-line bg-panel text-ink-2">
           {ICONS[feature.slug]}
         </span>
         <p className="m-fade mt-6 text-2xs font-semibold tracking-widest text-series uppercase">
           {feature.name}
         </p>
-        <h1 className="font-wide m-rise m-delay-1 mt-3 text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+        <h1 className="font-wide m-rise m-delay-1 mt-4 text-4xl leading-[1.02] font-semibold tracking-tight text-ink text-balance sm:text-5xl">
           {feature.headline}
         </h1>
-        <p className="m-rise m-delay-2 mt-5 text-base text-ink-2">{feature.body}</p>
+        <p className="m-rise m-delay-2 mt-6 text-lg leading-relaxed text-ink-2">{feature.body}</p>
         <div className="m-rise m-delay-3 mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link href="/signup" className={heroButtonClass}>
             Start free
@@ -79,21 +79,21 @@ function Hero({ feature }: { feature: FeatureContent }) {
 function WhatYouGet({ feature }: { feature: FeatureContent }) {
   return (
     <section className="border-b border-line bg-panel/30">
-      <div className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8">
+      <div className="mx-auto w-full max-w-3xl px-5 py-20 sm:px-8">
         <SectionHeading
           kicker="What you get"
           title={`The ${feature.name.toLowerCase()} page, in detail`}
         />
-        <ul className="mt-8 flex flex-col gap-3 border-t border-line pt-6">
+        <div className="mt-8 flex flex-col gap-3 border-t border-line pt-6">
           {feature.points.map((point, index) => (
-            <li
+            <div
               key={point}
-              className={`m-rise ${['m-delay-1', 'm-delay-2', 'm-delay-3', 'm-delay-4', 'm-delay-5'][index]}`}
+              className={`m-scroll ${['m-delay-1', 'm-delay-2', 'm-delay-3', 'm-delay-4', 'm-delay-5'][index]}`}
             >
               <IncludedPoint>{point}</IncludedPoint>
-            </li>
+            </div>
           ))}
-        </ul>
+        </div>
       </div>
     </section>
   );
@@ -102,11 +102,13 @@ function WhatYouGet({ feature }: { feature: FeatureContent }) {
 function Story({ feature }: { feature: FeatureContent }) {
   return (
     <section className="border-b border-line">
-      <div className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8">
+      <div className="mx-auto w-full max-w-3xl px-5 py-20 sm:px-8">
         <SectionHeading kicker="A working session" title="What this looks like on a Tuesday" />
-        <div className="m-fade mt-8 flex flex-col gap-4 rounded-[10px] border border-line bg-panel p-6">
+        <div className="m-fade mt-8 flex flex-col gap-5 rounded-2xl border border-line bg-panel p-8">
           <p className="text-sm text-ink-2">{feature.story.situation}</p>
-          <p className="border-l-2 border-series pl-4 text-sm text-ink">{feature.story.outcome}</p>
+          <p className="border-l-2 border-series pl-5 text-base text-ink">
+            {feature.story.outcome}
+          </p>
           <p className="text-2xs text-ink-3">
             Answered on the {feature.page} page, from data the SDK collected on its own.
           </p>
@@ -125,7 +127,7 @@ function Others({
 }) {
   return (
     <section className="border-b border-line">
-      <div className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8">
+      <div className="mx-auto w-full max-w-3xl px-5 py-20 sm:px-8">
         <SectionHeading kicker="Keep reading" title="The other pages" />
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           {others.map((other) => (

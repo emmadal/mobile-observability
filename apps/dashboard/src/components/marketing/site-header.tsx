@@ -13,14 +13,15 @@ const SESSION_COOKIES = [
  * Header of the public site. Signed-in detection is the same optimistic
  * cookie check the proxy uses: a link for the dashboard shows when a session
  * cookie is present, and the dashboard itself re-verifies the session.
+ * The mobile menu is a <details> element — no JavaScript anywhere.
  */
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-10 border-b border-line bg-night/90 backdrop-blur">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-2.5 rounded-md">
-          <MarkIcon className="size-6 shrink-0 text-ink" />
-          <span className="font-wide text-sm font-semibold tracking-tight text-ink">
+    <header className="sticky top-0 z-20 border-b border-line bg-night/85 backdrop-blur-md">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+        <Link href="/" className="flex items-center gap-3 rounded-md">
+          <MarkIcon className="size-8 shrink-0 text-ink" />
+          <span className="font-wide text-base font-semibold tracking-tight text-ink">
             Mobile Observability
           </span>
         </Link>
@@ -44,7 +45,7 @@ async function SignedActions() {
         <>
           <Link
             href="/login"
-            className="hidden h-8 items-center rounded-md px-3 text-xs font-medium text-ink-2 transition-colors hover:text-ink sm:inline-flex"
+            className="hidden h-9 items-center rounded-full px-4 text-sm font-medium text-ink-2 transition-colors hover:text-ink sm:inline-flex"
           >
             Sign in
           </Link>
@@ -58,4 +59,4 @@ async function SignedActions() {
 }
 
 const headerButtonPrimary =
-  'inline-flex h-8 items-center rounded-md bg-ink px-3.5 text-xs font-semibold text-night transition-colors hover:bg-white';
+  'inline-flex h-9 items-center rounded-full bg-ink px-5 text-sm font-semibold text-night transition-colors hover:bg-white';

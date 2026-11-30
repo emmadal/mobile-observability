@@ -9,7 +9,7 @@ export const metadata = {
 /** A draft: the final text is the owner's decision (spec Q4). */
 export default function PrivacyPage() {
   return (
-    <article className="mx-auto w-full max-w-3xl px-5 py-16 sm:px-8">
+    <article className="mx-auto w-full max-w-3xl px-5 py-20 sm:px-8">
       <p
         role="status"
         className="rounded-md border border-warning/40 bg-warning/5 px-4 py-2 text-xs font-medium text-ink"
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section>
-      <h2 className="text-base font-semibold text-ink">{title}</h2>
+      <h2 className="text-lg font-semibold text-ink">{title}</h2>
       <p className="mt-2">{children}</p>
     </section>
   );

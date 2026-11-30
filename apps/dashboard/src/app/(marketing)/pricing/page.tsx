@@ -29,10 +29,10 @@ export default function PricingPage() {
             <p className="m-fade text-2xs font-semibold tracking-widest text-series uppercase">
               Pricing
             </p>
-            <h1 className="font-wide m-rise m-delay-1 mt-3 text-3xl leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+            <h1 className="font-wide m-rise m-delay-1 mt-4 text-4xl leading-[1.02] font-semibold tracking-tight text-ink text-balance sm:text-5xl">
               The whole product on every plan.
             </h1>
-            <p className="m-rise m-delay-2 mt-4 text-sm text-ink-2">
+            <p className="m-rise m-delay-2 mt-5 text-lg text-ink-2">
               Paid plans only raise the ceilings — more projects, more items, longer retention — and
               every subscription starts with a 7-day trial. Prices are per month, billed through
               Stripe.
@@ -49,7 +49,7 @@ export default function PricingPage() {
             title="No seats, no overage surprises"
             body="A plan is per workspace, not per seat: invite the whole team. When a limit is reached the app tells you what to do; nothing is ever deleted because of a downgrade."
           />
-          <ul className="mt-6 grid gap-2 text-xs text-ink-2 sm:grid-cols-2">
+          <ul className="mt-6 grid gap-2.5 text-sm text-ink-2 sm:grid-cols-2">
             <li>· Cancel any time; the plan stays until the period ends.</li>
             <li>· A failed payment keeps the plan for a while, then falls back to Free.</li>
             <li>· Over the item quota, collection pauses instead of deleting or billing extra.</li>
@@ -77,12 +77,12 @@ async function Cards() {
       {cards.map((card, index) => (
         <div
           key={card.id}
-          className={`m-rise ${['m-delay-1', 'm-delay-2', 'm-delay-3'][index]} flex flex-col gap-4 rounded-[10px] border bg-panel p-6 ${
+          className={`m-rise ${['m-delay-1', 'm-delay-2', 'm-delay-3'][index]} m-lift flex flex-col gap-4 rounded-2xl border bg-panel p-8 ${
             card.id === 'starter' ? 'border-series' : 'border-line'
           }`}
         >
           <div className="flex items-baseline justify-between gap-2">
-            <h2 className="text-sm font-semibold text-ink">{card.name}</h2>
+            <h2 className="text-lg font-semibold text-ink">{card.name}</h2>
             <p className="font-wide text-2xl font-semibold tracking-tight text-ink">
               ${card.priceUsd}
               <span className="text-2xs font-normal text-ink-3">/mo</span>

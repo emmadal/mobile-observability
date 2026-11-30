@@ -10,7 +10,7 @@ import { CheckIcon } from '@/components/icons';
  */
 export function ProductMock() {
   return (
-    <div className="relative mx-auto w-full max-w-xl rounded-[10px] border border-line bg-panel p-4 shadow-2xl shadow-black/40">
+    <div className="m-shadow relative mx-auto w-full max-w-xl rounded-2xl border border-line bg-panel p-4">
       <div className="flex items-center justify-between border-b border-line px-2 pb-3">
         <div className="flex items-center gap-2">
           <span className="size-2 rounded-full bg-critical/70" />
@@ -59,7 +59,7 @@ export function ProductMock() {
       <div className="flex items-center justify-between rounded-md border border-line bg-night px-3 py-2.5">
         <div className="flex items-center gap-2.5">
           <span className="m-pulse inline-flex size-2 rounded-full bg-good" />
-          <span className="text-2xs text-ink-2">
+          <span className="text-xs text-ink-2">
             FatalException in <span className="font-mono text-ink">CartView.swift</span> — grouped
             from 14 sessions
           </span>
@@ -83,7 +83,7 @@ function MockStat({
 }) {
   return (
     <div className={`m-rise ${delayClass}`}>
-      <p className="text-2xs text-ink-3">{label}</p>
+      <p className="text-xs text-ink-3">{label}</p>
       <p
         className={`font-wide text-lg font-semibold tracking-tight ${
           tone === 'good' ? 'text-good' : 'text-warning'
@@ -98,8 +98,8 @@ function MockStat({
 /** A ticked checklist row used across the marketing pages. */
 export function IncludedPoint({ children }: { children: React.ReactNode }) {
   return (
-    <li className="flex items-start gap-2 text-sm text-ink-2">
-      <CheckIcon className="mt-0.5 size-3.5 shrink-0 text-good" />
+    <li className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-2">
+      <CheckIcon className="mt-1 size-4 shrink-0 text-good" />
       <span>{children}</span>
     </li>
   );
