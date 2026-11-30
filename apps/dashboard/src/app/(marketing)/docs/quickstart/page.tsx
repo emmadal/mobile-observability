@@ -1,6 +1,6 @@
 import Link from 'next/link';
-import { CtaBlock, SectionHeading } from '@/components/marketing/bits';
-import { IncludedPoint } from '@/components/marketing/product-mock';
+import { CtaBlock, IncludedPoint, SectionHeading } from '@/components/marketing/bits';
+
 import { MOBS_ENV } from '@/features/projects/env-snippet';
 
 export const metadata = {

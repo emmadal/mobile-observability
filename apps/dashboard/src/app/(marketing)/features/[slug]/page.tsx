@@ -2,9 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { IssuesIcon, NetworkIcon, PerformanceIcon, SessionsIcon } from '@/components/icons';
-import { CtaBlock, heroButtonClass, SectionHeading } from '@/components/marketing/bits';
+import {
+  CtaBlock,
+  heroButtonClass,
+  IncludedPoint,
+  SectionHeading,
+} from '@/components/marketing/bits';
 import { FEATURES, type FeatureContent, featureForSlug } from '@/components/marketing/features';
-import { IncludedPoint } from '@/components/marketing/product-mock';
+
 
 const SLUGS = FEATURES.map((feature) => feature.slug);
 

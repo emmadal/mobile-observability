@@ -1,6 +1,17 @@
 /** Small shared pieces of the marketing pages. */
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { CheckIcon } from '@/components/icons';
+
+/** A ticked checklist row used across the marketing pages. */
+export function IncludedPoint({ children }: { children: ReactNode }) {
+  return (
+    <li className="flex items-start gap-2.5 text-sm leading-relaxed text-ink-2">
+      <CheckIcon className="mt-1 size-4 shrink-0 text-good" />
+      <span>{children}</span>
+    </li>
+  );
+}
 
 export const heroButtonClass =
   'inline-flex h-12 items-center justify-center gap-2 rounded-full bg-ink px-7 text-base font-semibold text-night transition-colors hover:bg-white';
