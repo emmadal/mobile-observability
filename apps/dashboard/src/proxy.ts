@@ -86,11 +86,12 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      // Everything except Better Auth endpoints, the key-authed ingest API and
-      // static assets. /_next/data is still proxied despite the exclusion
-      // (documented behaviour), so protected data routes stay covered.
+      // Everything except Better Auth endpoints, the key-authed ingest API,
+      // the secret-authed cron routes and static assets. /_next/data is still
+      // proxied despite the exclusion (documented behaviour), so protected
+      // data routes stay covered.
       source:
-        '/((?!api/auth|api/v1|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
+        '/((?!api/auth|api/v1|api/cron|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt).*)',
       // Skip link prefetches: they carry no credentials-bearing navigation and
       // protected pages re-verify the session themselves.
       missing: [

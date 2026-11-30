@@ -1,5 +1,14 @@
 import { relations, sql } from 'drizzle-orm';
-import { boolean, check, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -88,6 +97,13 @@ export const organization = pgTable(
      * grants). Wins over any subscription. See src/lib/billing/entitlements.ts.
      */
     planOverride: text('plan_override'),
+    /**
+     * After a downgrade, the retention purge keeps this many days (the old
+     * plan's retention) until `retentionGraceUntil`, so a shorter plan never
+     * deletes data without notice.
+     */
+    retentionGraceDays: integer('retention_grace_days'),
+    retentionGraceUntil: timestamp('retention_grace_until'),
   },
   (table) => [
     uniqueIndex('organization_slug_uidx').on(table.slug),
