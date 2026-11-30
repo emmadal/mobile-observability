@@ -51,17 +51,20 @@ export default function QuickstartPage() {
           <ol className="flex flex-col gap-10">
             <Step number={1} title="Create a project">
               <p>
-                Sign up, open <Link href="/settings" className="text-series hover:underline">Settings → Projects</Link>,
-                and name your app. You get a public ingest key for the app and a secret upload
+                Sign up, open{' '}
+                <Link href="/settings" className="text-series hover:underline">
+                  Settings → Projects
+                </Link>
+                , and name your app. You get a public ingest key for the app and a secret upload
                 token for CI.
               </p>
             </Step>
             <Step number={2} title="Add the environment variables">
               <p>
-                The dashboard URL (the SDK appends <code className="font-mono text-ink">/api/v1/…</code>)
-                and the project&apos;s ingest key go into the app&apos;s{' '}
-                <code className="font-mono text-ink">.env</code>. Both are safe to inline — the
-                ingest key is public by design.
+                The dashboard URL (the SDK appends{' '}
+                <code className="font-mono text-ink">/api/v1/…</code>) and the project&apos;s ingest
+                key go into the app&apos;s <code className="font-mono text-ink">.env</code>. Both
+                are safe to inline — the ingest key is public by design.
               </p>
               <Pre>{STEP2}</Pre>
             </Step>
@@ -82,8 +85,8 @@ export default function QuickstartPage() {
             </Step>
             <Step number={5} title="Watch the dashboard fill up">
               <p>
-                Launch the app. The overview shows the session within seconds; the first error
-                opens with its stack, breadcrumbs and requests.
+                Launch the app. The overview shows the session within seconds; the first error opens
+                with its stack, breadcrumbs and requests.
               </p>
               <ul className="mt-2 flex flex-col gap-2">
                 <IncludedPoint>

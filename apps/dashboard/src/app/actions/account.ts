@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
-import { auth } from '@/lib/auth/server';
+import { auth, enabledSocialProviders, type SocialProviderId } from '@/lib/auth/server';
 import { getCurrentUser } from '@/lib/auth/session';
 
 export interface ChangePasswordState {
@@ -137,10 +137,11 @@ export async function unlinkSignInMethod(
 export async function connectSignInMethod(formData: FormData): Promise<void> {
   await getCurrentUser();
   const provider = formData.get('provider');
-  if (typeof provider !== 'string') redirect('/account');
+  // Only a provider whose client id and secret are set may start a link.
+  if (!enabledSocialProviders().includes(provider as SocialProviderId)) redirect('/account');
   const { url } = await auth.api.linkSocialAccount({
     body: {
-      provider: provider as 'google' | 'github',
+      provider: provider as SocialProviderId,
       callbackURL: '/account',
       errorCallbackURL: '/account?error=link',
     },
