@@ -17,7 +17,7 @@ import { NavLink } from './nav-link';
 import { UserMenu, WorkspaceName } from './user-menu';
 
 const monitor = [
-  { href: '/', label: 'Overview', icon: <OverviewIcon /> },
+  { href: '/overview', label: 'Overview', icon: <OverviewIcon /> },
   { href: '/issues', label: 'Issues', icon: <IssuesIcon /> },
   { href: '/sessions', label: 'Sessions', icon: <SessionsIcon /> },
   { href: '/network', label: 'Network', icon: <NetworkIcon /> },
@@ -34,7 +34,7 @@ const manage = [
 
 function Brand() {
   return (
-    <Link href="/" className="flex items-center gap-2.5 rounded-md">
+    <Link href="/overview" className="flex items-center gap-2.5 rounded-md">
       <MarkIcon className="shrink-0 text-ink" />
       <span className="min-w-0">
         <span className="font-wide block text-sm font-semibold leading-tight tracking-tight">

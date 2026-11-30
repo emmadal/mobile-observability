@@ -5,6 +5,7 @@ import { Suspense } from 'react';
 import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
 import { getSessionUser } from '@/lib/auth/session';
 import { isPublicSignupEnabled } from '@/lib/flags';
+import { DASHBOARD_HOME } from '@/features/signup/service';
 import { SignInForm } from '../auth-form';
 import { SocialButtons } from '../social-buttons';
 
@@ -56,7 +57,7 @@ async function LoginContent({
   ]);
   // The proxy already redirects authenticated users away; this is the
   // server-verified backstop for direct visits and stale cookies.
-  if (user) redirect('/');
+  if (user) redirect(DASHBOARD_HOME);
   const linkClass = 'rounded font-medium text-ink underline underline-offset-4';
   return (
     <>

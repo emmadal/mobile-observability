@@ -12,6 +12,27 @@ import { type NextRequest, NextResponse } from 'next/server';
  */
 const SESSION_COOKIE = 'better-auth.session_token';
 
+/** Where a signed-in visitor belongs (the dashboard overview). */
+const DASHBOARD_HOME = '/overview';
+
+/**
+ * The public site's paths (spec AC-1). They are served to everyone once the
+ * public sign-up flag is on; with it off, the instance stays what it was:
+ * `/` redirects to the dashboard (or login), and no marketing exists.
+ */
+function isMarketingPath(pathname: string): boolean {
+  const lastSegment = pathname.split('/').pop() ?? '';
+  return (
+    pathname === '/' ||
+    pathname === '/pricing' ||
+    pathname.startsWith('/features/') ||
+    pathname === '/docs/quickstart' ||
+    pathname.startsWith('/legal/') ||
+    // Generated preview images of the marketing pages (next/og).
+    lastSegment.startsWith('opengraph-image')
+  );
+}
+
 function hasSessionCookie(request: NextRequest): boolean {
   return (
     request.cookies.has(SESSION_COOKIE) ||
@@ -68,6 +89,7 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const { header: csp, nonce } = buildCsp();
   const hasSession = hasSessionCookie(request);
+  const publicSite = process.env.PUBLIC_SIGNUP_ENABLED === 'true';
 
   // Auth pages stay reachable while anonymous; signed-in visitors are sent to
   // the dashboard. The session itself is re-verified by the pages.
@@ -77,7 +99,15 @@ export function proxy(request: NextRequest) {
   }
 
   if (pathname === '/login' || pathname === '/signup') {
-    if (hasSession) return redirectWithCsp(new URL('/', request.url), csp);
+    if (hasSession) return redirectWithCsp(new URL(DASHBOARD_HOME, request.url), csp);
+    return nextWithCsp(request, csp, nonce);
+  }
+
+  // The marketing site is public to anonymous and signed-in visitors alike
+  // (a signed-in visitor on / sees the landing page with "Open dashboard").
+  // With the flag off, the paths fall through to the redirect below, so a
+  // self-hosted instance behaves exactly as before.
+  if (publicSite && isMarketingPath(pathname)) {
     return nextWithCsp(request, csp, nonce);
   }
 
@@ -87,6 +117,12 @@ export function proxy(request: NextRequest) {
     // signing in. The server action sanitizes it before redirecting.
     if (pathname !== '/') login.searchParams.set('next', `${pathname}${search}`);
     return redirectWithCsp(login, csp);
+  }
+
+  // Signed in on a marketing path while the public site is off: the dashboard
+  // home it is (there is no page at /).
+  if (isMarketingPath(pathname)) {
+    return redirectWithCsp(new URL(DASHBOARD_HOME, request.url), csp);
   }
 
   return nextWithCsp(request, csp, nonce);

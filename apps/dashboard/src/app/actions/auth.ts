@@ -139,7 +139,7 @@ export async function setUpWorkspace(
     throw error;
   }
 
-  redirect('/');
+  redirect(DASHBOARD_HOME);
 }
 
 /** Public sign-up: creates the account and emails its verification link. */
@@ -222,7 +222,7 @@ export async function acceptInvitation(
     throw error;
   }
 
-  redirect('/');
+  redirect(DASHBOARD_HOME);
 }
 
 export async function signIn(_state: AuthFormState, formData: FormData): Promise<AuthFormState> {
@@ -246,7 +246,7 @@ export async function signIn(_state: AuthFormState, formData: FormData): Promise
     throw error;
   }
 
-  redirect(safeNextPath(formData.get('next')));
+  redirect(safeNextPath(formData.get('next'), DASHBOARD_HOME));
 }
 
 export async function signOut(): Promise<void> {
@@ -311,7 +311,7 @@ export async function resetPassword(
 export async function signInWithProvider(formData: FormData): Promise<void> {
   const provider = formData.get('provider');
   if (!enabledSocialProviders().includes(provider as SocialProviderId)) redirect('/login');
-  const next = safeNextPath(formData.get('next'));
+  const next = safeNextPath(formData.get('next'), DASHBOARD_HOME);
   const plan = formData.get('plan');
   const newUserNext =
     isPlanId(plan) && plan !== 'free' ? `/settings?upgrade=${plan}#billing` : next;

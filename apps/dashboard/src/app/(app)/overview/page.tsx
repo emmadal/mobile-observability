@@ -35,7 +35,7 @@ const COLD_LAUNCH_TARGET = METRIC_TARGETS_MS[COLD_LAUNCH_METRIC];
  * request-time (session, then database), inside Suspense; auto-refresh
  * re-runs this render on an interval.
  */
-export default function OverviewPage({ searchParams }: PageProps<'/'>) {
+export default function OverviewPage({ searchParams }: PageProps<'/overview'>) {
   return (
     <>
       <PageHeader
@@ -50,7 +50,7 @@ export default function OverviewPage({ searchParams }: PageProps<'/'>) {
   );
 }
 
-async function OverviewContent({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
+async function OverviewContent({ searchParams }: Pick<PageProps<'/overview'>, 'searchParams'>) {
   const context = await getOrgContext();
   if (!context) {
     return (

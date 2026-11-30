@@ -7,6 +7,7 @@ import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
 import { getSessionUser } from '@/lib/auth/session';
 import { isPlanId, PLANS } from '@/lib/billing/plans';
 import { isPublicSignupEnabled } from '@/lib/flags';
+import { DASHBOARD_HOME } from '@/features/signup/service';
 import { InvitationForm, SetupForm, SignUpForm } from '../auth-form';
 import { SocialButtons } from '../social-buttons';
 
@@ -50,7 +51,7 @@ async function SignupContent({
   // The proxy already redirects authenticated users away; this is the
   // server-verified backstop for direct visits and stale cookies.
   const [user, params] = await Promise.all([getSessionUser(), searchParams]);
-  if (user) redirect('/');
+  if (user) redirect(DASHBOARD_HOME);
 
   const invitationId =
     typeof params.invitation === 'string' ? params.invitation.slice(0, 128) : null;

@@ -87,7 +87,7 @@ test('network traces tell an API error from a network failure', async ({ page })
 test('the Network menu lists requests per segment as msisdn:segment with the API answer', async ({
   page,
 }) => {
-  await page.goto('/');
+  await page.goto('/overview');
   await page
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Network' })
