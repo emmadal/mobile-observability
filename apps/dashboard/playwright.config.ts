@@ -6,10 +6,17 @@ import { defineConfig, devices } from '@playwright/test';
  * recreates a throwaway database first; the setup project signs in and sends
  * SDK-shaped envelopes through the real ingest endpoint.
  *
+ * Two servers, one build, one database:
+ * - dashboard (port 3200) with the hosted flags OFF — the self-hosted default
+ *   the existing specs assert;
+ * - marketing (port 3210) with PUBLIC_SIGNUP_ENABLED on — the public site.
+ *
  *   docker compose up -d db && pnpm --filter @mobile-observability/dashboard test:e2e
  */
 const PORT = 3200;
+const MARKETING_PORT = 3210;
 const baseURL = `http://localhost:${PORT}`;
+const marketingBaseURL = `http://localhost:${MARKETING_PORT}`;
 const DATABASE_URL = process.env.E2E_DATABASE_URL ?? 'postgres://mobs:mobs@localhost:5433/mobs_e2e';
 
 export default defineConfig({
@@ -26,21 +33,46 @@ export default defineConfig({
     {
       name: 'chromium',
       use: { ...devices['Desktop Chrome'], storageState: 'e2e/.cache/owner.json' },
+      testIgnore: /marketing\.spec\.ts/,
       dependencies: ['setup'],
     },
-  ],
-  webServer: {
-    command: `tsx e2e/prepare.ts && next build && next start -p ${PORT}`,
-    url: `${baseURL}/login`,
-    timeout: 300_000,
-    reuseExistingServer: false,
-    stdout: 'ignore',
-    stderr: 'pipe',
-    env: {
-      DATABASE_URL,
-      BETTER_AUTH_URL: baseURL,
-      BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? 'e2e-only-secret-e2e-only-secret',
-      NEXT_TELEMETRY_DISABLED: '1',
+    {
+      // Anonymous visits of the public site, flags on, fresh browser.
+      name: 'marketing',
+      testMatch: /marketing\.spec\.ts/,
+      use: { ...devices['Desktop Chrome'], baseURL: marketingBaseURL },
     },
-  },
+  ],
+  webServer: [
+    {
+      command: `tsx e2e/prepare.ts && next build && next start -p ${PORT}`,
+      url: `${baseURL}/login`,
+      timeout: 300_000,
+      reuseExistingServer: false,
+      stdout: 'ignore',
+      stderr: 'pipe',
+      env: {
+        DATABASE_URL,
+        BETTER_AUTH_URL: baseURL,
+        BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? 'e2e-only-secret-e2e-only-secret',
+        NEXT_TELEMETRY_DISABLED: '1',
+      },
+    },
+    {
+      // Same build, same database; the flag only opens the public site.
+      command: `next start -p ${MARKETING_PORT}`,
+      url: `${marketingBaseURL}/login`,
+      timeout: 60_000,
+      reuseExistingServer: false,
+      stdout: 'ignore',
+      stderr: 'pipe',
+      env: {
+        DATABASE_URL,
+        BETTER_AUTH_URL: marketingBaseURL,
+        BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? 'e2e-only-secret-e2e-only-secret',
+        PUBLIC_SIGNUP_ENABLED: 'true',
+        NEXT_TELEMETRY_DISABLED: '1',
+      },
+    },
+  ],
 });
