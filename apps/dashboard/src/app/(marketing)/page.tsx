@@ -7,6 +7,8 @@ import {
   quietButtonClass,
   SectionHeading,
 } from '@/components/marketing/bits';
+import { PlanCard } from '@/components/marketing/plan-card';
+import { planCards } from '@/components/marketing/pricing-data';
 import {
   IssueRows,
   LaunchChart,
@@ -15,7 +17,6 @@ import {
   SessionTimeline,
 } from '@/components/marketing/product-window';
 import { CountUp, Reveal } from '@/components/marketing/reveal';
-import { formatLimit, PLANS } from '@/lib/billing/plans';
 
 export const metadata = {
   title: {
@@ -47,43 +48,43 @@ function Hero() {
         <div className="m-drift-a absolute -top-32 left-[8%] h-96 w-[36rem] rounded-full bg-series/15 blur-3xl" />
         <div className="m-drift-b absolute top-24 right-[4%] h-80 w-[30rem] rounded-full bg-good/10 blur-3xl" />
       </div>
-      <div className="mx-auto w-full max-w-7xl px-5 pt-20 pb-14 sm:px-8 lg:pt-28">
-        <p className="m-fade inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3.5 py-1.5 text-xs font-medium text-ink-2">
-          <span aria-hidden="true" className="relative flex size-2">
-            <span className="absolute inline-flex size-full animate-ping rounded-full bg-good/60 motion-reduce:animate-none" />
-            <span className="relative inline-flex size-2 rounded-full bg-good" />
-          </span>
-          Built for React Native and Expo
-        </p>
-        <h1 className="font-wide m-rise m-delay-1 mt-6 max-w-4xl text-5xl leading-[0.98] font-semibold tracking-tight text-ink text-balance sm:text-6xl lg:text-7xl">
-          Every crash, traced back to <span className="m-gradient">the session</span> that caused
-          it.
-        </h1>
-        <p className="m-rise m-delay-2 mt-7 max-w-xl text-lg leading-relaxed text-ink-2 sm:text-xl">
-          Crashes with readable stack traces, the requests around them, the session they happened in
-          — and the launch times your users feel.
-        </p>
-        <div className="m-rise m-delay-3 mt-9 flex flex-wrap items-center gap-4">
-          <Link href="/signup" className={`${heroButtonClass} m-cta`}>
-            Start free
-            <span aria-hidden="true">→</span>
-          </Link>
-          <Link href="/docs/quickstart" className={quietButtonClass}>
-            Read the quickstart
-          </Link>
+      <div className="mx-auto grid w-full max-w-7xl gap-14 px-5 pt-16 pb-20 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-12 lg:pt-24 lg:pb-28">
+        <div>
+          <p className="m-fade inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3.5 py-1.5 text-xs font-medium text-ink-2">
+            <span aria-hidden="true" className="relative flex size-2">
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-good/60 motion-reduce:animate-none" />
+              <span className="relative inline-flex size-2 rounded-full bg-good" />
+            </span>
+            Built for React Native and Expo
+          </p>
+          <h1 className="font-wide m-rise m-delay-1 mt-6 text-5xl leading-[0.98] font-semibold tracking-tight text-ink text-balance sm:text-6xl lg:text-[4.25rem]">
+            Every crash, traced back to <span className="m-gradient">the session</span> that caused
+            it.
+          </h1>
+          <p className="m-rise m-delay-2 mt-6 max-w-xl text-lg leading-relaxed text-ink-2 sm:text-xl">
+            Crashes with readable stack traces, the requests around them, the session they happened
+            in — and the launch times your users feel.
+          </p>
+          <div className="m-rise m-delay-3 mt-9 flex flex-wrap items-center gap-4">
+            <Link href="/signup" className={`${heroButtonClass} m-cta`}>
+              Start free
+              <span aria-hidden="true">→</span>
+            </Link>
+            <Link href="/docs/quickstart" className={quietButtonClass}>
+              Read the quickstart
+            </Link>
+          </div>
+          <p className="m-fade m-delay-4 mt-5 text-sm text-ink-3">
+            Free plan, no card. First issue on your dashboard in minutes.
+          </p>
         </div>
-        <p className="m-fade m-delay-4 mt-5 text-sm text-ink-3">
-          Free plan, no card. First issue on your dashboard in minutes.
-        </p>
-      </div>
 
-      {/* The product window, floating over its glow. */}
-      <div className="mx-auto w-full max-w-5xl px-5 pb-24 sm:px-8">
-        <div className="m-fade m-delay-2 relative">
+        {/* The product window, floating over its glow. */}
+        <div className="m-fade m-delay-2 relative lg:justify-self-end">
           <div aria-hidden="true" className="m-glow" />
           <Reveal className="m-float">
             <ProductWindow>
-              <div className="grid gap-6 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+              <div className="flex w-full max-w-md flex-col gap-5 p-5 lg:max-w-none">
                 <div className="flex flex-col gap-2">
                   <p className="text-2xs font-semibold tracking-widest text-ink-3 uppercase">
                     Top issues
@@ -212,11 +213,25 @@ function FeatureRows() {
             icon={<PerformanceIcon />}
             href="/features/performance"
             title="Performance & releases"
-            body="Cold launch from process start to first render, against targets you set. The release view shows which version regressed before your users tell you."
-            points={['p75 with a target line', 'Adoption and crash-free rate per version']}
+            body="Cold launch from process start to first render, against targets you set. The release view shows adoption, crash-free rate and launch time per version — so you see which release regressed before your users tell you."
+            points={[
+              'Cold launch p75 with a target line, per screen and per version',
+              'Alerts on launch time, checked server-side',
+              'Update and bare builds both supported',
+            ]}
             mock={
-              <MiniWindow title="Performance · releases">
-                <LaunchChart />
+              <MiniWindow title="Releases · checkout-flow">
+                <div className="flex flex-col gap-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 rounded-full border border-line bg-night px-2.5 py-1 font-mono text-2xs font-semibold text-ink">
+                      v2.5.1
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-good/10 px-2.5 py-1 text-2xs font-medium text-good ring-1 ring-good/30 ring-inset">
+                      ✓ Crash-free 99.97%
+                    </span>
+                  </div>
+                  <LaunchChart />
+                </div>
               </MiniWindow>
             }
           />
@@ -381,27 +396,18 @@ function PricingTeaser() {
             center
           />
         </Reveal>
-        <div className="mt-12 grid gap-4 md:grid-cols-3">
-          {Object.values(PLANS).map((plan, index) => (
-            <Reveal key={plan.id} className={['', 'm-delay-2', 'm-delay-4'][index]}>
-              <div className="m-lift flex h-full flex-col gap-4 rounded-2xl border border-line bg-panel p-7">
-                <div className="flex items-baseline justify-between gap-2">
-                  <h3 className="text-lg font-semibold text-ink">{plan.name}</h3>
-                  <p className="font-wide text-2xl font-semibold text-ink">
-                    ${plan.priceUsd}
-                    <span className="text-xs font-normal text-ink-3">/mo</span>
-                  </p>
-                </div>
-                <p className="text-sm text-ink-2">{plan.tagline}</p>
-                <ul className="mt-2 flex flex-col gap-2 border-t border-line pt-4 text-sm text-ink-2">
-                  <li>
-                    {formatLimit(plan.limits.projects)} project
-                    {plan.limits.projects === 1 ? '' : 's'}
-                  </li>
-                  <li>{formatLimit(plan.limits.monthlyItems, { compact: true })} items / month</li>
-                  <li>{formatLimit(plan.limits.retentionDays)} days retention</li>
-                </ul>
-              </div>
+        <div className="mt-12 grid items-stretch gap-6 md:grid-cols-3">
+          {planCards().map((plan, index) => (
+            <Reveal key={plan.id} className={['', 'm-delay-2 lg:-my-3', 'm-delay-4'][index]}>
+              <PlanCard
+                plan={plan}
+                featured={plan.id === 'starter'}
+                cta={
+                  plan.id === 'free'
+                    ? { href: '/signup', label: 'Start free', primary: true }
+                    : { href: `/signup?plan=${plan.id}`, label: `Start with ${plan.name}` }
+                }
+              />
             </Reveal>
           ))}
         </div>

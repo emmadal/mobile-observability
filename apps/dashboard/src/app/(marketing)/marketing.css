@@ -383,6 +383,26 @@
   }
 }
 
+/* The featured pricing card: a soft accent ring that brightens on hover. */
+.m-card-featured {
+  box-shadow:
+    0 0 0 1px var(--color-series),
+    0 16px 40px -20px var(--color-series);
+}
+@media (prefers-color-scheme: light) {
+  .m-card-featured {
+    box-shadow:
+      0 0 0 1px var(--color-series),
+      0 16px 40px -20px rgb(42 108 212 / 0.45);
+  }
+}
+
+/* Comparison table rows breathe but stay dense enough to scan. */
+.m-compare td,
+.m-compare th {
+  padding: 0.625rem 1rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .m-gradient {
     animation: none;

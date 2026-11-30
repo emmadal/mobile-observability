@@ -18,10 +18,10 @@ const SESSION_COOKIES = [
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-night/85 backdrop-blur-md">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
-        <Link href="/" className="flex items-center gap-3 rounded-md">
-          <MarkIcon className="size-8 shrink-0 text-ink" />
-          <span className="font-wide text-base font-semibold tracking-tight text-ink">
+      <div className="mx-auto flex h-14 w-full max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+        <Link href="/" className="flex items-center gap-2.5 rounded-md">
+          <MarkIcon className="size-7 shrink-0 text-ink" />
+          <span className="font-wide text-sm font-semibold tracking-tight text-ink">
             Mobile Observability
           </span>
         </Link>
@@ -36,7 +36,7 @@ async function SignedActions() {
   const jar = await cookies();
   const signedIn = SESSION_COOKIES.some((name) => jar.has(name));
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-1.5">
       {signedIn ? (
         <Link href="/overview" className={headerButtonPrimary}>
           Open dashboard
@@ -45,7 +45,7 @@ async function SignedActions() {
         <>
           <Link
             href="/login"
-            className="hidden h-9 items-center rounded-full px-4 text-sm font-medium text-ink-2 transition-colors hover:text-ink sm:inline-flex"
+            className="hidden h-8 items-center rounded-full px-3.5 text-sm font-medium text-ink-2 transition-colors hover:text-ink sm:inline-flex"
           >
             Sign in
           </Link>
@@ -59,4 +59,4 @@ async function SignedActions() {
 }
 
 const headerButtonPrimary =
-  'inline-flex h-9 items-center rounded-full bg-ink px-5 text-sm font-semibold text-night transition-colors hover:bg-white';
+  'inline-flex h-8 items-center rounded-full bg-ink px-4 text-sm font-semibold text-night transition-colors hover:bg-white';
