@@ -54,3 +54,27 @@ export async function getEntitlements(
 
   return entitlementsForPlan('free', 'default');
 }
+
+const CACHE_TTL_MS = 60_000;
+const cache = new Map<string, { value: Entitlements; expiresAt: number }>();
+
+/**
+ * getEntitlements behind a 60 s per-instance cache, for the ingest hot path.
+ * A plan change reaches ingest within a minute; pages read uncached.
+ */
+export async function getCachedEntitlements(
+  organizationId: string,
+  db: Database = getDb(),
+  now: number = Date.now(),
+): Promise<Entitlements> {
+  if (!isBillingEnabled()) return SELF_HOSTED_ENTITLEMENTS;
+  const hit = cache.get(organizationId);
+  if (hit && hit.expiresAt > now) return hit.value;
+  const value = await getEntitlements(organizationId, db);
+  cache.set(organizationId, { value, expiresAt: now + CACHE_TTL_MS });
+  return value;
+}
+
+export function clearEntitlementsCache(): void {
+  cache.clear();
+}

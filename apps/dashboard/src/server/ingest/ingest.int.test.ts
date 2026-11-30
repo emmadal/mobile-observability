@@ -1,7 +1,16 @@
 import { gzipSync } from 'node:zlib';
 import { and, eq } from 'drizzle-orm';
-import { beforeEach, describe, expect, it } from 'vitest';
-import { apiKeys, errorEvents, issues, logEvents, metrics, requests, sessions } from '@/db/schema';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  apiKeys,
+  errorEvents,
+  issues,
+  logEvents,
+  metrics,
+  organization,
+  requests,
+  sessions,
+} from '@/db/schema';
 import { clearKeyCache } from '@/server/keys/resolve';
 import {
   CART_FRAMES,
@@ -22,6 +31,10 @@ let project: TestProject;
 beforeEach(async () => {
   await resetDatabase();
   project = await createTestProject();
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
 });
 
 const send = (body: unknown, headers: Record<string, string> = {}, key = project.ingestKey) =>
@@ -546,5 +559,54 @@ describe('ingest processing', () => {
     const response = await send(envelope([errorItem()]));
     expect(response.status).toBe(202);
     expect(await db.select().from(errorEvents)).toHaveLength(0);
+  });
+});
+
+describe('plan policy at ingest (AC-19)', () => {
+  const fullRequest = (eventId: string, timestamp = Date.now()) => ({
+    type: 'request' as const,
+    eventId,
+    timestamp,
+    method: 'GET',
+    host: 'api.example.com',
+    path: '/profile',
+    statusCode: 200,
+    durationMs: 40,
+    url: 'https://api.example.com/profile?lang=en',
+    contentType: 'application/json',
+    responseBody: '{"name":"Ada"}',
+  });
+
+  it('drops full URLs and response bodies on plans without them', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true'); // Free plan
+    await send(envelope([fullRequest('r-free')]));
+    const [row] = await db.select().from(requests).where(eq(requests.eventId, 'r-free'));
+    expect(row).toMatchObject({ path: '/profile', statusCode: 200, url: null, responseBody: null });
+  });
+
+  it('keeps them on Enterprise', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    await db
+      .update(organization)
+      .set({ planOverride: 'enterprise' })
+      .where(eq(organization.id, project.organizationId));
+    await send(envelope([fullRequest('r-ent')]));
+    const [row] = await db.select().from(requests).where(eq(requests.eventId, 'r-ent'));
+    expect(row).toMatchObject({
+      url: 'https://api.example.com/profile?lang=en',
+      responseBody: '{"name":"Ada"}',
+    });
+  });
+
+  it('caps retention at the plan (7 days on Free)', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const day = 24 * 60 * 60 * 1000;
+    const response = await send(
+      envelope([
+        fullRequest('r-6d', Date.now() - 6 * day),
+        fullRequest('r-8d', Date.now() - 8 * day),
+      ]),
+    );
+    expect(await response.json()).toMatchObject({ accepted: 1, dropped: 1 });
   });
 });

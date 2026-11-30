@@ -7,6 +7,7 @@ import {
 import { sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { apiKeys, organization, projects } from '@/db/schema';
+import { clearEntitlementsCache } from '@/lib/billing/entitlements';
 import { generateKey } from '@/server/keys/keys';
 import { clearKeyCache } from '@/server/keys/resolve';
 
@@ -15,6 +16,7 @@ export const db = getDb();
 export async function resetDatabase(): Promise<void> {
   await db.execute(sql`truncate table organization, "user", projects, workspace_claim cascade`);
   clearKeyCache();
+  clearEntitlementsCache();
 }
 
 export interface TestProject {

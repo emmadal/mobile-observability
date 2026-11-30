@@ -1,6 +1,7 @@
 import { HEADERS, LIMITS } from '@mobile-observability/protocol';
 import { parseEnvelope } from '@mobile-observability/protocol/schema';
 import type { Database } from '@/db/client';
+import { getCachedEntitlements } from '@/lib/billing/entitlements';
 import { evaluateAlerts } from '../alerts/evaluate';
 import { isForeignKeyViolation } from '../db/pg-errors';
 import { resolveKey } from '../keys/resolve';
@@ -60,7 +61,11 @@ export async function handleEnvelope(
 
   let result: Awaited<ReturnType<typeof processEnvelope>>;
   try {
-    result = await processEnvelope(db, project, parsed.envelope, now(), clientContextOf(request));
+    const { features, limits } = await getCachedEntitlements(project.organizationId, db);
+    result = await processEnvelope(db, project, parsed.envelope, now(), clientContextOf(request), {
+      fullRequestDetails: features.fullRequestDetails,
+      retentionDays: limits.retentionDays,
+    });
   } catch (error) {
     // The project was deleted while this instance still cached its key.
     if (isForeignKeyViolation(error)) return json(401, { error: 'invalid_api_key' });

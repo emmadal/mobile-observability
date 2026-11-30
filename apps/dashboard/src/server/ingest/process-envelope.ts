@@ -77,15 +77,30 @@ function contextColumns(envelope: Envelope, projectId: string, client: ClientCon
  * and attached to sessions; metrics, requests and events are inserted. All
  * inserts are idempotent on (project, eventId) so client retries are safe.
  */
+/** What the organization's plan allows at ingest. */
+export interface IngestPolicy {
+  /** Keep full request URLs and response bodies. */
+  fullRequestDetails: boolean;
+  /** Plan retention cap in days; the project's own setting applies below it. */
+  retentionDays: number;
+}
+
+const UNRESTRICTED: IngestPolicy = {
+  fullRequestDetails: true,
+  retentionDays: Number.POSITIVE_INFINITY,
+};
+
 export async function processEnvelope(
   db: Database,
   project: ResolvedProject,
   envelope: Envelope,
   receivedAt: number,
   client: ClientContext = { ip: null, country: null, city: null },
+  policy: IngestPolicy = UNRESTRICTED,
 ): Promise<IngestResult> {
   const offset = clockSkewOffset(envelope.sentAt, receivedAt);
-  const oldest = receivedAt - project.retentionDays * DAY_MS;
+  const retentionDays = Math.min(project.retentionDays, policy.retentionDays);
+  const oldest = receivedAt - retentionDays * DAY_MS;
   const newest = receivedAt + DAY_MS;
   const at = (timestamp: number) => new Date(timestamp + offset);
   const inWindow = (timestamp: number) =>
@@ -107,8 +122,11 @@ export async function processEnvelope(
     if (item.type === 'error') errors.push(item);
     else if (item.type === 'session') sessionItems.push(item);
     else if (item.type === 'metric') metricItems.push(item);
-    else if (item.type === 'request') requestItems.push(item);
-    else eventItems.push(item);
+    else if (item.type === 'request') {
+      requestItems.push(
+        policy.fullRequestDetails ? item : { ...item, url: undefined, responseBody: undefined },
+      );
+    } else eventItems.push(item);
   }
 
   const context = contextColumns(envelope, project.projectId, client);
