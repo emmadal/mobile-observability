@@ -137,6 +137,31 @@ export function SettingsIcon(props: IconProps) {
   );
 }
 
+export function MenuIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" />
+    </Icon>
+  );
+}
+
+export function CloseIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 4l8 8M12 4l-8 8" />
+    </Icon>
+  );
+}
+
+export function BillingIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.75" />
+      <path d="M1.75 6.5h12.5M4.5 10.25h2.5" />
+    </Icon>
+  );
+}
+
 export function AccountIcon(props: IconProps) {
   return (
     <Icon {...props}>

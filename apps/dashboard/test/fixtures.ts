@@ -15,7 +15,7 @@ export const db = getDb();
 
 export async function resetDatabase(): Promise<void> {
   await db.execute(
-    sql`truncate table organization, "user", projects, workspace_claim, rate_limits cascade`,
+    sql`truncate table organization, "user", projects, workspace_claim, rate_limits, stripe_events cascade`,
   );
   clearKeyCache();
   clearEntitlementsCache();

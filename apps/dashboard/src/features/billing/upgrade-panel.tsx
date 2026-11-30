@@ -1,31 +1,39 @@
 import Link from 'next/link';
-import { Panel, primaryButtonClass, secondaryButtonClass } from '@/components/ui';
-import { PLANS, type PlanId } from '@/lib/billing/plans';
+import { Panel } from '@/components/ui';
+import type { PlanId } from '@/lib/billing/plans';
+import { PlanOptions } from './plan-options';
 
-/** Shown in place of a feature the organization's plan does not include. */
+/**
+ * Shown in place of a feature the organization's plan does not include. It
+ * always lists every plan above the current one, so a Free workspace sees
+ * both paid plans instead of only Starter.
+ */
 export function UpgradePanel({
   feature,
   description,
-  plan,
+  currentPlanId,
+  canManage,
 }: {
   feature: string;
   description: string;
-  /** Smallest plan that includes the feature. */
-  plan: PlanId;
+  currentPlanId: PlanId | null;
+  canManage: boolean;
 }) {
   return (
     <div className="px-5 py-8 sm:px-8">
-      <Panel title={`${feature} is part of ${PLANS[plan].name}`} className="max-w-2xl">
-        <div className="px-5 pt-2 pb-5 text-sm text-ink-2">
-          <p>{description}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            <Link href="/settings#billing" className={primaryButtonClass}>
-              Upgrade to {PLANS[plan].name}
-            </Link>
-            <Link href="/pricing" className={secondaryButtonClass}>
-              Compare plans
-            </Link>
-          </div>
+      <Panel
+        title={`${feature} is part of the paid plans`}
+        description={description}
+        className="max-w-3xl"
+      >
+        <PlanOptions currentPlanId={currentPlanId} canManage={canManage} compact />
+        <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs">
+          <Link href="/billing" className="font-medium text-ink hover:underline">
+            See your plan and usage
+          </Link>
+          <Link href="/pricing" className="text-ink-3 hover:text-ink">
+            Compare all plans →
+          </Link>
         </div>
       </Panel>
     </div>

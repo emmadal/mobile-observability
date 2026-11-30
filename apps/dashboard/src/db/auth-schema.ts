@@ -104,12 +104,30 @@ export const organization = pgTable(
      */
     retentionGraceDays: integer('retention_grace_days'),
     retentionGraceUntil: timestamp('retention_grace_until'),
+    /**
+     * Stripe state. The plan here applies only while the subscription is
+     * active, trialing or past due; entitlements resolve it after the manual
+     * override and before the Free fallback.
+     */
+    stripeCustomerId: text('stripe_customer_id').unique(),
+    stripeSubscriptionId: text('stripe_subscription_id'),
+    subscriptionPlan: text('subscription_plan'),
+    subscriptionStatus: text('subscription_status'),
+    trialEndsAt: timestamp('trial_ends_at'),
+    currentPeriodEnd: timestamp('current_period_end'),
+    cancelAtPeriodEnd: boolean('cancel_at_period_end').default(false).notNull(),
+    /** Event time of the last applied Stripe webhook, to drop stale replays. */
+    lastStripeEventAt: timestamp('last_stripe_event_at'),
   },
   (table) => [
     uniqueIndex('organization_slug_uidx').on(table.slug),
     check(
       'organization_plan_override_check',
       sql`${table.planOverride} in ('free', 'starter', 'enterprise')`,
+    ),
+    check(
+      'organization_subscription_plan_check',
+      sql`${table.subscriptionPlan} is null or ${table.subscriptionPlan} in ('free', 'starter', 'enterprise')`,
     ),
   ],
 );

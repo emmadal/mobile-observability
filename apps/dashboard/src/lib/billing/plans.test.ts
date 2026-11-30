@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatLimit, PLAN_IDS, PLANS, planForLookupKey } from './plans';
+import {
+  formatLimit,
+  isUpgrade,
+  PLAN_IDS,
+  PLANS,
+  planForLookupKey,
+  upgradePlansFor,
+} from './plans';
 
 describe('plans (spec §3, as revised 2026-11-30: Free drops to 5k items and loses the detailed pages)', () => {
   it('matches the agreed prices, trials and limits', () => {
@@ -51,5 +58,21 @@ describe('plans (spec §3, as revised 2026-11-30: Free drops to 5k items and los
     expect(formatLimit(Number.POSITIVE_INFINITY)).toBe('Unlimited');
     expect(formatLimit(100_000)).toBe('100,000');
     expect(formatLimit(1_000_000, { compact: true })).toBe('1M');
+  });
+
+  it('offers every plan above the current one, cheapest first', () => {
+    expect(upgradePlansFor('free').map((plan) => plan.id)).toEqual(['starter', 'enterprise']);
+    expect(upgradePlansFor('starter').map((plan) => plan.id)).toEqual(['enterprise']);
+    expect(upgradePlansFor('enterprise')).toEqual([]);
+    expect(upgradePlansFor(null)).toEqual([]);
+  });
+
+  it('only treats higher tiers as upgrades', () => {
+    expect(isUpgrade('free', 'starter')).toBe(true);
+    expect(isUpgrade('free', 'enterprise')).toBe(true);
+    expect(isUpgrade('starter', 'enterprise')).toBe(true);
+    expect(isUpgrade('starter', 'starter')).toBe(false);
+    expect(isUpgrade('enterprise', 'starter')).toBe(false);
+    expect(isUpgrade(null, 'starter')).toBe(false);
   });
 });

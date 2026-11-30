@@ -36,6 +36,17 @@ export const SELF_HOSTED_ENTITLEMENTS: Entitlements = {
 };
 
 /**
+ * Subscription states that keep the paid plan. `past_due` stays paid while
+ * Stripe retries the card; `canceled` keeps the plan until the period ends
+ * because Stripe sends that status only when the subscription really ends.
+ */
+const PAID_SUBSCRIPTION_STATUSES = new Set(['active', 'trialing', 'past_due']);
+
+export function subscriptionKeepsPlan(status: string | null): boolean {
+  return status !== null && PAID_SUBSCRIPTION_STATUSES.has(status);
+}
+
+/**
  * What an organization may use right now. Billing off: everything. Otherwise
  * a plan override wins, then an active Stripe subscription, then Free.
  */
@@ -46,11 +57,18 @@ export async function getEntitlements(
   if (!isBillingEnabled()) return SELF_HOSTED_ENTITLEMENTS;
 
   const [row] = await db
-    .select({ planOverride: organization.planOverride })
+    .select({
+      planOverride: organization.planOverride,
+      subscriptionPlan: organization.subscriptionPlan,
+      subscriptionStatus: organization.subscriptionStatus,
+    })
     .from(organization)
     .where(eq(organization.id, organizationId))
     .limit(1);
   if (isPlanId(row?.planOverride)) return entitlementsForPlan(row.planOverride, 'override');
+  if (isPlanId(row?.subscriptionPlan) && subscriptionKeepsPlan(row?.subscriptionStatus ?? null)) {
+    return entitlementsForPlan(row.subscriptionPlan, 'subscription');
+  }
 
   return entitlementsForPlan('free', 'default');
 }

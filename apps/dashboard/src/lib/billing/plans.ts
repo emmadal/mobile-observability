@@ -2,7 +2,7 @@
  * The plan catalog: the single place to change what each plan includes.
  *
  * Limits and features here are enforced server-side (actions, ingest,
- * retention) and rendered on /pricing and Settings → Billing. Prices are
+ * retention) and rendered on /pricing and /billing. Prices are
  * charged by Stripe: `lookupKey` names the Stripe Price, so a price change is
  * made in Stripe (new Price, same lookup key) without a deploy. Keep
  * `priceUsd` in sync for display.
@@ -111,6 +111,25 @@ export const SELF_HOSTED_FEATURES: PlanFeatures = {
 
 export function isPlanId(value: unknown): value is PlanId {
   return typeof value === 'string' && (PLAN_IDS as readonly string[]).includes(value);
+}
+
+/** Cheapest first. Used to order plans and to find what is above a plan. */
+const PLAN_RANK: Record<PlanId, number> = { free: 0, starter: 1, enterprise: 2 };
+
+/**
+ * The plans a workspace on `current` can move up to, cheapest first. Free
+ * sees both paid plans; Starter sees Enterprise; Enterprise sees none.
+ * `null` means billing is off (self-hosted), so there is nothing to sell.
+ */
+export function upgradePlansFor(current: PlanId | null): Plan[] {
+  if (current === null) return [];
+  const rank = PLAN_RANK[current];
+  return PLAN_IDS.filter((id) => PLAN_RANK[id] > rank).map((id) => PLANS[id]);
+}
+
+/** True when `candidate` is a higher tier than `current`. */
+export function isUpgrade(current: PlanId | null, candidate: PlanId): boolean {
+  return current !== null && PLAN_RANK[candidate] > PLAN_RANK[current];
 }
 
 export function planForLookupKey(lookupKey: string): Plan | null {

@@ -1,15 +1,15 @@
 import { cookies } from 'next/headers';
-import Link from 'next/link';
 import { CtaBlock, SectionHeading } from '@/components/marketing/bits';
 import { PlanCard } from '@/components/marketing/plan-card';
 import { planCards } from '@/components/marketing/pricing-data';
 import { Reveal } from '@/components/marketing/reveal';
 import { formatLimit, PLAN_IDS, PLANS } from '@/lib/billing/plans';
+import { isBillingEnabled } from '@/lib/flags';
 
 export const metadata = {
   title: 'Pricing',
   description:
-    'Free, Starter ($5/mo) and Enterprise ($20/mo). Every plan includes the whole product; paid plans raise the ceilings and start with a 7-day trial.',
+    'Free, Starter ($5/mo) and Enterprise ($20/mo). Start free, then unlock Sessions, Network, Events, Releases and longer retention. Paid plans start with a 7-day trial.',
 };
 
 const SESSION_COOKIES = [
@@ -91,7 +91,7 @@ async function Cards() {
   );
 }
 
-/** The call to action per plan (AC-7). Checkout for owners lands with T17. */
+/** The call to action per plan (AC-7). Signed-in visitors pick the plan on /billing. */
 function ctaFor(
   planId: string,
   signedIn: boolean,
@@ -102,9 +102,9 @@ function ctaFor(
       : { href: '/signup', label: 'Start free', primary: true };
   }
   if (signedIn) {
-    // T17 routes owners straight to Checkout once Stripe is configured; until
-    // then the billing section is where the plan is picked up.
-    return { href: '/settings#billing', label: `Choose ${planName(planId)} in Settings` };
+    return isBillingEnabled()
+      ? { href: '/billing', label: `Choose ${planName(planId)}`, primary: planId === 'starter' }
+      : { href: '/overview', label: 'Open dashboard' };
   }
   return {
     href: `/signup?plan=${planId}`,

@@ -95,7 +95,7 @@ export function AlertsPanel({
           {limit === 0
             ? 'Alerts are not included in your plan.'
             : `Your plan includes ${limit} alert ${limit === 1 ? 'rule' : 'rules'}.`}{' '}
-          <a href="/settings#billing" className="font-medium text-ink underline underline-offset-4">
+          <a href="/billing" className="font-medium text-ink underline underline-offset-4">
             Upgrade
           </a>{' '}
           to add more.

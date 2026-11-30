@@ -108,6 +108,51 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * Usage bars use the native <progress> element so the value never needs an
+ * inline style attribute, which the nonce CSP would block.
+ */
+.usage-bar {
+  appearance: none;
+  height: 0.5rem;
+  border: 0;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: var(--color-raised);
+}
+
+.usage-bar::-webkit-progress-bar {
+  border-radius: 9999px;
+  background: var(--color-raised);
+}
+
+.usage-bar::-webkit-progress-value {
+  border-radius: 9999px;
+  background: var(--color-series);
+  transition: width 0.3s ease;
+}
+
+.usage-bar::-moz-progress-bar {
+  border-radius: 9999px;
+  background: var(--color-series);
+}
+
+.usage-bar[data-tone="warning"]::-webkit-progress-value {
+  background: var(--color-warning);
+}
+
+.usage-bar[data-tone="warning"]::-moz-progress-bar {
+  background: var(--color-warning);
+}
+
+.usage-bar[data-tone="critical"]::-webkit-progress-value {
+  background: var(--color-critical);
+}
+
+.usage-bar[data-tone="critical"]::-moz-progress-bar {
+  background: var(--color-critical);
+}
+
 /* The sign-in trace draws once on load (pathLength="1" on the path). */
 @keyframes trace-draw {
   from {

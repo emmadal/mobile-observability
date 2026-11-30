@@ -73,13 +73,14 @@ async function SessionContent({ params }: Pick<PageProps<'/sessions/[id]'>, 'par
     );
   }
 
-  const { features } = await getEntitlements(context.organizationId);
-  if (!features.detailedPages) {
+  const entitlements = await getEntitlements(context.organizationId);
+  if (!entitlements.features.detailedPages) {
     return (
       <UpgradePanel
         feature="Sessions"
         description="Follow one session end to end: the screens it visited, the requests it made and the crash it ended with, in order."
-        plan="starter"
+        currentPlanId={entitlements.planId}
+        canManage={context.role === 'owner'}
       />
     );
   }

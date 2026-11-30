@@ -251,8 +251,8 @@ function FixBadge({ origin }: { origin: 'js' | 'native' }) {
 function IssueTable({ issues, now }: { issues: IssueListItem[]; now: number }) {
   return (
     <div className="mt-3 overflow-x-auto">
-      <table className="w-full min-w-[46rem] text-left text-xs">
-        <thead className="border-y border-line text-ink-3">
+      <table className="w-full min-w-[46rem] text-left text-sm">
+        <thead className="border-y border-line text-xs text-ink-3">
           <tr>
             <th scope="col" className="w-[56%] px-5 py-2 font-medium">
               Issue
@@ -274,7 +274,7 @@ function IssueTable({ issues, now }: { issues: IssueListItem[]; now: number }) {
               key={issue.id}
               className="relative cursor-pointer border-b border-line last:border-b-0 hover:bg-raised/40"
             >
-              <td className="px-5 py-3">
+              <td className="px-5 py-3.5">
                 <div className="flex items-center gap-2">
                   {issue.fatal && <HealthBadge health="critical" label="Crash" />}
                   {issue.kind === 'hang' && <HealthBadge health="warning" label="Hang" />}

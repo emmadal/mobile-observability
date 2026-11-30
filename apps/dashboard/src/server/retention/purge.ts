@@ -9,6 +9,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const UNVERIFIED_USER_TTL_DAYS = 7;
 /** Usage counters back the billing page; keep a year of history. */
 const USAGE_HISTORY_MONTHS = 13;
+/** Applied Stripe webhook ids; Stripe retries for days, 90 is generous. */
+const STRIPE_EVENT_TTL_DAYS = 90;
 
 /**
  * Telemetry tables and the predicate that makes a row expired. Table names are
@@ -54,6 +56,7 @@ export interface PurgeReport {
   projects: ProjectPurge[];
   unverifiedUsers: number;
   usageCounters: number;
+  stripeEvents: number;
 }
 
 /**
@@ -89,6 +92,7 @@ export async function purgeExpired(db: Database, options: PurgeOptions = {}): Pr
     projects: [],
     unverifiedUsers: 0,
     usageCounters: 0,
+    stripeEvents: 0,
   };
 
   const rows = await db
@@ -162,6 +166,11 @@ export async function purgeExpired(db: Database, options: PurgeOptions = {}): Pr
   report.usageCounters = dryRun
     ? await countWhere(db, 'usage_counters', oldUsage)
     : await deleteWhere(db, 'usage_counters', oldUsage);
+
+  const oldStripeEvents = sql`processed_at < ${new Date(now - STRIPE_EVENT_TTL_DAYS * DAY_MS)}`;
+  report.stripeEvents = dryRun
+    ? await countWhere(db, 'stripe_events', oldStripeEvents)
+    : await deleteWhere(db, 'stripe_events', oldStripeEvents);
 
   return report;
 }

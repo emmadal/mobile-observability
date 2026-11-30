@@ -65,13 +65,14 @@ async function EventsContent({ searchParams }: Pick<PageProps<'/events'>, 'searc
     );
   }
 
-  const { features } = await getEntitlements(context.organizationId);
-  if (!features.detailedPages) {
+  const entitlements = await getEntitlements(context.organizationId);
+  if (!entitlements.features.detailedPages) {
     return (
       <UpgradePanel
         feature="Events"
         description="Log events grouped by name with severities, sessions and flags, plus a detail view per event."
-        plan="starter"
+        currentPlanId={entitlements.planId}
+        canManage={context.role === 'owner'}
       />
     );
   }

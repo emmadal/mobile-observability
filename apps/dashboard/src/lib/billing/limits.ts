@@ -21,8 +21,8 @@ export class PlanLimitError extends Error {
     const [singular, plural] = NOUNS[resource];
     super(
       limit === 0
-        ? `Your plan does not include ${plural}. Upgrade in Settings → Billing.`
-        : `Your plan includes ${formatLimit(limit)} ${limit === 1 ? singular : plural}. Upgrade in Settings → Billing to add more.`,
+        ? `Your plan does not include ${plural}. Upgrade on the Billing page.`
+        : `Your plan includes ${formatLimit(limit)} ${limit === 1 ? singular : plural}. Upgrade on the Billing page to add more.`,
     );
     this.name = 'PlanLimitError';
   }

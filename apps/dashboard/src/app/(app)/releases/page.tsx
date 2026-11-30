@@ -44,12 +44,13 @@ async function ReleasesContent({ searchParams }: Pick<PageProps<'/releases'>, 's
     );
   }
 
-  const { features } = await getEntitlements(context.organizationId);
-  if (!features.releases) {
+  const entitlements = await getEntitlements(context.organizationId);
+  if (!entitlements.features.releases) {
     return (
       <UpgradePanel
         feature="Releases"
-        plan="starter"
+        currentPlanId={entitlements.planId}
+        canManage={context.role === 'owner'}
         description="See crash-free rate, adoption and errors for every app version, build and OTA update, and spot a bad release before your users do."
       />
     );

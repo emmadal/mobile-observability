@@ -358,7 +358,7 @@ export const workspaceClaim = pgTable(
 
 /**
  * Telemetry items accepted per organization and UTC month, for the plan
- * quota (src/server/ingest/quota.ts) and Settings → Billing.
+ * quota (src/server/ingest/quota.ts) and the Billing page.
  */
 export const usageCounters = pgTable(
   'usage_counters',
@@ -372,6 +372,17 @@ export const usageCounters = pgTable(
   },
   (table) => [primaryKey({ columns: [table.organizationId, table.period] })],
 );
+
+/**
+ * Stripe webhook ids already applied. The primary key makes delivery
+ * idempotent: a replay inserts nothing and the handler returns early. Rows are
+ * pruned with the other usage data by the retention job.
+ */
+export const stripeEvents = pgTable('stripe_events', {
+  id: text().primaryKey(),
+  type: text().notNull(),
+  processedAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+});
 
 /**
  * Fixed-window counters for abuse limits that must hold across serverless

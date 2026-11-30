@@ -54,4 +54,53 @@ describe('getEntitlements', () => {
         .where(eq(organization.id, organizationId)),
     ).rejects.toThrow();
   });
+
+  it('applies an active subscription between the override and Free', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const { organizationId } = await createTestProject();
+    await db
+      .update(organization)
+      .set({ subscriptionPlan: 'starter', subscriptionStatus: 'active' })
+      .where(eq(organization.id, organizationId));
+    const entitlements = await getEntitlements(organizationId);
+    expect(entitlements).toMatchObject({ planId: 'starter', source: 'subscription' });
+    expect(entitlements.limits).toEqual(PLANS.starter.limits);
+  });
+
+  it('keeps the plan while a payment is past due', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const { organizationId } = await createTestProject();
+    await db
+      .update(organization)
+      .set({ subscriptionPlan: 'enterprise', subscriptionStatus: 'past_due' })
+      .where(eq(organization.id, organizationId));
+    const entitlements = await getEntitlements(organizationId);
+    expect(entitlements).toMatchObject({ planId: 'enterprise', source: 'subscription' });
+  });
+
+  it('falls back to Free once the subscription ends', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const { organizationId } = await createTestProject();
+    await db
+      .update(organization)
+      .set({ subscriptionPlan: 'starter', subscriptionStatus: 'canceled' })
+      .where(eq(organization.id, organizationId));
+    const entitlements = await getEntitlements(organizationId);
+    expect(entitlements).toMatchObject({ planId: 'free', source: 'default' });
+  });
+
+  it('lets a manual override win over a subscription', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const { organizationId } = await createTestProject();
+    await db
+      .update(organization)
+      .set({
+        planOverride: 'enterprise',
+        subscriptionPlan: 'starter',
+        subscriptionStatus: 'active',
+      })
+      .where(eq(organization.id, organizationId));
+    const entitlements = await getEntitlements(organizationId);
+    expect(entitlements).toMatchObject({ planId: 'enterprise', source: 'override' });
+  });
 });

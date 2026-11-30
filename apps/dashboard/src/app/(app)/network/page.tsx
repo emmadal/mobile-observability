@@ -78,13 +78,14 @@ async function NetworkContent({ searchParams }: Pick<PageProps<'/network'>, 'sea
     );
   }
 
-  const { features } = await getEntitlements(context.organizationId);
-  if (!features.detailedPages) {
+  const entitlements = await getEntitlements(context.organizationId);
+  if (!entitlements.features.detailedPages) {
     return (
       <UpgradePanel
         feature="Network"
         description="Every request with status, method and path, grouped by your API segments — plus request traces per session."
-        plan="starter"
+        currentPlanId={entitlements.planId}
+        canManage={context.role === 'owner'}
       />
     );
   }
