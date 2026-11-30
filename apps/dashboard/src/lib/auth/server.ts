@@ -1,10 +1,11 @@
-import { betterAuth } from 'better-auth';
+import { type BetterAuthOptions, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { organization } from 'better-auth/plugins';
 import * as authSchema from '@/db/auth-schema';
 import { getDb } from '@/db/client';
+import { isPublicSignupEnabled } from '@/lib/flags';
 
 import { canCreateAccount, canCreateOrganization, INVITE_ONLY_MESSAGE } from './access-policy';
 import { sendEmail } from './mailer';
@@ -16,7 +17,11 @@ if (!secret || secret.length < 16) {
   );
 }
 
-export const auth = betterAuth({
+/**
+ * Options shared by the app instance and integration tests (which add fake
+ * social providers on top).
+ */
+export const authOptions = {
   database: drizzleAdapter(getDb(), { provider: 'pg', schema: authSchema }),
   disabledPaths: [
     // Listing invitations by email would let someone who registers an invitee's
@@ -52,7 +57,15 @@ export const auth = betterAuth({
       });
     },
   },
-  emailAndPassword: { enabled: true, minPasswordLength: 10, autoSignIn: true },
+  emailAndPassword: {
+    enabled: true,
+    minPasswordLength: 10,
+    autoSignIn: true,
+    // With public sign-up anyone can register any address, so a password
+    // account only signs in once its email is proven. Better Auth also refuses
+    // to link Google/GitHub onto an unverified local account (pre-hijack).
+    requireEmailVerification: isPublicSignupEnabled(),
+  },
   session: { cookieCache: { enabled: true, maxAge: 60 } },
   plugins: [
     organization({
@@ -66,6 +79,8 @@ export const auth = betterAuth({
     }),
     nextCookies(),
   ],
-});
+} satisfies BetterAuthOptions;
+
+export const auth = betterAuth(authOptions);
 
 export type AuthSession = typeof auth.$Infer.Session;
