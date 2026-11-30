@@ -1,3 +1,4 @@
+import { waitUntil } from '@vercel/functions';
 import { type BetterAuthOptions, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
@@ -16,7 +17,7 @@ import {
   createPersonalOrganization,
   INVITE_ONLY_MESSAGE,
 } from './access-policy';
-import { resetPasswordEmail, verificationEmail } from './emails';
+import { resetPasswordEmail, setPasswordEmail, verificationEmail } from './emails';
 import { isMailConfigured, sendEmail } from './mailer';
 
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -42,7 +43,23 @@ export const authOptions = {
     // directly; these paths only close the public HTTP routes.
     '/sign-up/email',
     '/organization/create',
+    // Mail-sending routes stay server-side only, behind the per-IP and
+    // per-address limits of the server actions (no email bombing).
+    '/request-password-reset',
+    '/send-verification-email',
   ],
+  advanced: {
+    // Emails go out after the response, so its timing does not reveal
+    // whether an address has an account.
+    backgroundTasks: {
+      handler: (promise: Promise<unknown>) =>
+        waitUntil(
+          promise.catch((error: unknown) => {
+            console.error('[auth] background task failed', error);
+          }),
+        ),
+    },
+  },
   databaseHooks: {
     user: {
       create: {
@@ -60,10 +77,11 @@ export const authOptions = {
     },
   },
   emailVerification: {
-    // Public sign-up: the link goes out at sign-up and again on a sign-in
-    // attempt before verification; following it signs the visitor in.
-    sendOnSignUp: isPublicSignupEnabled(),
-    sendOnSignIn: isPublicSignupEnabled(),
+    // Public sign-up verifies through the set-password link instead
+    // (src/features/signup/service.ts), so no link goes out at sign-up or
+    // sign-in (requireEmailVerification would otherwise default them on).
+    sendOnSignUp: false,
+    sendOnSignIn: false,
     autoSignInAfterVerification: true,
     expiresIn: 24 * 60 * 60,
     sendVerificationEmail: async ({ user, url }) => {
@@ -75,13 +93,16 @@ export const authOptions = {
     minPasswordLength: 10,
     autoSignIn: true,
     // With public sign-up anyone can register any address, so a password
-    // account only signs in once its email is proven. Better Auth also refuses
+    // account only signs in once its email is proven (sign-up sets a random
+    // password; the emailed link sets the real one). Better Auth also refuses
     // to link Google/GitHub onto an unverified local account (pre-hijack).
     requireEmailVerification: isPublicSignupEnabled(),
-    resetPasswordTokenExpiresIn: 60 * 60,
+    // Also the sign-up link (choose your password), hence 24 hours.
+    resetPasswordTokenExpiresIn: 24 * 60 * 60,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }) => {
-      await sendEmail({ to: user.email, ...resetPasswordEmail(url) });
+      const content = user.emailVerified ? resetPasswordEmail(url) : setPasswordEmail(url);
+      await sendEmail({ to: user.email, ...content });
     },
     // Following the emailed reset link proves the address.
     onPasswordReset: async ({ user }) => {

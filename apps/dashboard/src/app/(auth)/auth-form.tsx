@@ -107,9 +107,9 @@ function CheckInbox({ email }: { email: string }) {
     <div role="status" className="rounded-lg border border-line bg-panel px-5 py-6">
       <p className="font-medium text-ink">Check your inbox</p>
       <p className="mt-2 text-sm text-ink-2">
-        We sent a verification link to <span className="font-medium text-ink">{email}</span>. Open
-        it within 24 hours to finish creating your account. No email? Check your spam folder, or
-        sign in to get a new link.
+        We sent a link to <span className="font-medium text-ink">{email}</span>. Open it within 24
+        hours to choose your password and finish creating your account. No email? Check your spam
+        folder, or sign up again to get a new link.
       </p>
     </div>
   );
@@ -130,15 +130,6 @@ export function SignUpForm({ plan }: { plan?: string }) {
         required
         state={state}
       />
-      <Field
-        name="password"
-        label="Password"
-        type="password"
-        autoComplete="new-password"
-        minLength={10}
-        required
-        state={state}
-      />
       <FormError message={state.error} />
       <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
         {pending ? 'Creating your account…' : 'Create account'}
@@ -147,7 +138,16 @@ export function SignUpForm({ plan }: { plan?: string }) {
   );
 }
 
-export function InvitationForm({ invitationId, email }: { invitationId: string; email: string }) {
+export function InvitationForm({
+  invitationId,
+  email,
+  withPassword = true,
+}: {
+  invitationId: string;
+  email: string;
+  /** Public sign-up: the password is chosen from the emailed link instead. */
+  withPassword?: boolean;
+}) {
   const [state, action, pending] = useActionState(acceptInvitation, initialState);
   if (state.sent) return <CheckInbox email={state.sent.email} />;
   return (
@@ -158,15 +158,17 @@ export function InvitationForm({ invitationId, email }: { invitationId: string; 
         <input value={email} readOnly disabled className={inputClass} />
       </label>
       <Field name="name" label="Your name" autoComplete="name" required state={state} />
-      <Field
-        name="password"
-        label="Choose a password"
-        type="password"
-        autoComplete="new-password"
-        minLength={10}
-        required
-        state={state}
-      />
+      {withPassword ? (
+        <Field
+          name="password"
+          label="Choose a password"
+          type="password"
+          autoComplete="new-password"
+          minLength={10}
+          required
+          state={state}
+        />
+      ) : null}
       <FormError message={state.error} />
       <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
         {pending ? 'Joining…' : 'Join workspace'}
@@ -199,11 +201,12 @@ export function ForgotPasswordForm() {
   );
 }
 
-export function ResetPasswordForm({ token }: { token: string }) {
+export function ResetPasswordForm({ token, next }: { token: string; next?: string }) {
   const [state, action, pending] = useActionState(resetPassword, initialState);
   return (
     <form action={action} className="flex flex-col gap-5">
       <input type="hidden" name="token" value={token} />
+      {next ? <input type="hidden" name="next" value={next} /> : null}
       <Field
         name="password"
         label="New password"

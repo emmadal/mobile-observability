@@ -2,16 +2,19 @@
 
 import { APIError } from 'better-auth/api';
 import { applySetCookies } from 'better-auth/cookies/utils';
+import { eq } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { DASHBOARD_HOME, registerAccount } from '@/features/signup/service';
+import { user, verification } from '@/db/schema';
+import { consumeEmailLinkLimit, DASHBOARD_HOME, registerAccount } from '@/features/signup/service';
 import { getInvitationForSignup } from '@/features/team/service';
 import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
 import { auth } from '@/lib/auth/server';
 import { isPlanId } from '@/lib/billing/plans';
 import { isPublicSignupEnabled } from '@/lib/flags';
+import { withMinimumDuration } from '@/lib/min-duration';
 import { slugify } from '@/lib/slug';
 import { consumeRateLimit } from '@/server/db/rate-limit';
 
@@ -34,12 +37,25 @@ const invitationSchema = z.object({
   password: credentialsSchema.shape.password,
 });
 
-const signUpSchema = credentialsSchema.extend({ name: nameSchema });
+const signUpSchema = z.object({ name: nameSchema, email: credentialsSchema.shape.email });
+
+const publicInvitationSchema = invitationSchema.pick({ invitation: true, name: true });
 
 const resetSchema = z.object({
   token: z.string().min(1).max(256),
   password: credentialsSchema.shape.password,
 });
+
+/** Reset links are verification rows `reset-password:<token>` holding the user id. */
+async function emailForResetToken(token: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ email: user.email })
+    .from(verification)
+    .innerJoin(user, eq(user.id, verification.value))
+    .where(eq(verification.identifier, `reset-password:${token}`))
+    .limit(1);
+  return row?.email ?? null;
+}
 
 export interface AuthFormState {
   error?: string;
@@ -143,7 +159,6 @@ export async function signUp(_state: AuthFormState, formData: FormData): Promise
   const parsed = signUpSchema.safeParse({
     name: formData.get('name'),
     email: formData.get('email'),
-    password: formData.get('password'),
   });
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
   const plan = formData.get('plan');
@@ -168,6 +183,29 @@ export async function acceptInvitation(
   _state: AuthFormState,
   formData: FormData,
 ): Promise<AuthFormState> {
+  // Public sign-up: the invitee proves the address by choosing a password
+  // from the emailed link, then joins on /join/[id].
+  if (isPublicSignupEnabled()) {
+    const publicParsed = publicInvitationSchema.safeParse({
+      invitation: formData.get('invitation'),
+      name: formData.get('name'),
+    });
+    if (!publicParsed.success) return { fieldErrors: fieldErrors(publicParsed.error) };
+    const pending = await getInvitationForSignup(publicParsed.data.invitation);
+    if (!pending) {
+      return { error: 'This invite link has expired or was revoked. Ask for a new one.' };
+    }
+    const result = await registerAccount({
+      name: publicParsed.data.name,
+      email: pending.email,
+      plan: null,
+      ip: await clientIp(),
+      next: `/join/${pending.id}`,
+    });
+    if (!result.ok) return { error: result.error };
+    return { sent: { email: pending.email } };
+  }
+
   const parsed = invitationSchema.safeParse({
     invitation: formData.get('invitation'),
     name: formData.get('name'),
@@ -178,21 +216,6 @@ export async function acceptInvitation(
   const invitation = await getInvitationForSignup(parsed.data.invitation);
   if (!invitation) {
     return { error: 'This invite link has expired or was revoked. Ask for a new one.' };
-  }
-
-  // Public sign-up: the address must be proven first; the verification link
-  // signs the invitee in on the join page.
-  if (isPublicSignupEnabled()) {
-    const result = await registerAccount({
-      name: parsed.data.name,
-      email: invitation.email,
-      password: parsed.data.password,
-      plan: null,
-      ip: await clientIp(),
-      callbackURL: `/join/${invitation.id}`,
-    });
-    if (!result.ok) return { error: result.error };
-    return { sent: { email: invitation.email } };
   }
 
   try {
@@ -257,10 +280,14 @@ export async function requestPasswordReset(
     3600,
   );
   if (!allowed) return { error: 'Too many requests. Try again in an hour.' };
-  await auth.api.requestPasswordReset({
-    body: { email: parsed.data, redirectTo: '/reset-password' },
+  const email = parsed.data;
+  // Same answer and timing whether or not the address has an account.
+  await withMinimumDuration(800, async () => {
+    if (await consumeEmailLinkLimit(email)) {
+      await auth.api.requestPasswordReset({ body: { email, redirectTo: '/reset-password' } });
+    }
   });
-  return { sent: { email: parsed.data } };
+  return { sent: { email } };
 }
 
 export async function resetPassword(
@@ -272,15 +299,26 @@ export async function resetPassword(
     password: formData.get('password'),
   });
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+  const email = await emailForResetToken(parsed.data.token);
   try {
     await auth.api.resetPassword({
       body: { token: parsed.data.token, newPassword: parsed.data.password },
     });
   } catch (error) {
     if (error instanceof APIError && Number(error.statusCode) < 500) {
-      return { error: 'This reset link has expired or was already used. Ask for a new one.' };
+      return { error: 'This link has expired or was already used. Ask for a new one.' };
     }
     throw error;
   }
-  redirect('/login?reset=1');
+  // The link proved the address: sign straight in and continue.
+  let signedIn = false;
+  if (email) {
+    try {
+      await auth.api.signInEmail({ body: { email, password: parsed.data.password } });
+      signedIn = true;
+    } catch (error) {
+      if (!(error instanceof APIError)) throw error;
+    }
+  }
+  redirect(signedIn ? safeNextPath(formData.get('next')) : '/login?reset=1');
 }

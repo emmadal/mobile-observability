@@ -42,8 +42,20 @@ export function verificationEmail(url: string): EmailContent {
   };
 }
 
+/** Sign-up: the inbox owner chooses the password, which verifies the address. */
+export function setPasswordEmail(url: string): EmailContent {
+  const body =
+    'Choose your password to finish creating your account. The link is valid for 24 hours.';
+  return {
+    subject: `Finish creating your ${PRODUCT} account`,
+    text: `${body}\n\n${url}\n\nIf you did not create an account, ignore this email.`,
+    html: layout('Choose your password', body, { label: 'Choose a password', url }),
+  };
+}
+
 export function resetPasswordEmail(url: string): EmailContent {
-  const body = 'Someone asked to reset the password of your account. The link is valid for 1 hour.';
+  const body =
+    'Someone asked to reset the password of your account, or to create an account with this address. The link is valid for 24 hours.';
   return {
     subject: `Reset your ${PRODUCT} password`,
     text: `${body}\n\n${url}\n\nIf it was not you, ignore this email: your password stays the same.`,
