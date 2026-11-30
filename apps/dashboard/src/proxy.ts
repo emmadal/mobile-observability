@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from 'next/server';
+import { isPublicSiteEnabled } from '@/lib/flags';
 
 /**
  * Session gate + Content-Security-Policy, following the Next.js guides
@@ -89,7 +90,7 @@ export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const { header: csp, nonce } = buildCsp();
   const hasSession = hasSessionCookie(request);
-  const publicSite = process.env.PUBLIC_SIGNUP_ENABLED === 'true';
+  const publicSite = isPublicSiteEnabled();
 
   // Auth pages stay reachable while anonymous; signed-in visitors are sent to
   // the dashboard. The session itself is re-verified by the pages.
@@ -105,8 +106,8 @@ export function proxy(request: NextRequest) {
 
   // The marketing site is public to anonymous and signed-in visitors alike
   // (a signed-in visitor on / sees the landing page with "Open dashboard").
-  // With the flag off, the paths fall through to the redirect below, so a
-  // self-hosted instance behaves exactly as before.
+  // With PUBLIC_SITE_ENABLED off, the paths fall through to the redirect
+  // below, so a self-hosted instance behaves exactly as before.
   if (publicSite && isMarketingPath(pathname)) {
     return nextWithCsp(request, csp, nonce);
   }

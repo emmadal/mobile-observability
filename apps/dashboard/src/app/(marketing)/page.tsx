@@ -10,7 +10,9 @@ import { IncludedPoint, ProductMock } from '@/components/marketing/product-mock'
 import { formatLimit, PLANS } from '@/lib/billing/plans';
 
 export const metadata = {
-  title: 'Mobile Observability — crashes, errors and startup performance for React Native',
+  title: {
+    absolute: 'Mobile Observability — crashes, errors and startup performance for React Native',
+  },
   description:
     'Know every crash back to the session that caused it. Errors, launch times, network and releases for React Native and Expo apps — self-hosted or on our cloud.',
 };
