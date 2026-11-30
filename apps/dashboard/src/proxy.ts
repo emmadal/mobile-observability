@@ -25,6 +25,10 @@ function hasSessionCookie(request: NextRequest): boolean {
  * and applies it to its own scripts and inline styles while rendering, which
  * is why pages render dynamically (no prerendered shell could carry it).
  */
+/**
+ * form-action also allows the Google and GitHub sign-in pages: without
+ * JavaScript, the provider redirect follows a native form submission.
+ */
 function buildCsp(): { header: string; nonce: string } {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const isDev = process.env.NODE_ENV === 'development';
@@ -36,7 +40,7 @@ function buildCsp(): { header: string; nonce: string } {
     font-src 'self';
     object-src 'none';
     base-uri 'self';
-    form-action 'self';
+    form-action 'self' https://accounts.google.com https://github.com;
     frame-ancestors 'none';
   `
     .replace(/\s{2,}/g, ' ')

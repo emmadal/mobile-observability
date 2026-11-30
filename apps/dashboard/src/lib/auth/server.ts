@@ -27,12 +27,66 @@ if (!secret || secret.length < 16) {
   );
 }
 
+/** Sign-in providers whose credentials are configured. */
+export type SocialProviderId = 'google' | 'github';
+
+/**
+ * Google and GitHub, each enabled when its client id and secret are set.
+ * Redirect flow only (no client-sent ID tokens). Both report whether the
+ * address is verified; an unverified one gets no session, and Better Auth
+ * links a provider onto an existing account only when both sides are verified.
+ */
+export function configuredSocialProviders() {
+  const providers: {
+    google?: {
+      clientId: string;
+      clientSecret: string;
+      prompt: 'select_account';
+      disableIdTokenSignIn: true;
+      requireEmailVerification: true;
+    };
+    github?: { clientId: string; clientSecret: string; requireEmailVerification: true };
+  } = {};
+  const env = process.env;
+  if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
+    providers.google = {
+      clientId: env.GOOGLE_CLIENT_ID,
+      clientSecret: env.GOOGLE_CLIENT_SECRET,
+      prompt: 'select_account',
+      disableIdTokenSignIn: true,
+      requireEmailVerification: true,
+    };
+  }
+  if (env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET) {
+    providers.github = {
+      clientId: env.GITHUB_CLIENT_ID,
+      clientSecret: env.GITHUB_CLIENT_SECRET,
+      requireEmailVerification: true,
+    };
+  }
+  return providers;
+}
+
+export function enabledSocialProviders(): SocialProviderId[] {
+  return Object.keys(configuredSocialProviders()) as SocialProviderId[];
+}
+
 /**
  * Options shared by the app instance and integration tests (which add fake
  * social providers on top).
  */
 export const authOptions = {
   database: drizzleAdapter(getDb(), { provider: 'pg', schema: authSchema }),
+  socialProviders: configuredSocialProviders(),
+  account: {
+    accountLinking: {
+      enabled: true,
+      // No provider is trusted blindly: linking needs a verified address on
+      // both sides (Better Auth's requireLocalEmailVerified default).
+      trustedProviders: [],
+      allowDifferentEmails: false,
+    },
+  },
   disabledPaths: [
     // Listing invitations by email would let someone who registers an invitee's
     // (unverified) address discover and accept the invite. Accepting therefore

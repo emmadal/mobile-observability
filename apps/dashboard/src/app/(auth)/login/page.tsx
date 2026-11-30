@@ -6,8 +6,24 @@ import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
 import { getSessionUser } from '@/lib/auth/session';
 import { isPublicSignupEnabled } from '@/lib/flags';
 import { SignInForm } from '../auth-form';
+import { SocialButtons } from '../social-buttons';
 
 export const metadata = { title: 'Sign in' };
+
+/** Messages for the ?error= codes Better Auth sends back from Google / GitHub. */
+const OAUTH_ERRORS: Record<string, string> = {
+  account_not_linked:
+    'An account already uses this email. Sign in with your password (or reset it), then connect the provider in Settings → Account.',
+  email_not_verified:
+    'Your email is not verified with that provider. Verify it there, then try again.',
+  unable_to_create_user:
+    'Accounts are created by invitation. Ask the workspace owner for an invite link.',
+  signup_disabled:
+    'Accounts are created by invitation. Ask the workspace owner for an invite link.',
+  access_denied: 'Sign-in was cancelled.',
+  email_not_found:
+    'That provider did not share an email address with us. Use another sign-in method.',
+};
 
 /** searchParams and the session are request-time reads, streamed in Suspense. */
 export default function LoginPage({ searchParams }: PageProps<'/login'>) {
@@ -29,7 +45,7 @@ export default function LoginPage({ searchParams }: PageProps<'/login'>) {
 async function LoginContent({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; reset?: string }>;
+  searchParams: Promise<{ next?: string; reset?: string; error?: string }>;
 }) {
   // Request-time render before any database read (the pool reads the clock).
   await connection();
@@ -52,6 +68,15 @@ async function LoginContent({
           Password updated. Sign in with your new password.
         </p>
       ) : null}
+      {params.error ? (
+        <p
+          role="alert"
+          className="mb-6 rounded-md border border-critical/40 bg-critical/10 px-4 py-3 text-sm text-ink"
+        >
+          {OAUTH_ERRORS[params.error] ?? 'Sign-in failed. Please try again.'}
+        </p>
+      ) : null}
+      <SocialButtons next={params.next} />
       <SignInForm next={params.next} />
       <p className="mt-4 text-right text-xs">
         <Link href="/forgot-password" className={linkClass}>

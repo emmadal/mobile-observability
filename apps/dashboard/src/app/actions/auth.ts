@@ -11,7 +11,7 @@ import { user, verification } from '@/db/schema';
 import { consumeEmailLinkLimit, DASHBOARD_HOME, registerAccount } from '@/features/signup/service';
 import { getInvitationForSignup } from '@/features/team/service';
 import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
-import { auth } from '@/lib/auth/server';
+import { auth, enabledSocialProviders, type SocialProviderId } from '@/lib/auth/server';
 import { isPlanId } from '@/lib/billing/plans';
 import { isPublicSignupEnabled } from '@/lib/flags';
 import { withMinimumDuration } from '@/lib/min-duration';
@@ -321,4 +321,29 @@ export async function resetPassword(
     }
   }
   redirect(signedIn ? safeNextPath(formData.get('next')) : '/login?reset=1');
+}
+
+/**
+ * Google / GitHub: starts the provider redirect. New accounts land on `next`
+ * (the dashboard, Billing for a picked plan, or the join page of an
+ * invitation); errors come back to /login?error=<code>.
+ */
+export async function signInWithProvider(formData: FormData): Promise<void> {
+  const provider = formData.get('provider');
+  if (!enabledSocialProviders().includes(provider as SocialProviderId)) redirect('/login');
+  const next = safeNextPath(formData.get('next'));
+  const plan = formData.get('plan');
+  const newUserNext =
+    isPlanId(plan) && plan !== 'free' ? `/settings?upgrade=${plan}#billing` : next;
+  const { url } = await auth.api.signInSocial({
+    body: {
+      provider: provider as SocialProviderId,
+      callbackURL: next,
+      newUserCallbackURL: newUserNext,
+      errorCallbackURL: '/login',
+    },
+    headers: await headers(),
+  });
+  if (!url) redirect('/login?error=oauth_provider_not_found');
+  redirect(url);
 }

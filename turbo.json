@@ -12,6 +12,12 @@
         "MAIL_FROM",
         "PUBLIC_SIGNUP_ENABLED",
         "BILLING_ENABLED",
+        "GOOGLE_CLIENT_ID",
+        "GOOGLE_CLIENT_SECRET",
+        "GITHUB_CLIENT_ID",
+        "GITHUB_CLIENT_SECRET",
+        "CRON_SECRET",
+        "RETENTION_DELETE",
         "NEXT_TELEMETRY_DISABLED"
       ]
     },

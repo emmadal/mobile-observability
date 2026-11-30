@@ -8,6 +8,7 @@ import { getSessionUser } from '@/lib/auth/session';
 import { isPlanId, PLANS } from '@/lib/billing/plans';
 import { isPublicSignupEnabled } from '@/lib/flags';
 import { InvitationForm, SetupForm, SignUpForm } from '../auth-form';
+import { SocialButtons } from '../social-buttons';
 
 export const metadata = { title: 'Join workspace' };
 
@@ -73,6 +74,7 @@ async function SignupContent({
           title={`Join ${invitation.organizationName}`}
           description="Choose your name and a password to finish creating your account."
         />
+        <SocialButtons next={`/join/${invitation.id}`} />
         <InvitationForm
           invitationId={invitation.id}
           email={invitation.email}
@@ -98,6 +100,7 @@ async function SignupContent({
               : 'Free forever for one app. No card needed.'
           }
         />
+        <SocialButtons plan={plan} />
         <SignUpForm plan={plan} />
         <p className="mt-8 border-t border-line pt-5 text-xs text-ink-3">
           Already have an account? {signInLink}
