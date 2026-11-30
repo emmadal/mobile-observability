@@ -37,7 +37,10 @@ async function JoinContent({ params }: { params: Promise<{ id: string }> }) {
           It expired, was revoked, or was sent to another email address. Ask the workspace owner for
           a new link.
         </p>
-        <Link href="/overview" className="text-sm font-medium text-ink underline underline-offset-4">
+        <Link
+          href="/overview"
+          className="text-sm font-medium text-ink underline underline-offset-4"
+        >
           Go to your dashboard
         </Link>
       </>

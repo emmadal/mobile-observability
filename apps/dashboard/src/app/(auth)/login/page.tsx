@@ -2,10 +2,10 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
+import { DASHBOARD_HOME } from '@/features/signup/service';
 import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
 import { getSessionUser } from '@/lib/auth/session';
 import { isPublicSignupEnabled } from '@/lib/flags';
-import { DASHBOARD_HOME } from '@/features/signup/service';
 import { SignInForm } from '../auth-form';
 import { SocialButtons } from '../social-buttons';
 
