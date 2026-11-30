@@ -2,12 +2,10 @@
 
 import { APIError } from 'better-auth/api';
 import { applySetCookies } from 'better-auth/cookies/utils';
-import { eq } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
-import { user, verification } from '@/db/schema';
 import { consumeEmailLinkLimit, DASHBOARD_HOME, registerAccount } from '@/features/signup/service';
 import { getInvitationForSignup } from '@/features/team/service';
 import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
@@ -15,6 +13,7 @@ import { auth, enabledSocialProviders, type SocialProviderId } from '@/lib/auth/
 import { isPlanId } from '@/lib/billing/plans';
 import { isPublicSignupEnabled } from '@/lib/flags';
 import { withMinimumDuration } from '@/lib/min-duration';
+import { safeNextPath } from '@/lib/safe-next';
 import { slugify } from '@/lib/slug';
 import { consumeRateLimit } from '@/server/db/rate-limit';
 
@@ -46,17 +45,6 @@ const resetSchema = z.object({
   password: credentialsSchema.shape.password,
 });
 
-/** Reset links are verification rows `reset-password:<token>` holding the user id. */
-async function emailForResetToken(token: string): Promise<string | null> {
-  const [row] = await getDb()
-    .select({ email: user.email })
-    .from(verification)
-    .innerJoin(user, eq(user.id, verification.value))
-    .where(eq(verification.identifier, `reset-password:${token}`))
-    .limit(1);
-  return row?.email ?? null;
-}
-
 export interface AuthFormState {
   error?: string;
   fieldErrors?: Partial<Record<'name' | 'email' | 'password' | 'organization', string>>;
@@ -69,13 +57,6 @@ async function clientIp(): Promise<string | null> {
   const requestHeaders = await headers();
   const forwarded = requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim();
   return forwarded || requestHeaders.get('x-real-ip') || null;
-}
-
-/** Same-origin relative paths only; blocks protocol-relative //host and \ tricks. */
-function safeNextPath(raw: FormDataEntryValue | null): string {
-  if (typeof raw !== 'string') return '/';
-  const path = raw.slice(0, 512);
-  return path.startsWith('/') && !path.startsWith('//') && !path.includes('\\') ? path : '/';
 }
 
 function fieldErrors(error: z.ZodError): AuthFormState['fieldErrors'] {
@@ -283,7 +264,7 @@ export async function requestPasswordReset(
   const email = parsed.data;
   // Same answer and timing whether or not the address has an account.
   await withMinimumDuration(800, async () => {
-    if (await consumeEmailLinkLimit(email)) {
+    if (await consumeEmailLinkLimit(email, await clientIp())) {
       await auth.api.requestPasswordReset({ body: { email, redirectTo: '/reset-password' } });
     }
   });
@@ -299,7 +280,6 @@ export async function resetPassword(
     password: formData.get('password'),
   });
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
-  const email = await emailForResetToken(parsed.data.token);
   try {
     await auth.api.resetPassword({
       body: { token: parsed.data.token, newPassword: parsed.data.password },
@@ -310,17 +290,10 @@ export async function resetPassword(
     }
     throw error;
   }
-  // The link proved the address: sign straight in and continue.
-  let signedIn = false;
-  if (email) {
-    try {
-      await auth.api.signInEmail({ body: { email, password: parsed.data.password } });
-      signedIn = true;
-    } catch (error) {
-      if (!(error instanceof APIError)) throw error;
-    }
-  }
-  redirect(signedIn ? safeNextPath(formData.get('next')) : '/login?reset=1');
+  // No automatic sign-in: a link someone else generated for their own account
+  // must not sign this browser into it (login CSRF). Sign in, then continue.
+  const next = safeNextPath(formData.get('next'), '');
+  redirect(`/login?${new URLSearchParams({ reset: '1', ...(next ? { next } : {}) })}`);
 }
 
 /**

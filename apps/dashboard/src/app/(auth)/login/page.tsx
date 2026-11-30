@@ -65,7 +65,7 @@ async function LoginContent({
           role="status"
           className="mb-6 rounded-md border border-line bg-panel px-4 py-3 text-sm text-ink-2"
         >
-          Password updated. Sign in with your new password.
+          Password saved. Sign in with it to continue.
         </p>
       ) : null}
       {params.error ? (

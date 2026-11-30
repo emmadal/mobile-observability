@@ -4,7 +4,7 @@ import { randomBytes } from 'node:crypto';
 import { APIError } from 'better-auth/api';
 import { eq, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
-import { user } from '@/db/schema';
+import { user, verification } from '@/db/schema';
 import { isMailConfigured } from '@/lib/auth/mailer';
 import { auth } from '@/lib/auth/server';
 import type { PlanId } from '@/lib/billing/plans';
@@ -15,8 +15,14 @@ import { consumeRateLimit } from '@/server/db/rate-limit';
 /** Sign-up attempts allowed per IP address and hour (AC-16). */
 export const SIGNUPS_PER_IP_PER_HOUR = 5;
 
-/** Links sent to one address per hour (sign-up and password reset together). */
+/** Links sent to one address per hour from one IP (sign-up and reset together). */
 export const LINKS_PER_EMAIL_PER_HOUR = 3;
+
+/**
+ * Links sent to one address per hour from all IPs: high enough that one
+ * attacker (5 requests per IP per hour) cannot lock the owner out of recovery.
+ */
+const LINKS_PER_EMAIL_PER_HOUR_GLOBAL = 20;
 
 /** Every sign-up answer takes at least this long (no timing side channel). */
 const MIN_RESPONSE_MS = 800;
@@ -71,18 +77,25 @@ export async function registerAccount(input: {
   return withMinimumDuration(MIN_RESPONSE_MS, () => createAndSendLink(input, email));
 }
 
-/** Per-address limit on emailed links; true when another one may go out. */
-export function consumeEmailLinkLimit(email: string): Promise<boolean> {
-  return consumeRateLimit(
-    getDb(),
-    `email-link:${email.trim().toLowerCase()}`,
+/**
+ * Per-address limit on emailed links; true when another one may go out.
+ * Counted per address and requesting IP, plus a higher cap per address.
+ */
+export async function consumeEmailLinkLimit(email: string, ip: string | null): Promise<boolean> {
+  const address = email.trim().toLowerCase();
+  const db = getDb();
+  const perIp = await consumeRateLimit(
+    db,
+    `email-link:${address}:${ip ?? 'unknown'}`,
     LINKS_PER_EMAIL_PER_HOUR,
     60 * 60,
   );
+  if (!perIp) return false;
+  return consumeRateLimit(db, `email-link:${address}`, LINKS_PER_EMAIL_PER_HOUR_GLOBAL, 60 * 60);
 }
 
 async function createAndSendLink(
-  input: { name: string; plan: PlanId | null; next?: string },
+  input: { name: string; plan: PlanId | null; next?: string; ip: string | null },
   email: string,
 ): Promise<RegisterResult> {
   const db = getDb();
@@ -114,8 +127,23 @@ async function createAndSendLink(
       ? `/settings?upgrade=${input.plan}#billing`
       : DASHBOARD_HOME);
   // Over the per-address limit the answer is still "check your inbox".
-  if (await consumeEmailLinkLimit(email)) {
+  if (await consumeEmailLinkLimit(email, input.ip)) {
     await auth.api.requestPasswordReset({ body: { email, redirectTo: setPasswordPath(next) } });
   }
   return { ok: true };
+}
+
+/**
+ * The address an emailed link belongs to, shown on /reset-password so the
+ * visitor sees which account they set a password for. Reset links are
+ * verification rows `reset-password:<token>` holding the user id.
+ */
+export async function emailForResetToken(token: string): Promise<string | null> {
+  const [row] = await getDb()
+    .select({ email: user.email })
+    .from(verification)
+    .innerJoin(user, eq(user.id, verification.value))
+    .where(eq(verification.identifier, `reset-password:${token}`))
+    .limit(1);
+  return row?.email ?? null;
 }

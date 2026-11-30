@@ -1,5 +1,7 @@
 import Link from 'next/link';
+import { connection } from 'next/server';
 import { Suspense } from 'react';
+import { emailForResetToken } from '@/features/signup/service';
 import { ResetPasswordForm } from '../auth-form';
 
 export const metadata = { title: 'Choose a password' };
@@ -24,6 +26,8 @@ export default function ResetPasswordPage({ searchParams }: PageProps<'/reset-pa
 }
 
 async function ResetContent({ searchParams }: { searchParams: Promise<Params> }) {
+  // Request-time render before any database read (the pool reads the clock).
+  await connection();
   const { token, error, welcome, next } = await searchParams;
   const isWelcome = welcome === '1';
   const title = isWelcome ? 'Choose your password' : 'Choose a new password';
@@ -44,13 +48,19 @@ async function ResetContent({ searchParams }: { searchParams: Promise<Params> })
       </>
     );
   }
+  const email = await emailForResetToken(token.slice(0, 256));
   return (
     <>
       <h1 className="font-wide text-xl font-semibold tracking-tight text-ink">{title}</h1>
+      {email ? (
+        <p className="mt-1.5 text-sm text-ink">
+          For <span className="font-medium">{email}</span>
+        </p>
+      ) : null}
       <p className="mt-1.5 mb-8 text-sm text-ink-2">
         {isWelcome
-          ? 'One last step: pick a password of at least 10 characters to finish creating your account.'
-          : 'Every other session is signed out once you save.'}
+          ? 'One last step: pick a password of at least 10 characters, then sign in with it.'
+          : 'Every other session is signed out once you save. Then sign in with the new password.'}
       </p>
       <ResetPasswordForm
         token={token.slice(0, 256)}

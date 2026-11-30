@@ -131,11 +131,20 @@ describe('public sign-up (AC-11, AC-16)', () => {
     expect(await db.select().from(user)).toHaveLength(SIGNUPS_PER_IP_PER_HOUR);
   });
 
-  it('sends at most a few links per address and hour, with the same answer', async () => {
+  it('sends at most a few links per address and IP, with the same answer', async () => {
     for (let index = 0; index <= LINKS_PER_EMAIL_PER_HOUR; index += 1) {
-      expect(await register('ada@example.com')).toEqual({ ok: true });
+      expect(await register('ada@example.com', { ip: '198.51.100.1' })).toEqual({ ok: true });
     }
     expect(mailsTo('ada@example.com')).toHaveLength(LINKS_PER_EMAIL_PER_HOUR);
+  });
+
+  it('still sends the owner a link when someone else used up their own quota', async () => {
+    for (let index = 0; index <= LINKS_PER_EMAIL_PER_HOUR; index += 1) {
+      await register('ada@example.com', { ip: '198.51.100.66' });
+    }
+    info.mockClear();
+    await register('ada@example.com', { ip: '192.0.2.10' });
+    expect(mailsTo('ada@example.com')).toHaveLength(1);
   });
 
   it('gives an invitee no personal organization', async () => {
