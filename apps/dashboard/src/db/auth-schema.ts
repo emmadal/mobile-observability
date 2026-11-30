@@ -1,5 +1,5 @@
-import { relations } from 'drizzle-orm';
-import { boolean, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { relations, sql } from 'drizzle-orm';
+import { boolean, check, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -83,8 +83,19 @@ export const organization = pgTable(
     logo: text('logo'),
     createdAt: timestamp('created_at').notNull(),
     metadata: text('metadata'),
+    /**
+     * Plan granted without a Stripe subscription (comped workspaces, support
+     * grants). Wins over any subscription. See src/lib/billing/entitlements.ts.
+     */
+    planOverride: text('plan_override'),
   },
-  (table) => [uniqueIndex('organization_slug_uidx').on(table.slug)],
+  (table) => [
+    uniqueIndex('organization_slug_uidx').on(table.slug),
+    check(
+      'organization_plan_override_check',
+      sql`${table.planOverride} in ('free', 'starter', 'enterprise')`,
+    ),
+  ],
 );
 
 export const member = pgTable(
