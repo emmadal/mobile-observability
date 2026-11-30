@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
 import { type Health, HealthBadge, PageHeader, Panel } from '@/components/ui';
+import { UpgradePanel } from '@/features/billing/upgrade-panel';
 import { SeverityBadge } from '@/features/events/severity';
 import { formatDuration } from '@/features/overview/format';
 import { getOrgContext } from '@/features/projects/access';
@@ -22,6 +23,7 @@ import {
 } from '@/features/telemetry/format';
 import { requestOutcome } from '@/features/telemetry/request-trace';
 import { RequestTraceRow } from '@/features/telemetry/request-trace-details';
+import { getEntitlements } from '@/lib/billing/entitlements';
 
 export const metadata = { title: 'Session' };
 
@@ -68,6 +70,17 @@ async function SessionContent({ params }: Pick<PageProps<'/sessions/[id]'>, 'par
       <div className="px-5 py-8 sm:px-8">
         <p className="text-sm text-ink-2">This account is not part of a workspace yet.</p>
       </div>
+    );
+  }
+
+  const { features } = await getEntitlements(context.organizationId);
+  if (!features.detailedPages) {
+    return (
+      <UpgradePanel
+        feature="Sessions"
+        description="Follow one session end to end: the screens it visited, the requests it made and the crash it ended with, in order."
+        plan="starter"
+      />
     );
   }
 

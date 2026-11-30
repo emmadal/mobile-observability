@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
 import { PageHeader, Panel } from '@/components/ui';
+import { UpgradePanel } from '@/features/billing/upgrade-panel';
 import {
   EVENT_SEVERITIES,
   EVENT_SEVERITY_FILTERS,
@@ -34,6 +35,7 @@ import {
   platformLabel,
   timeAgo,
 } from '@/features/telemetry/format';
+import { getEntitlements } from '@/lib/billing/entitlements';
 
 export const metadata = { title: 'Event' };
 
@@ -62,6 +64,17 @@ async function EventContent({ searchParams }: Pick<PageProps<'/events/detail'>, 
       <div className="px-5 py-8 sm:px-8">
         <p className="text-sm text-ink-2">This account is not part of a workspace yet.</p>
       </div>
+    );
+  }
+
+  const { features } = await getEntitlements(context.organizationId);
+  if (!features.detailedPages) {
+    return (
+      <UpgradePanel
+        feature="Events"
+        description="Log events grouped by name with severities, sessions and flags, plus a detail view per event."
+        plan="starter"
+      />
     );
   }
 
