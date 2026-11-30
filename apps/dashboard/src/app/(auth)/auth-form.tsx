@@ -4,6 +4,8 @@ import { type InputHTMLAttributes, useActionState } from 'react';
 import {
   type AuthFormState,
   acceptInvitation,
+  requestPasswordReset,
+  resetPassword,
   setUpWorkspace,
   signIn,
   signUp,
@@ -168,6 +170,52 @@ export function InvitationForm({ invitationId, email }: { invitationId: string; 
       <FormError message={state.error} />
       <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
         {pending ? 'Joining…' : 'Join workspace'}
+      </button>
+    </form>
+  );
+}
+
+export function ForgotPasswordForm() {
+  const [state, action, pending] = useActionState(requestPasswordReset, initialState);
+  if (state.sent) {
+    return (
+      <div role="status" className="rounded-lg border border-line bg-panel px-5 py-6">
+        <p className="font-medium text-ink">Check your inbox</p>
+        <p className="mt-2 text-sm text-ink-2">
+          If an account exists for <span className="font-medium text-ink">{state.sent.email}</span>,
+          a reset link is on its way. It is valid for 1 hour.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <form action={action} className="flex flex-col gap-5">
+      <Field name="email" label="Email" type="email" autoComplete="email" required state={state} />
+      <FormError message={state.error} />
+      <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
+        {pending ? 'Sending…' : 'Send reset link'}
+      </button>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({ token }: { token: string }) {
+  const [state, action, pending] = useActionState(resetPassword, initialState);
+  return (
+    <form action={action} className="flex flex-col gap-5">
+      <input type="hidden" name="token" value={token} />
+      <Field
+        name="password"
+        label="New password"
+        type="password"
+        autoComplete="new-password"
+        minLength={10}
+        required
+        state={state}
+      />
+      <FormError message={state.error} />
+      <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
+        {pending ? 'Saving…' : 'Set new password'}
       </button>
     </form>
   );

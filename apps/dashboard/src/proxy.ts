@@ -67,6 +67,11 @@ export function proxy(request: NextRequest) {
 
   // Auth pages stay reachable while anonymous; signed-in visitors are sent to
   // the dashboard. The session itself is re-verified by the pages.
+  // Password reset works signed in or not (the link carries the proof).
+  if (pathname === '/forgot-password' || pathname === '/reset-password') {
+    return nextWithCsp(request, csp, nonce);
+  }
+
   if (pathname === '/login' || pathname === '/signup') {
     if (hasSession) return redirectWithCsp(new URL('/', request.url), csp);
     return nextWithCsp(request, csp, nonce);

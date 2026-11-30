@@ -5,6 +5,7 @@ import { applySetCookies } from 'better-auth/cookies/utils';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { getDb } from '@/db/client';
 import { DASHBOARD_HOME, registerAccount } from '@/features/signup/service';
 import { getInvitationForSignup } from '@/features/team/service';
 import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
@@ -12,6 +13,7 @@ import { auth } from '@/lib/auth/server';
 import { isPlanId } from '@/lib/billing/plans';
 import { isPublicSignupEnabled } from '@/lib/flags';
 import { slugify } from '@/lib/slug';
+import { consumeRateLimit } from '@/server/db/rate-limit';
 
 const credentialsSchema = z.object({
   email: z.email('Enter a valid email address.'),
@@ -33,6 +35,11 @@ const invitationSchema = z.object({
 });
 
 const signUpSchema = credentialsSchema.extend({ name: nameSchema });
+
+const resetSchema = z.object({
+  token: z.string().min(1).max(256),
+  password: credentialsSchema.shape.password,
+});
 
 export interface AuthFormState {
   error?: string;
@@ -234,4 +241,46 @@ export async function signIn(_state: AuthFormState, formData: FormData): Promise
 export async function signOut(): Promise<void> {
   await auth.api.signOut({ headers: await headers() });
   redirect('/login');
+}
+
+/** Emails a reset link; the answer never says whether the address exists. */
+export async function requestPasswordReset(
+  _state: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const parsed = credentialsSchema.shape.email.safeParse(formData.get('email'));
+  if (!parsed.success) return { fieldErrors: { email: parsed.error.issues[0]?.message } };
+  const allowed = await consumeRateLimit(
+    getDb(),
+    `reset:${(await clientIp()) ?? 'unknown'}`,
+    5,
+    3600,
+  );
+  if (!allowed) return { error: 'Too many requests. Try again in an hour.' };
+  await auth.api.requestPasswordReset({
+    body: { email: parsed.data, redirectTo: '/reset-password' },
+  });
+  return { sent: { email: parsed.data } };
+}
+
+export async function resetPassword(
+  _state: AuthFormState,
+  formData: FormData,
+): Promise<AuthFormState> {
+  const parsed = resetSchema.safeParse({
+    token: formData.get('token'),
+    password: formData.get('password'),
+  });
+  if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
+  try {
+    await auth.api.resetPassword({
+      body: { token: parsed.data.token, newPassword: parsed.data.password },
+    });
+  } catch (error) {
+    if (error instanceof APIError && Number(error.statusCode) < 500) {
+      return { error: 'This reset link has expired or was already used. Ask for a new one.' };
+    }
+    throw error;
+  }
+  redirect('/login?reset=1');
 }

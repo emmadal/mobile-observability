@@ -3,6 +3,7 @@ import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
 import { organization } from 'better-auth/plugins';
+import { eq } from 'drizzle-orm';
 import * as authSchema from '@/db/auth-schema';
 import { getDb } from '@/db/client';
 import { getEntitlements } from '@/lib/billing/entitlements';
@@ -15,7 +16,7 @@ import {
   createPersonalOrganization,
   INVITE_ONLY_MESSAGE,
 } from './access-policy';
-import { verificationEmail } from './emails';
+import { resetPasswordEmail, verificationEmail } from './emails';
 import { isMailConfigured, sendEmail } from './mailer';
 
 const secret = process.env.BETTER_AUTH_SECRET;
@@ -77,6 +78,20 @@ export const authOptions = {
     // account only signs in once its email is proven. Better Auth also refuses
     // to link Google/GitHub onto an unverified local account (pre-hijack).
     requireEmailVerification: isPublicSignupEnabled(),
+    resetPasswordTokenExpiresIn: 60 * 60,
+    revokeSessionsOnPasswordReset: true,
+    sendResetPassword: async ({ user, url }) => {
+      await sendEmail({ to: user.email, ...resetPasswordEmail(url) });
+    },
+    // Following the emailed reset link proves the address.
+    onPasswordReset: async ({ user }) => {
+      if (!user.emailVerified) {
+        await getDb()
+          .update(authSchema.user)
+          .set({ emailVerified: true })
+          .where(eq(authSchema.user.id, user.id));
+      }
+    },
   },
   session: { cookieCache: { enabled: true, maxAge: 60 } },
   plugins: [
