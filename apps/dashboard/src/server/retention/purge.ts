@@ -57,6 +57,7 @@ export interface PurgeReport {
   unverifiedUsers: number;
   usageCounters: number;
   stripeEvents: number;
+  notificationDeliveries: number;
 }
 
 /**
@@ -81,6 +82,9 @@ function effectiveRetention(
  * retention, unverified sign-ups older than a week (public sign-up only) and
  * old usage counters. Deletes run in small batches to keep locks short.
  */
+/** Days the alert notification delivery log is kept. */
+export const NOTIFICATION_DELIVERY_TTL_DAYS = 30;
+
 export async function purgeExpired(db: Database, options: PurgeOptions = {}): Promise<PurgeReport> {
   const now = options.now ?? Date.now();
   const dryRun = options.dryRun ?? true;
@@ -93,6 +97,7 @@ export async function purgeExpired(db: Database, options: PurgeOptions = {}): Pr
     unverifiedUsers: 0,
     usageCounters: 0,
     stripeEvents: 0,
+    notificationDeliveries: 0,
   };
 
   const rows = await db
@@ -171,6 +176,12 @@ export async function purgeExpired(db: Database, options: PurgeOptions = {}): Pr
   report.stripeEvents = dryRun
     ? await countWhere(db, 'stripe_events', oldStripeEvents)
     : await deleteWhere(db, 'stripe_events', oldStripeEvents);
+
+  // The alert delivery log only explains recent results; 30 days is plenty.
+  const oldDeliveries = sql`created_at < ${new Date(now - NOTIFICATION_DELIVERY_TTL_DAYS * DAY_MS)}`;
+  report.notificationDeliveries = dryRun
+    ? await countWhere(db, 'notification_deliveries', oldDeliveries)
+    : await deleteWhere(db, 'notification_deliveries', oldDeliveries);
 
   return report;
 }

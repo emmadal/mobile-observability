@@ -3,6 +3,8 @@ import { Suspense } from 'react';
 import { PageHeader, Panel } from '@/components/ui';
 import { AlertsPanel } from '@/features/alerts/alerts-panel';
 import { listAlertRules } from '@/features/alerts/service';
+import { NotificationsPanel } from '@/features/notifications/notifications-panel';
+import { listChannels, listWorkspaceMembers } from '@/features/notifications/service';
 import { getOrgContext } from '@/features/projects/access';
 import { CreateProjectForm } from '@/features/projects/create-project-form';
 import { ProjectCard } from '@/features/projects/project-card';
@@ -27,6 +29,9 @@ export default function SettingsPage({ searchParams }: SettingsPageProps) {
           <nav aria-label="Settings sections" className="flex gap-4 text-xs">
             <a href="#projects" className="rounded text-ink-2 hover:text-ink">
               Projects
+            </a>
+            <a href="#notifications" className="rounded text-ink-2 hover:text-ink">
+              Notifications
             </a>
             <a href="#team" className="rounded text-ink-2 hover:text-ink">
               People
@@ -131,6 +136,13 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
         projects={page.projects.map((project) => ({ id: project.id, name: project.name }))}
         canManage={isOwner}
         limit={entitlements.limits.alertRules}
+      />
+
+      <NotificationsPanel
+        channels={await listChannels(context.organizationId)}
+        members={isOwner ? await listWorkspaceMembers(context.organizationId) : []}
+        canManage={isOwner}
+        included={entitlements.limits.alertRules > 0}
       />
 
       <TeamPanel context={context} origin={origin} />

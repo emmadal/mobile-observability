@@ -2,6 +2,7 @@ import { gzipSync } from 'node:zlib';
 import { and, eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  alertRules,
   apiKeys,
   errorEvents,
   issues,
@@ -608,5 +609,42 @@ describe('plan policy at ingest (AC-19)', () => {
       ]),
     );
     expect(await response.json()).toMatchObject({ accepted: 1, dropped: 1 });
+  });
+});
+
+describe('alert notifications after ingest', () => {
+  it('schedules delivery of a state change after the response instead of awaiting it', async () => {
+    // Every session in the window crashed: a crash-free rule at 99% fires.
+    await db.insert(sessions).values({
+      projectId: project.projectId,
+      sessionId: crypto.randomUUID(),
+      installationId: 'install-1',
+      status: 'crashed',
+      startedAt: new Date(Date.now() - 5 * 60_000),
+      lastSeenAt: new Date(Date.now() - 4 * 60_000),
+      platform: 'ios',
+      appVersion: '1.2.0',
+      appBuild: '42',
+      environment: 'production',
+    });
+    await db.insert(alertRules).values({
+      projectId: project.projectId,
+      metric: 'crash_free_rate',
+      window: '1h',
+      threshold: 0.99,
+    });
+
+    const scheduled: (() => Promise<void>)[] = [];
+    const response = await handleEnvelope(ingestRequest(project.ingestKey, envelope([])), db, {
+      limiter: new RateLimiter(1_000, 1_000),
+      schedule: (task) => {
+        scheduled.push(task);
+      },
+    });
+
+    expect(response.status).toBe(202);
+    expect(scheduled).toHaveLength(1);
+    // No channel configured: running the task is a harmless no-op.
+    await expect(scheduled[0]?.()).resolves.toBeUndefined();
   });
 });

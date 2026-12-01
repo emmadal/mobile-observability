@@ -18,6 +18,7 @@
         "GITHUB_CLIENT_SECRET",
         "CRON_SECRET",
         "RETENTION_DELETE",
+        "ALERT_WEBHOOK_ALLOW_PRIVATE",
         "NEXT_TELEMETRY_DISABLED"
       ]
     },

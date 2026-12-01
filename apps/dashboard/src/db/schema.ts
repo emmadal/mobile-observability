@@ -411,6 +411,69 @@ export const alertRules = pgTable(
     lastStatus: text(),
     lastFiredAt: timestamp({ withTimezone: true }),
     lastCheckedAt: timestamp({ withTimezone: true }),
+    /** Last 'fired' notification sent for this rule: a flapping metric waits out a cooldown. */
+    lastNotifiedAt: timestamp({ withTimezone: true }),
   },
   (table) => [index('alert_rules_project_idx').on(table.projectId)],
+);
+
+export const notificationChannelKind = pgEnum('notification_channel_kind', [
+  'email',
+  'slack',
+  'webhook',
+  'pagerduty',
+]);
+
+/**
+ * Where a workspace's alerts are delivered (owner-managed). Secrets (Slack and
+ * webhook URLs, PagerDuty routing keys, webhook signing secrets) are sealed
+ * with AES-256-GCM (src/server/crypto/secret-box.ts) and never leave the
+ * server; `targetHint` is the masked form shown in Settings.
+ */
+export const notificationChannels = pgTable(
+  'notification_channels',
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    kind: notificationChannelKind().notNull(),
+    name: text().notNull(),
+    /** Email channels: the workspace members (user ids) who receive alerts. */
+    recipientUserIds: text().array().notNull().default(sql`'{}'::text[]`),
+    /** Sealed Slack URL, webhook URL or PagerDuty routing key. */
+    sealedTarget: text(),
+    /** Sealed HMAC secret that signs webhook bodies. */
+    sealedSigningSecret: text(),
+    targetHint: text(),
+    createdBy: text().references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    lastDeliveryAt: timestamp({ withTimezone: true }),
+    lastDeliveryOk: boolean(),
+    /** Short, secret-free reason of the last failure. */
+    lastDeliveryError: text(),
+  },
+  (table) => [index('notification_channels_org_idx').on(table.organizationId)],
+);
+
+/** One row per delivery attempt, kept 30 days by the retention purge. */
+export const notificationDeliveries = pgTable(
+  'notification_deliveries',
+  {
+    id: bigserial({ mode: 'number' }).primaryKey(),
+    channelId: uuid()
+      .notNull()
+      .references(() => notificationChannels.id, { onDelete: 'cascade' }),
+    /** 'alert.fired', 'alert.resolved' or 'test'. */
+    event: text().notNull(),
+    ruleId: uuid().references(() => alertRules.id, { onDelete: 'set null' }),
+    ok: boolean().notNull(),
+    statusCode: integer(),
+    error: text(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('notification_deliveries_channel_idx').on(table.channelId, table.createdAt),
+    index('notification_deliveries_created_idx').on(table.createdAt),
+  ],
 );

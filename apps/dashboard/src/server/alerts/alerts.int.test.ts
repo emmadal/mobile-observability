@@ -87,7 +87,17 @@ describe('alert evaluation', () => {
     await addSession('crashed', 10);
     await addSession('crashed', 5);
     const fired = await evaluateAlerts(db, shop.projectId, new Date(NOW.getTime() + 2 * MINUTE));
-    expect(fired).toEqual([{ metric: 'crash_free_rate', threshold: 0.6, value: 0.5 }]);
+    expect(fired).toEqual([
+      {
+        event: 'alert.fired',
+        ruleId,
+        metric: 'crash_free_rate',
+        window: '1h',
+        threshold: 0.6,
+        value: 0.5,
+        lastNotifiedAt: null,
+      },
+    ]);
     const firing = await ruleById(ruleId);
     expect(firing?.lastStatus).toBe('firing');
     expect(firing?.lastFiredAt).toBeTruthy();
@@ -100,13 +110,15 @@ describe('alert evaluation', () => {
     );
     expect(throttled).toEqual([]);
 
-    // Recovery flips the status back to ok without a new fire event.
+    // Recovery flips the status back to ok and reports a resolve event.
     const recovered = await evaluateAlerts(
       db,
       shop.projectId,
       new Date(NOW.getTime() + 62 * MINUTE),
     );
-    expect(recovered).toEqual([]);
+    expect(recovered).toEqual([
+      expect.objectContaining({ event: 'alert.resolved', ruleId, metric: 'crash_free_rate' }),
+    ]);
     expect((await ruleById(ruleId))?.lastStatus).toBe('ok');
   });
 
