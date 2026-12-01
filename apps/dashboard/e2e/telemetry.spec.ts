@@ -30,7 +30,7 @@ test('users are counted per segment and filtered by segment', async ({ page }) =
 
   await segments.getByRole('link', { name: /^MERCHANT/ }).click();
   await expect(page).toHaveURL(/segment=merchant/);
-  await expect(page.getByRole('heading', { name: 'Active users · MERCHANT' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Active users in MERCHANT' })).toBeVisible();
   const rows = page.locator('table tbody tr');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('231880000004');
@@ -102,7 +102,7 @@ test('the Network menu lists requests per segment as msisdn:segment with the API
 
   await segments.getByRole('link', { name: /^MERCHANT/ }).click();
   await expect(page).toHaveURL(/segment=merchant/);
-  await expect(page.getByRole('heading', { name: 'Requests · MERCHANT' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Requests from MERCHANT' })).toBeVisible();
   const rows = page.locator('ul > li > details');
   await expect(rows).toHaveCount(4);
   for (const row of await rows.all()) await expect(row).toContainText('231880000004:merchant');

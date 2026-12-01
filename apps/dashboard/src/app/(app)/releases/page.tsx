@@ -131,7 +131,7 @@ async function ReleasesContent({ searchParams }: Pick<PageProps<'/releases'>, 's
 
         <Panel
           title="Release health"
-          description={`${rangeLabel(filters.range)} · grouped by version, build, OTA update, platform and environment.`}
+          description={`${rangeLabel(filters.range)}. Grouped by version, build, OTA update, platform and environment.`}
         >
           {view.releases.length === 0 ? (
             <p className="px-5 pt-3 pb-5 text-sm text-ink-2">
@@ -210,8 +210,8 @@ function ReleaseTable({ view, now }: { view: ReleasesView; now: number }) {
                   ) : (
                     'Store build'
                   )}
-                  {' · '}
-                  {formatCount(release.installations)} installations · {formatCount(release.users)}{' '}
+                  {', '}
+                  {formatCount(release.installations)} installations, {formatCount(release.users)}{' '}
                   users
                 </p>
               </td>
@@ -251,7 +251,7 @@ function ReleaseTable({ view, now }: { view: ReleasesView; now: number }) {
                 </span>
               </td>
               <td className="px-3 py-3 text-right text-ink-2 tabular">
-                {release.crashFreeUsers === null ? '—' : formatPercent(release.crashFreeUsers)}
+                {release.crashFreeUsers === null ? 'n/a' : formatPercent(release.crashFreeUsers)}
               </td>
               <td className="px-3 py-3 text-right text-ink-2 tabular">
                 {formatCount(release.crashedSessions)}
@@ -263,7 +263,7 @@ function ReleaseTable({ view, now }: { view: ReleasesView; now: number }) {
                 {formatCount(release.logEvents)}
               </td>
               <td className="px-3 py-3 text-right whitespace-nowrap text-ink-2 tabular">
-                {release.coldLaunchP75 === null ? '—' : formatDuration(release.coldLaunchP75)}
+                {release.coldLaunchP75 === null ? 'n/a' : formatDuration(release.coldLaunchP75)}
               </td>
               <td className="px-5 py-3 text-right whitespace-nowrap text-ink-3 tabular">
                 <time dateTime={release.lastSeen.toISOString()}>

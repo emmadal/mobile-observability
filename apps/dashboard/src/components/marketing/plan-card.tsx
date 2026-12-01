@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CheckIcon } from '@/components/icons';
+import { ArrowRightIcon, CheckIcon, MinusIcon } from '@/components/icons';
 import type { PlanCard as PlanCardData } from './pricing-data';
 
 /**
@@ -54,7 +54,7 @@ export function PlanCard({
         }`}
       >
         {cta.label}
-        <span aria-hidden="true">→</span>
+        <ArrowRightIcon className="size-4" />
       </Link>
       <ul className="flex flex-col gap-2.5 border-t border-line pt-5">
         {plan.rows.map((row) => (
@@ -67,9 +67,7 @@ export function PlanCard({
             {row.included ? (
               <CheckIcon className="mt-0.5 size-4 shrink-0 text-good" />
             ) : (
-              <span aria-hidden="true" className="mt-0.5 w-4 shrink-0 text-center text-ink-3">
-                —
-              </span>
+              <MinusIcon className="mt-0.5 size-4 shrink-0 text-ink-3" />
             )}
             <span className={row.included ? '' : 'line-through decoration-line-strong'}>
               {row.text}

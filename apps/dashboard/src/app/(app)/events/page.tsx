@@ -205,7 +205,7 @@ async function EventsContent({ searchParams }: Pick<PageProps<'/events'>, 'searc
 
         <Panel
           title="Event groups"
-          description={`${rangeLabel(filters.range)} · ${formatCount(page.totals.events)} events across ${formatCount(page.totals.names)} names`}
+          description={`${rangeLabel(filters.range)}, ${formatCount(page.totals.events)} events across ${formatCount(page.totals.names)} names`}
         >
           {page.events.length === 0 ? (
             <p className="px-5 pt-3 pb-5 text-sm text-ink-2">
@@ -218,7 +218,7 @@ async function EventsContent({ searchParams }: Pick<PageProps<'/events'>, 'searc
           {(page.cursor || params.cursor) && (
             <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
               <p className="text-2xs text-ink-3">
-                Newest activity first · {EVENTS_PAGE_SIZE} event names per page
+                Newest activity first, {EVENTS_PAGE_SIZE} event names per page
               </p>
               <div className="flex items-center gap-3 text-xs">
                 {params.cursor && (

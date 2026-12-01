@@ -4,6 +4,38 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
+ * Archivo draws "&" as a stylised, Ɛ-like glyph with no alternate in any of
+ * its feature sets. This face borrows only the ampersand (unicode-range
+ * U+0026) from the visitor's own sans-serif, so "Crashes & errors" reads as
+ * a classic "&" everywhere while every other character stays Archivo.
+ * local() sources are never fetched, so the font-src CSP is unaffected; a
+ * system with none of them falls back to Archivo's glyph.
+ */
+@font-face {
+  font-family: "Ampersand";
+  src:
+    local("Helvetica Neue"), local("HelveticaNeue"), local("Helvetica"), local("Arial"),
+    local("ArialMT"), local("Segoe UI"), local("SegoeUI"), local("Roboto"),
+    local("Roboto-Regular"), local("Noto Sans"), local("NotoSans-Regular"),
+    local("Liberation Sans"), local("DejaVu Sans");
+  font-weight: 100 549;
+  font-display: swap;
+  unicode-range: U+0026;
+}
+
+@font-face {
+  font-family: "Ampersand";
+  src:
+    local("Helvetica Neue Bold"), local("HelveticaNeue-Bold"), local("Helvetica Bold"),
+    local("Helvetica-Bold"), local("Arial Bold"), local("Arial-BoldMT"), local("Segoe UI Bold"),
+    local("SegoeUI-Bold"), local("Roboto Bold"), local("Roboto-Bold"), local("Noto Sans Bold"),
+    local("NotoSans-Bold"), local("Liberation Sans Bold"), local("DejaVu Sans Bold");
+  font-weight: 550 900;
+  font-display: swap;
+  unicode-range: U+0026;
+}
+
+/*
  * Night-shift palette: the chrome stays slate and quiet so that hue only
  * ever means data (series) or state (good, warning, critical).
  */
@@ -27,7 +59,7 @@
   --color-warning: #fab219;
   --color-critical: #e66767;
 
-  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Ampersand", var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", "Cascadia Mono", "Roboto Mono", monospace;
 
   /* Type scale: 12 / 13 / 14 / 16 / 20 / 26 / 52. */
@@ -186,6 +218,110 @@
   transform-origin: center;
   animation: marker-in 0.35s ease-out 1.55s forwards;
 }
+/*
+ * Route transitions (React <ViewTransition> in each route group's
+ * template.tsx). The old page leaves fast; the new one arrives a little
+ * slower, rising a few pixels, so the eye lands on it. The marketing header
+ * is anchored (view-transition-name: site-header) and never moves.
+ */
+::view-transition {
+  /* Clicks during the short animation reach the live page. */
+  pointer-events: none;
+}
+
+::view-transition-old(.page-out) {
+  animation: 140ms ease-in both vt-fade reverse;
+}
+
+::view-transition-new(.page-in) {
+  animation:
+    260ms cubic-bezier(0.22, 1, 0.36, 1) 90ms both vt-fade,
+    420ms cubic-bezier(0.22, 1, 0.36, 1) both vt-rise;
+}
+
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+}
+
+@keyframes vt-rise {
+  from {
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    /* biome-ignore lint/complexity/noImportantStyles: must beat the class-scoped rules above, whatever their specificity. */
+    animation: none !important;
+  }
+}
+
+/* Dashboard: a panel streaming in after its skeleton fades up. */
+@keyframes app-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@utility animate-app-in {
+  animation: app-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Auth screens: a slow float for the decorative cards, a drifting glow. */
+@keyframes float-y {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@utility animate-float {
+  animation: float-y 7s ease-in-out infinite;
+}
+
+@keyframes glow-drift {
+  0%,
+  100% {
+    transform: translate(-4%, -3%) scale(1);
+  }
+  50% {
+    transform: translate(5%, 4%) scale(1.12);
+  }
+}
+
+@utility animate-glow {
+  animation: glow-drift 24s ease-in-out infinite;
+}
+
+/* A dot grid that fades out toward the bottom. */
+@utility bg-dots {
+  background-image: radial-gradient(rgb(138 150 176 / 0.28) 1px, transparent 1.2px);
+  background-size: 22px 22px;
+  mask-image: radial-gradient(ellipse 80% 70% at 30% 20%, #000 20%, transparent 75%);
+}
+
 @theme inline {
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -267,4 +403,10 @@
   --sidebar-accent-foreground: var(--color-ink);
   --sidebar-border: var(--color-line);
   --sidebar-ring: var(--color-focus);
+}
+
+/* Dashboard sidebar: the current-page pill glides to the new link. */
+::view-transition-group(.nav-morph) {
+  animation-duration: 320ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }

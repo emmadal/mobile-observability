@@ -13,7 +13,7 @@ export default function TermsPage() {
         role="status"
         className="rounded-md border border-warning/40 bg-warning/5 px-4 py-2 text-xs font-medium text-ink"
       >
-        DRAFT — placeholder text, not legal advice. Replace before launch.
+        Draft: placeholder text, not legal advice. Replace before launch.
       </p>
       <div className="mt-10">
         <SectionHeading kicker="Legal" title="Terms of Service" />
@@ -22,13 +22,13 @@ export default function TermsPage() {
         <Section n="1" title="The service">
           Mobile Observability is a telemetry service for mobile applications. It collects errors,
           crashes, performance timings and network metadata from apps you connect, and shows them to
-          you on a dashboard. The service is offered self-hosted (you run it) or as a cloud
-          subscription (we run it).
+          you on a dashboard. The service is offered as a cloud subscription (we run it) or as a
+          self-hosted edition (you run it).
         </Section>
         <Section n="2" title="Your data">
           You own the telemetry you send. On the cloud, you grant us a limited licence to store and
-          display it for you. On self-hosted deployments, the data never leaves your infrastructure.
-          You choose the retention period; when it passes, the data is deleted.
+          display it for you, and for nothing else. You choose the retention period; when it passes,
+          the data is deleted.
         </Section>
         <Section n="3" title="Acceptable use">
           Do not use the service to collect data from people who have not been told, or to send
@@ -37,13 +37,13 @@ export default function TermsPage() {
           applicable).
         </Section>
         <Section n="4" title="Plans and payment">
-          Paid plans renew monthly until cancelled and are billed through Stripe. Plans start with a
-          trial; you will not be charged during it. You can downgrade at any time; the change takes
-          effect at the end of the billing period.
+          Paid plans renew monthly until cancelled and are billed through our payment provider.
+          Plans start with a trial; you will not be charged during it. You can downgrade at any
+          time; the change takes effect at the end of the billing period.
         </Section>
         <Section n="5" title="Availability">
           The service is offered as-is. We aim for reliability but do not promise uninterrupted
-          operation; the self-hosted edition exists so that nothing critical depends on us.
+          operation.
         </Section>
         <Section n="6" title="Liability">
           To the extent permitted by law, our liability to you is limited to the amounts you paid in

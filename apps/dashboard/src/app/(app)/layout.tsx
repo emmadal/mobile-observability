@@ -59,13 +59,14 @@ function NavGroup({
   label: string;
   items: { href: string; label: string; icon: React.ReactNode }[];
 }) {
+  // The sidebar is the one nav that morphs its current-page pill.
   return (
     <div className="flex flex-col gap-0.5">
       <p className="px-2.5 pt-2 pb-2 text-2xs font-semibold tracking-widest text-ink-3 uppercase">
         {label}
       </p>
       {items.map((item) => (
-        <NavLink key={item.href} {...item} />
+        <NavLink key={item.href} {...item} morph />
       ))}
     </div>
   );

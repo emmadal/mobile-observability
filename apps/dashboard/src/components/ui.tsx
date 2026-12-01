@@ -42,6 +42,11 @@ export function PageHeader({
   );
 }
 
+/** A thin vertical rule between items of a metadata row (place in a flex row with a gap). */
+export function Divider() {
+  return <span aria-hidden="true" className="inline-block h-3 w-px shrink-0 bg-line-strong" />;
+}
+
 /** A titled block of the dashboard grid. */
 export function Panel({
   title,
@@ -59,7 +64,10 @@ export function Panel({
   id?: string;
 }) {
   return (
-    <section id={id} className={`min-w-0 rounded-[10px] border border-line bg-panel ${className}`}>
+    <section
+      id={id}
+      className={`min-w-0 rounded-[10px] border border-line bg-panel transition-colors hover:border-line-strong motion-safe:animate-app-in ${className}`}
+    >
       {(title || action) && (
         <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
           <div className="min-w-0">

@@ -14,7 +14,7 @@ const archivo = Archivo({
 export const metadata: Metadata = {
   title: {
     default: 'Mobile Observability',
-    template: '%s · Mobile Observability',
+    template: '%s | Mobile Observability',
   },
   description: 'Crashes, errors and startup performance for React Native and Expo apps.',
 };

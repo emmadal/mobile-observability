@@ -224,6 +224,127 @@ export function KeyIcon(props: IconProps) {
   );
 }
 
+export function ArrowRightIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M3 8h10M9 4l4 4-4 4" />
+    </Icon>
+  );
+}
+
+export function ArrowLeftIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M13 8H3M7 4 3 8l4 4" />
+    </Icon>
+  );
+}
+
+export function ChevronDownIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m4 6 4 4 4-4" />
+    </Icon>
+  );
+}
+
+export function ChevronRightIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="m6 4 4 4-4 4" />
+    </Icon>
+  );
+}
+
+export function MinusIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M4 8h8" />
+    </Icon>
+  );
+}
+
+export function EnvelopeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="1.75" y="3.25" width="12.5" height="9.5" rx="1.5" />
+      <path d="m2.25 4 5.75 4.5L13.75 4" />
+    </Icon>
+  );
+}
+
+export function LockIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <rect x="2.75" y="7" width="10.5" height="7" rx="1.5" />
+      <path d="M5.25 7V5a2.75 2.75 0 0 1 5.5 0v2M8 10v1.25" />
+    </Icon>
+  );
+}
+
+export function ShieldIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8 1.75 13.25 3.75v4c0 3.1-2.2 5.4-5.25 6.5-3.05-1.1-5.25-3.4-5.25-6.5v-4Z" />
+      <path d="m5.75 8 1.6 1.6 2.9-3.2" />
+    </Icon>
+  );
+}
+
+export function ClockIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="8" cy="8" r="6" />
+      <path d="M8 4.75V8l2.25 1.5" />
+    </Icon>
+  );
+}
+
+export function BookIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 3.25A1.25 1.25 0 0 1 3.75 2H13.5v10.5H3.75a1.25 1.25 0 0 0-1.25 1.25Z" />
+      <path d="M2.5 13.75A1.25 1.25 0 0 0 3.75 15H13.5v-2.5M5.5 5h5" />
+    </Icon>
+  );
+}
+
+export function CodeIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5M9 3 7 13" />
+    </Icon>
+  );
+}
+
+export function LayersIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8 1.75 14.25 5 8 8.25 1.75 5Z" />
+      <path d="m1.75 8 6.25 3.25L14.25 8M1.75 11 8 14.25 14.25 11" />
+    </Icon>
+  );
+}
+
+export function SparkIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M8 1.75v3M8 11.25v3M1.75 8h3M11.25 8h3M3.6 3.6l2.1 2.1M10.3 10.3l2.1 2.1M3.6 12.4l2.1-2.1M10.3 5.7l2.1-2.1" />
+    </Icon>
+  );
+}
+
+export function TeamIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="6" cy="5.5" r="2.25" />
+      <path d="M1.75 13.5a4.25 4.25 0 0 1 8.5 0" />
+      <circle cx="11.5" cy="6.25" r="1.75" />
+      <path d="M11 9.6a3.5 3.5 0 0 1 3.75 3.4" />
+    </Icon>
+  );
+}
+
 function GoogleMark(props: IconProps) {
   return (
     <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false" {...props}>

@@ -189,7 +189,7 @@ async function IssuesContent({ searchParams }: Pick<PageProps<'/issues'>, 'searc
 
         <Panel
           title="Issues"
-          description={`${rangeLabel(filters.range)} · ${formatCount(page.counts.all)} matching issues`}
+          description={`${rangeLabel(filters.range)}, ${formatCount(page.counts.all)} matching issues`}
         >
           {page.issues.length === 0 ? (
             <p className="px-5 pt-3 pb-5 text-sm text-ink-2">
@@ -202,7 +202,7 @@ async function IssuesContent({ searchParams }: Pick<PageProps<'/issues'>, 'searc
           {(page.cursor || params.cursor) && (
             <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
               <p className="text-2xs text-ink-3">
-                Newest first · {ISSUES_PAGE_SIZE} issues per page
+                Newest first, {ISSUES_PAGE_SIZE} issues per page
               </p>
               <div className="flex items-center gap-3 text-xs">
                 {params.cursor && (

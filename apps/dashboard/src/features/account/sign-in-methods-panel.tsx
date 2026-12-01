@@ -48,8 +48,8 @@ function UnlinkMethod({ label, accountId }: { label: string; accountId: string }
           <AlertDialogHeader>
             <AlertDialogTitle>Remove {label}?</AlertDialogTitle>
             <AlertDialogDescription>
-              You will no longer be able to sign in with {label.toLowerCase()}. This cannot be
-              undone here — connect it again to undo.
+              You will no longer be able to sign in with {label.toLowerCase()}. To undo it, connect
+              the provider again.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

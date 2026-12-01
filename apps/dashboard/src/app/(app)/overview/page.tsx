@@ -147,7 +147,7 @@ function Dashboard({
           <ul className="flex flex-col gap-0.5 text-xs text-ink-2">
             {alerts.map((alert) => (
               <li key={`${alert.projectName}:${alert.metric}`}>
-                {alert.projectName} — {ALERT_METRIC_LABELS[alert.metric]} crossed its threshold
+                {alert.projectName}: {ALERT_METRIC_LABELS[alert.metric]} crossed its threshold
                 {alert.lastFiredAt ? ` (${timeAgo(alert.lastFiredAt, now)})` : ''}
               </li>
             ))}
@@ -408,7 +408,7 @@ function Dashboard({
                         {event.flagged > 0 ? (
                           <HealthBadge health="warning" label={integer.format(event.flagged)} />
                         ) : (
-                          <span className="text-ink-3">—</span>
+                          <span className="text-ink-3">n/a</span>
                         )}
                       </td>
                       <td className="px-5 py-3 text-right whitespace-nowrap text-ink-3 tabular">

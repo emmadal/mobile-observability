@@ -14,7 +14,7 @@ export const metadata = { title: 'Sign in' };
 /** Messages for the ?error= codes Better Auth sends back from Google / GitHub. */
 const OAUTH_ERRORS: Record<string, string> = {
   account_not_linked:
-    'An account already uses this email. Sign in with your password (or reset it), then connect the provider in Settings → Account.',
+    'An account already uses this email. Sign in with your password (or reset it), then connect the provider from your Account page.',
   email_not_verified:
     'Your email is not verified with that provider. Verify it there, then try again.',
   unable_to_create_user:

@@ -1,4 +1,5 @@
 import { cookies } from 'next/headers';
+import { CheckIcon, MinusIcon } from '@/components/icons';
 import { CtaBlock, SectionHeading } from '@/components/marketing/bits';
 import { PlanCard } from '@/components/marketing/plan-card';
 import { planCards } from '@/components/marketing/pricing-data';
@@ -21,18 +22,23 @@ const SESSION_COOKIES = [
 export default function PricingPage() {
   return (
     <>
-      <section className="border-b border-line">
-        <div className="mx-auto w-full max-w-5xl px-5 py-16 sm:px-8 lg:py-20">
+      <section className="relative isolate overflow-hidden border-b border-line">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          <div className="m-grid-bg absolute inset-0" />
+          <div className="m-drift-a absolute -top-40 left-1/3 h-96 w-[36rem] rounded-full bg-series/12 blur-3xl" />
+        </div>
+        <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 lg:py-24">
           <div className="mx-auto max-w-2xl text-center">
             <p className="m-fade text-xs font-semibold tracking-[0.2em] text-series uppercase">
               Pricing
             </p>
-            <h1 className="font-wide m-rise m-delay-1 mt-4 text-4xl leading-[1.02] font-semibold tracking-tight text-ink text-balance sm:text-5xl">
-              The whole product on every plan.
+            <h1 className="font-wide m-rise m-delay-1 mt-4 text-4xl leading-[1.02] font-semibold tracking-tight text-ink text-balance sm:text-6xl">
+              Start free. Pay when it sticks.
             </h1>
-            <p className="m-rise m-delay-2 mt-5 text-lg text-ink-2">
-              Paid plans only raise the ceilings — more projects, more items, longer retention — and
-              every subscription starts with a 7-day trial. Per workspace, not per seat.
+            <p className="m-rise m-delay-2 mt-6 text-lg text-ink-2">
+              Free covers crashes, errors and launch times for one project. Paid plans add sessions,
+              network, events and releases, raise the ceilings, and start with a 7-day trial. Per
+              workspace, not per seat.
             </p>
           </div>
           <Cards />
@@ -40,7 +46,7 @@ export default function PricingPage() {
       </section>
 
       <section className="border-b border-line">
-        <div className="mx-auto w-full max-w-5xl px-5 py-16 sm:px-8 lg:py-20">
+        <div className="mx-auto w-full max-w-6xl px-5 py-16 sm:px-8 lg:py-20">
           <Reveal>
             <SectionHeading kicker="Compare" title="Every line, side by side" />
           </Reveal>
@@ -51,16 +57,24 @@ export default function PricingPage() {
       </section>
 
       <section className="border-b border-line bg-panel/30">
-        <div className="mx-auto w-full max-w-3xl px-5 py-14 sm:px-8">
+        <div className="mx-auto w-full max-w-4xl px-5 py-16 sm:px-8 lg:py-20">
           <Reveal>
             <SectionHeading kicker="Good to know" title="No seats, no overage surprises" />
-            <ul className="mt-6 grid gap-2.5 text-sm text-ink-2 sm:grid-cols-2">
-              <li>· Cancel any time; the plan stays until the period ends.</li>
-              <li>· A failed payment keeps the plan for a while, then falls back to Free.</li>
-              <li>
-                · Over the item quota, collection pauses instead of deleting or billing extra.
-              </li>
-              <li>· Self-hosted? Plans and limits are simply off; everything is unlimited.</li>
+            <ul className="mt-8 grid gap-3 sm:grid-cols-2">
+              {[
+                'Cancel any time; the plan stays until the period ends.',
+                'A failed payment keeps the plan for a while, then falls back to Free.',
+                'Over the item quota, collection pauses instead of deleting or billing extra.',
+                'Need more than Enterprise? Contact us and we will size a plan with you.',
+              ].map((item) => (
+                <li
+                  key={item}
+                  className="flex items-start gap-3 rounded-xl border border-line bg-panel p-4 text-sm leading-relaxed text-ink-2"
+                >
+                  <CheckIcon className="mt-0.5 size-4 shrink-0 text-good" />
+                  {item}
+                </li>
+              ))}
             </ul>
           </Reveal>
         </div>
@@ -81,7 +95,7 @@ async function Cards() {
   const signedIn = SESSION_COOKIES.some((name) => jar.has(name));
   const cards = planCards();
   return (
-    <div className="mt-14 grid items-stretch gap-6 md:grid-cols-3">
+    <div className="mt-14 grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
       {cards.map((plan, index) => (
         <Reveal key={plan.id} className={['', 'm-delay-2 lg:-my-4', 'm-delay-4'][index]}>
           <PlanCard plan={plan} featured={plan.id === 'starter'} cta={ctaFor(plan.id, signedIn)} />
@@ -127,7 +141,10 @@ function CompareTable() {
     { label: 'Telemetry items / month', cell: (p) => formatLimit(p.limits.monthlyItems) },
     { label: 'Data retention', cell: (p) => `${formatLimit(p.limits.retentionDays)} days` },
     { label: 'Alert rules', cell: (p) => formatLimit(p.limits.alertRules) },
-    { label: 'Sessions, network & events', cell: (p) => (p.features.detailedPages ? 'yes' : 'no') },
+    {
+      label: 'Sessions, network & events',
+      cell: (p) => (p.features.detailedPages ? 'yes' : 'no'),
+    },
     { label: 'Releases page', cell: (p) => (p.features.releases ? 'yes' : 'no') },
     {
       label: 'Full request URLs & bodies',
@@ -136,7 +153,7 @@ function CompareTable() {
     { label: 'Support', cell: (p) => p.support },
   ];
   return (
-    <div className="mt-8 overflow-x-auto rounded-2xl border border-line bg-panel">
+    <div className="relative mt-8 overflow-x-auto rounded-2xl border border-line bg-panel">
       <table className="m-compare w-full min-w-160 border-collapse text-left text-sm">
         <thead>
           <tr className="border-b border-line">
@@ -162,7 +179,7 @@ function CompareTable() {
               </th>
               {plans.map((plan) => (
                 <td key={plan.id} className="px-4 py-2.5 text-ink-2 tabular">
-                  {row.cell(plan)}
+                  <Cell value={row.cell(plan)} />
                 </td>
               ))}
             </tr>
@@ -171,4 +188,25 @@ function CompareTable() {
       </table>
     </div>
   );
+}
+
+/** Yes/no cells read as a tick or a dash, with words for screen readers. */
+function Cell({ value }: { value: string }) {
+  if (value === 'yes') {
+    return (
+      <>
+        <CheckIcon className="size-4 text-good" />
+        <span className="sr-only">Included</span>
+      </>
+    );
+  }
+  if (value === 'no') {
+    return (
+      <>
+        <MinusIcon className="size-4 text-ink-3" />
+        <span className="sr-only">Not included</span>
+      </>
+    );
+  }
+  return value;
 }

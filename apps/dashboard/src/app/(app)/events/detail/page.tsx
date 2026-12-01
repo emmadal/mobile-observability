@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { PageHeader, Panel } from '@/components/ui';
+import { ArrowLeftIcon } from '@/components/icons';
+import { Divider, PageHeader, Panel } from '@/components/ui';
 import { UpgradePanel } from '@/features/billing/upgrade-panel';
 import {
   EVENT_SEVERITIES,
@@ -123,13 +124,17 @@ async function EventContent({ searchParams }: Pick<PageProps<'/events/detail'>, 
         description={
           <span className="flex flex-wrap items-center gap-2">
             <span className="font-mono text-xs">{detail.name}</span>
-            <span aria-hidden="true">·</span>
+            <Divider />
             <span>{rangeLabel(filters.range)}</span>
           </span>
         }
         aside={
-          <Link href={`/events?${eventQuery(filters, {})}`} className="hover:text-ink">
-            ← Back to events
+          <Link
+            href={`/events?${eventQuery(filters, {})}`}
+            className="inline-flex items-center gap-1.5 hover:text-ink"
+          >
+            <ArrowLeftIcon className="size-3.5" />
+            Back to events
           </Link>
         }
       />
@@ -162,7 +167,7 @@ async function EventContent({ searchParams }: Pick<PageProps<'/events/detail'>, 
               />
               <Stat
                 label="First seen"
-                value={detail.totals.firstSeen ? formatDateTime(detail.totals.firstSeen) : '—'}
+                value={detail.totals.firstSeen ? formatDateTime(detail.totals.firstSeen) : 'n/a'}
                 detail={
                   detail.totals.firstSeen
                     ? timeAgo(detail.totals.firstSeen, now.getTime())
@@ -171,7 +176,7 @@ async function EventContent({ searchParams }: Pick<PageProps<'/events/detail'>, 
               />
               <Stat
                 label="Last seen"
-                value={detail.totals.lastSeen ? formatDateTime(detail.totals.lastSeen) : '—'}
+                value={detail.totals.lastSeen ? formatDateTime(detail.totals.lastSeen) : 'n/a'}
                 detail={
                   detail.totals.lastSeen
                     ? timeAgo(detail.totals.lastSeen, now.getTime())
@@ -287,7 +292,7 @@ function OccurrencesPanel({
   return (
     <Panel
       title="Occurrences"
-      description={`Newest first · ${formatCount(detail.occurrences.length)} shown of ${formatCount(detail.totals.events)} in this view.`}
+      description={`Newest first. ${formatCount(detail.occurrences.length)} shown of ${formatCount(detail.totals.events)} in this view.`}
     >
       {detail.occurrences.length === 0 ? (
         <p className="px-5 pt-3 pb-5 text-sm text-ink-2">
@@ -341,23 +346,23 @@ function OccurrenceRow({ occurrence, now }: { occurrence: EventOccurrence; now: 
         <time dateTime={occurrence.timestamp.toISOString()} className="tabular">
           {formatDateTime(occurrence.timestamp)}
         </time>
-        <span aria-hidden="true">·</span>
+        <Divider />
         <span className="text-ink-2">{occurrence.projectName}</span>
-        <span aria-hidden="true">·</span>
+        <Divider />
         <span>
           {occurrence.appVersion} ({occurrence.appBuild})
         </span>
         {occurrence.updateId && (
           <>
-            <span aria-hidden="true">·</span>
+            <Divider />
             <span className="font-mono wrap-anywhere">update {occurrence.updateId}</span>
           </>
         )}
-        <span aria-hidden="true">·</span>
+        <Divider />
         <span>{platformLabel(occurrence.platform)}</span>
-        <span aria-hidden="true">·</span>
+        <Divider />
         <span>{occurrence.environment}</span>
-        <span aria-hidden="true">·</span>
+        <Divider />
         <span>{timeAgo(occurrence.timestamp, now.getTime())}</span>
       </div>
 
@@ -466,7 +471,7 @@ function AttributesPanel({
                           className="min-w-0 wrap-anywhere font-mono text-2xs"
                           title={attribute.value}
                         >
-                          {attribute.value || '—'}
+                          {attribute.value || 'n/a'}
                         </span>
                         <span className="shrink-0 text-2xs text-ink-3 tabular">
                           {formatCount(attribute.count)}

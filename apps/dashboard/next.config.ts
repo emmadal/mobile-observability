@@ -6,6 +6,10 @@ const securityHeaders = [
   { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
   { key: 'X-DNS-Prefetch-Control', value: 'off' },
   { key: 'X-Frame-Options', value: 'DENY' },
+  // Own browsing-context group: no cross-origin window can keep a handle on
+  // ours (XS-Leaks, reverse tabnabbing). Sign-in and Stripe are full-page
+  // redirects, never popups, so nothing here relies on window.opener.
+  { key: 'Cross-Origin-Opener-Policy', value: 'same-origin' },
   {
     key: 'Permissions-Policy',
     value: 'camera=(), microphone=(), geolocation=()',

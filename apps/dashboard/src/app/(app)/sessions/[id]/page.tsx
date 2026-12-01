@@ -2,7 +2,8 @@ import { METRIC_LABELS, type MetricName } from '@mobile-observability/protocol';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { type ReactNode, Suspense } from 'react';
-import { type Health, HealthBadge, PageHeader, Panel } from '@/components/ui';
+import { ArrowLeftIcon } from '@/components/icons';
+import { Divider, type Health, HealthBadge, PageHeader, Panel } from '@/components/ui';
 import { UpgradePanel } from '@/features/billing/upgrade-panel';
 import { SeverityBadge } from '@/features/events/severity';
 import { formatDuration } from '@/features/overview/format';
@@ -98,23 +99,27 @@ async function SessionContent({ params }: Pick<PageProps<'/sessions/[id]'>, 'par
         description={
           <span className="flex flex-wrap items-center gap-2">
             <span>{session.projectName}</span>
-            <span aria-hidden="true">·</span>
+            <Divider />
             <span>
               {session.appVersion} ({session.appBuild})
             </span>
-            <span aria-hidden="true">·</span>
+            <Divider />
             <span>{platformLabel(session.platform)}</span>
             {session.updateId && (
               <>
-                <span aria-hidden="true">·</span>
+                <Divider />
                 <span className="font-mono text-2xs">update {shortId(session.updateId)}</span>
               </>
             )}
           </span>
         }
         aside={
-          <Link href="/sessions" className="rounded text-xs text-ink-2 hover:text-ink">
-            ← Back to sessions
+          <Link
+            href="/sessions"
+            className="inline-flex items-center gap-1.5 rounded text-xs text-ink-2 hover:text-ink"
+          >
+            <ArrowLeftIcon className="size-3.5" />
+            Back to sessions
           </Link>
         }
       />
@@ -147,7 +152,7 @@ async function SessionContent({ params }: Pick<PageProps<'/sessions/[id]'>, 'par
               value={session.userPhone ?? (session.userId ? shortId(session.userId) : 'Anonymous')}
               detail={
                 session.userId
-                  ? [session.userSegment, session.userId].filter(Boolean).join(' · ')
+                  ? [session.userSegment, session.userId].filter(Boolean).join(', ')
                   : session.installationId
               }
             />
@@ -260,7 +265,7 @@ function MetricsPanel({ detail }: { detail: SessionDetailView }) {
                 <tr key={metric.id} className="border-b border-line last:border-b-0">
                   <td className="px-5 py-2 text-ink-2">{metricLabel(metric.name)}</td>
                   <td className="px-3 py-2 font-mono text-2xs text-ink-3">
-                    {metric.routeName ?? '—'}
+                    {metric.routeName ?? 'n/a'}
                   </td>
                   <td className="px-5 py-2 text-right whitespace-nowrap text-ink tabular">
                     {formatDuration(metric.valueMs)}
@@ -299,7 +304,7 @@ function RequestsPanel({ detail }: { detail: SessionDetailView }) {
                 request.routeName || request.networkType ? (
                   <>
                     {request.routeName && <span className="font-mono">{request.routeName}</span>}
-                    {request.routeName && request.networkType && <span aria-hidden="true">·</span>}
+                    {request.routeName && request.networkType && <Divider />}
                     {request.networkType && <span>{request.networkType}</span>}
                   </>
                 ) : undefined
@@ -341,7 +346,7 @@ function EventsPanel({ detail }: { detail: SessionDetailView }) {
                   </Link>
                   {event.displayName && (
                     <>
-                      <span aria-hidden="true">·</span>
+                      <Divider />
                       <span className="text-ink-2">{event.displayName}</span>
                     </>
                   )}
@@ -377,8 +382,8 @@ function DevicePanel({ detail }: { detail: SessionDetailView }) {
       <dl className="mt-3 border-t border-line text-xs">
         <Row label="Session id" value={session.sessionId} mono />
         <Row label="User" value={session.userId ?? 'Anonymous'} mono />
-        <Row label="Phone (MSISDN)" value={session.userPhone ?? '—'} mono />
-        <Row label="Segment" value={session.userSegment ?? '—'} />
+        <Row label="Phone (MSISDN)" value={session.userPhone ?? 'n/a'} mono />
+        <Row label="Segment" value={session.userSegment ?? 'n/a'} />
         <Row label="Installation" value={session.installationId} mono />
         <Row label="Project" value={session.projectName} />
         <Row label="Environment" value={session.environment} />
@@ -388,10 +393,10 @@ function DevicePanel({ detail }: { detail: SessionDetailView }) {
           label="Device"
           value={deviceLabel(session.deviceBrand, session.deviceModel) ?? 'Unknown'}
         />
-        <Row label="Locale" value={session.deviceLocale ?? '—'} />
+        <Row label="Locale" value={session.deviceLocale ?? 'n/a'} />
         <Row
           label="Environment type"
-          value={session.isEmulator === null ? '—' : session.isEmulator ? 'Emulator' : 'Physical'}
+          value={session.isEmulator === null ? 'n/a' : session.isEmulator ? 'Emulator' : 'Physical'}
         />
         <Row label="IP address" value={session.clientIp ?? 'Not captured'} mono />
         <Row
@@ -403,8 +408,8 @@ function DevicePanel({ detail }: { detail: SessionDetailView }) {
           }
         />
         <Row label="App version" value={`${session.appVersion} (${session.appBuild})`} />
-        <Row label="Runtime" value={session.runtimeVersion ?? '—'} mono />
-        <Row label="Update" value={session.updateId ?? '—'} mono />
+        <Row label="Runtime" value={session.runtimeVersion ?? 'n/a'} mono />
+        <Row label="Update" value={session.updateId ?? 'n/a'} mono />
         <Row label="Started" value={formatDateTime(session.startedAt)} />
         <Row label="Last seen" value={formatDateTime(session.lastSeenAt)} />
         {session.endedAt && <Row label="Ended" value={formatDateTime(session.endedAt)} />}

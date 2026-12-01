@@ -54,7 +54,7 @@ export function AlertsPanel({
                   <span className="font-medium text-ink">{rule.projectName}</span>{' '}
                   <span className="text-ink-2">
                     {ALERT_METRIC_LABELS[rule.metric]} {direction(rule.metric)}{' '}
-                    {thresholdLabel(rule.metric, rule.threshold)} ·{' '}
+                    {thresholdLabel(rule.metric, rule.threshold)}, over the{' '}
                     {ALERT_WINDOW_LABELS[rule.window]}
                   </span>
                 </p>

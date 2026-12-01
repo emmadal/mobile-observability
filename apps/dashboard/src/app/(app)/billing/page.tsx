@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { openBillingPortal } from '@/app/actions/billing';
+import { ArrowRightIcon } from '@/components/icons';
 import { PageHeader, Panel, secondaryButtonClass } from '@/components/ui';
 import { InvoicesPanel, PaymentMethodPanel } from '@/features/billing/invoices';
 import { PlanOptions } from '@/features/billing/plan-options';
@@ -42,8 +43,12 @@ export default function BillingPage({ searchParams }: PageProps<'/billing'>) {
         title="Billing"
         description="Your plan, this month's usage and what upgrading unlocks."
         aside={
-          <Link href="/pricing" className="rounded text-ink-2 hover:text-ink">
-            Compare all plans →
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-1.5 rounded text-ink-2 hover:text-ink"
+          >
+            Compare all plans
+            <ArrowRightIcon className="size-3.5" />
           </Link>
         }
       />

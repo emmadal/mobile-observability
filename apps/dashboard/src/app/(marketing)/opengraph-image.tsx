@@ -1,8 +1,7 @@
 import { ImageResponse } from 'next/og';
 
 /** One OG image for the whole marketing site (AC-5), drawn at request time. */
-export const alt =
-  'Mobile Observability — crashes, errors and startup performance for React Native apps';
+export const alt = 'Mobile Observability: crash reporting and performance for React Native apps';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -51,7 +50,7 @@ export default function OpengraphImage() {
           textAlign: 'center',
         }}
       >
-        Every crash, traced back to the session that caused it — for React Native and Expo apps.
+        Every crash, traced back to the session that caused it. For React Native and Expo apps.
       </div>
       <div
         style={{
@@ -60,7 +59,7 @@ export default function OpengraphImage() {
           color: '#8a96b0',
         }}
       >
-        Self-hosted or on our cloud · your telemetry stays yours
+        Crashes, sessions, network and releases in one place
       </div>
     </div>,
     { ...size },

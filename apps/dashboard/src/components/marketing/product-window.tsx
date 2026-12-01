@@ -9,6 +9,8 @@
  * value is a class from ../(marketing)/marketing.css.
  */
 
+import { ChevronRightIcon, CloseIcon, NetworkIcon } from '@/components/icons';
+
 /** Shared bar-chart bits. Bars grow from the baseline when in view. */
 function Bars({
   values,
@@ -108,40 +110,40 @@ export function LaunchChart() {
         classFor={(value) => (value > 70 ? 'fill-critical/70' : 'fill-series/80')}
       />
       <p className="text-2xs text-ink-3">
-        2.5.0 regressed past the target — 2.5.1 shipped the fix.
+        2.5.0 regressed past the target, and 2.5.1 shipped the fix.
       </p>
     </div>
   );
 }
 
 /** Grouped issues, most recent first. */
-export function IssueRows() {
+export function IssueRows({ limit }: { limit?: number } = {}) {
   const rows = [
     {
       badge: 'Crash',
       tone: 'bg-critical/10 text-critical',
       type: 'FatalException',
-      where: 'CartView.tsx · checkout',
+      where: 'CartView.tsx, checkout',
       sessions: 14,
     },
     {
       badge: 'Error',
       tone: 'bg-warning/10 text-warning',
       type: 'NetworkTimeout',
-      where: 'Identity API · /token',
+      where: 'Identity API, /token',
       sessions: 9,
     },
     {
       badge: 'Error',
       tone: 'bg-warning/10 text-warning',
       type: 'KeyNotFound',
-      where: 'SyncEngine · push',
+      where: 'SyncEngine, push',
       sessions: 3,
     },
   ];
   return (
     <ul className="flex flex-col gap-2">
-      {rows.map((row, index) => (
+      {rows.slice(0, limit ?? rows.length).map((row, index) => (
         <li
           key={row.type}
           className={`m-row ${['m-i-1', 'm-i-2', 'm-i-3'][index]} flex items-center gap-3 rounded-lg border border-line bg-night px-3 py-2`}
@@ -165,11 +167,11 @@ export function IssueRows() {
 /** A session's timeline: navigation, network and errors interleaved. */
 export function SessionTimeline() {
   const rows = [
-    { icon: '→', text: 'screen: Home → Catalog', fatal: false },
-    { icon: '⇅', text: 'GET /api/catalog · 200 · 118 ms', fatal: false },
-    { icon: '→', text: 'screen: Catalog → CartView', fatal: false },
-    { icon: '⇅', text: 'GET /api/cart · 200 · 96 ms', fatal: false },
-    { icon: '✕', text: 'FatalException in CartView', fatal: true },
+    { icon: <ChevronRightIcon />, text: 'Screen Catalog', fatal: false },
+    { icon: <NetworkIcon />, text: 'GET /api/catalog 200 (118 ms)', fatal: false },
+    { icon: <ChevronRightIcon />, text: 'Screen CartView', fatal: false },
+    { icon: <NetworkIcon />, text: 'GET /api/cart 200 (96 ms)', fatal: false },
+    { icon: <CloseIcon />, text: 'FatalException in CartView', fatal: true },
   ];
   return (
     <ol className="flex flex-col gap-2.5">
@@ -180,7 +182,7 @@ export function SessionTimeline() {
         >
           <span
             aria-hidden="true"
-            className={`flex size-5 shrink-0 items-center justify-center rounded-full border border-line font-mono ${
+            className={`flex size-5 shrink-0 items-center justify-center rounded-full border border-line [&>svg]:size-3 ${
               row.fatal ? 'text-critical' : 'text-ink-3'
             }`}
           >
@@ -230,7 +232,7 @@ export function RequestRows() {
         <span className="rounded-md bg-critical/10 px-1.5 py-0.5 font-mono font-semibold text-critical">
           500
         </span>
-        is the API&apos;s answer — the timeout is the network&apos;s.
+        is the API&apos;s answer. The timeout is the network&apos;s.
       </li>
     </ul>
   );

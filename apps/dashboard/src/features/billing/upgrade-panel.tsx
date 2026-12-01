@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ArrowRightIcon } from '@/components/icons';
 import { Panel } from '@/components/ui';
 import type { PlanId } from '@/lib/billing/plans';
 import { PlanOptions } from './plan-options';
@@ -31,8 +32,12 @@ export function UpgradePanel({
           <Link href="/billing" className="font-medium text-ink hover:underline">
             See your plan and usage
           </Link>
-          <Link href="/pricing" className="text-ink-3 hover:text-ink">
-            Compare all plans →
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-1.5 text-ink-3 hover:text-ink"
+          >
+            Compare all plans
+            <ArrowRightIcon className="size-3.5" />
           </Link>
         </div>
       </Panel>

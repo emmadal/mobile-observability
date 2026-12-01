@@ -192,7 +192,7 @@ function InvoiceRow({ invoice }: { invoice: BillingInvoice }) {
             Pay invoice
           </a>
         ) : (
-          <span className="text-xs text-ink-3">—</span>
+          <span className="text-xs text-ink-3">n/a</span>
         )}
       </div>
     </li>

@@ -217,7 +217,7 @@ async function SessionsContent({ searchParams }: Pick<PageProps<'/sessions'>, 's
 
         <Panel
           title="Sessions"
-          description={`${rangeLabel(filters.range)} · ${formatCompact(page.counts.all)} sessions`}
+          description={`${rangeLabel(filters.range)}, ${formatCompact(page.counts.all)} sessions`}
         >
           {page.sessions.length === 0 ? (
             <p className="px-5 pt-3 pb-5 text-sm text-ink-2">
@@ -229,7 +229,7 @@ async function SessionsContent({ searchParams }: Pick<PageProps<'/sessions'>, 's
           {(page.cursor || params.cursor) && (
             <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
               <p className="text-2xs text-ink-3">
-                Newest first · {SESSIONS_PAGE_SIZE} sessions per page
+                Newest first, {SESSIONS_PAGE_SIZE} sessions per page
               </p>
               <div className="flex items-center gap-3 text-xs">
                 {params.cursor && (
@@ -310,7 +310,7 @@ function SessionTable({ sessions, now }: { sessions: SessionListItem[]; now: num
                   {session.sessionId}
                 </Link>
                 <p className="text-2xs text-ink-3">
-                  {deviceLabel(session.deviceBrand, session.deviceModel) ?? 'Unknown device'} ·{' '}
+                  {deviceLabel(session.deviceBrand, session.deviceModel) ?? 'Unknown device'},{' '}
                   {osLabel(session.platform, session.osVersion)}
                 </p>
               </td>
@@ -337,7 +337,7 @@ function SessionTable({ sessions, now }: { sessions: SessionListItem[]; now: num
               <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink-2 tabular">
                 {session.endedAt
                   ? formatElapsed(session.startedAt, session.endedAt)
-                  : `open · ${timeAgo(session.lastSeenAt, now)}`}
+                  : `open, ${timeAgo(session.lastSeenAt, now)}`}
               </td>
               <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink tabular">
                 {formatCount(session.errorCount)}

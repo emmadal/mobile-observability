@@ -119,7 +119,7 @@ export function PlanOptions({
               <p className="mt-2 text-2xs text-ink-3">
                 {canManage
                   ? stripeReady
-                    ? '7-day free trial · cancel anytime'
+                    ? '7-day free trial, cancel anytime'
                     : 'Payments are not connected on this instance yet.'
                   : 'Ask the workspace owner to change the plan.'}
               </p>

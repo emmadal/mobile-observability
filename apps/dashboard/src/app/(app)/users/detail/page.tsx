@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { Suspense } from 'react';
-import { HealthBadge, PageHeader, Panel } from '@/components/ui';
+import { ArrowLeftIcon } from '@/components/icons';
+import { Divider, HealthBadge, PageHeader, Panel } from '@/components/ui';
 import { MAX_EVENT_ATTRIBUTE_LENGTH, singleParam } from '@/features/events/filters';
 import { parseOverviewFilters, toSearchParams } from '@/features/overview/filters';
 import { OverviewFrame } from '@/features/overview/overview-frame';
@@ -63,23 +64,27 @@ async function UserContent({ searchParams }: Pick<PageProps<'/users/detail'>, 's
                   <span className="rounded bg-raised px-1.5 text-2xs font-medium text-ink-2 uppercase">
                     {user.segment}
                   </span>
-                  <span aria-hidden="true">·</span>
+                  <Divider />
                 </>
               )}
               {user.phone && (
                 <>
                   <span className="font-mono text-xs">Phone {user.phone}</span>
-                  <span aria-hidden="true">·</span>
+                  <Divider />
                 </>
               )}
               <span className="font-mono text-xs">{userId}</span>
-              <span aria-hidden="true">·</span>
+              <Divider />
               <span>{formatCount(user.sessions)} sessions, all time</span>
             </span>
           }
           aside={
-            <Link href={`/users?${toSearchParams(filters).toString()}`} className="hover:text-ink">
-              ← Back to users
+            <Link
+              href={`/users?${toSearchParams(filters).toString()}`}
+              className="inline-flex items-center gap-1.5 hover:text-ink"
+            >
+              <ArrowLeftIcon className="size-3.5" />
+              Back to users
             </Link>
           }
         />
@@ -96,12 +101,12 @@ async function UserContent({ searchParams }: Pick<PageProps<'/users/detail'>, 's
             <Stat label="Events" value={formatCount(user.events)} detail="Observe.logEvent calls" />
             <Stat
               label="First seen"
-              value={user.firstSeen ? formatDateTime(user.firstSeen) : '—'}
+              value={user.firstSeen ? formatDateTime(user.firstSeen) : 'n/a'}
               detail={user.firstSeen ? timeAgo(user.firstSeen, now.getTime()) : 'No data'}
             />
             <Stat
               label="Last seen"
-              value={user.lastSeen ? formatDateTime(user.lastSeen) : '—'}
+              value={user.lastSeen ? formatDateTime(user.lastSeen) : 'n/a'}
               detail={user.lastSeen ? timeAgo(user.lastSeen, now.getTime()) : 'No data'}
             />
           </dl>
