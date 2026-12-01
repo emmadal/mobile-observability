@@ -99,7 +99,9 @@ export function proxy(request: NextRequest) {
     return nextWithCsp(request, csp, nonce);
   }
 
-  if (pathname === '/login' || pathname === '/signup') {
+  // /two-factor is the second sign-in step: no session exists yet, only the
+  // signed challenge cookie the page itself checks.
+  if (pathname === '/login' || pathname === '/signup' || pathname === '/two-factor') {
     if (hasSession) return redirectWithCsp(new URL(DASHBOARD_HOME, request.url), csp);
     return nextWithCsp(request, csp, nonce);
   }

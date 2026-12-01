@@ -1,5 +1,6 @@
 import { signInWithProvider } from '@/app/actions/auth';
 import { ProviderMark } from '@/components/icons';
+import { Button } from '@/components/ui/button';
 import { enabledSocialProviders, type SocialProviderId } from '@/lib/auth/server';
 
 const LABELS: Record<SocialProviderId, string> = { google: 'Google', github: 'GitHub' };
@@ -20,13 +21,14 @@ export function SocialButtons({ next, plan }: { next?: string; plan?: string }) 
             <input type="hidden" name="provider" value={provider} />
             {next ? <input type="hidden" name="next" value={next} /> : null}
             {plan ? <input type="hidden" name="plan" value={plan} /> : null}
-            <button
+            <Button
               type="submit"
-              className="inline-flex h-10 w-full items-center justify-center gap-2.5 rounded-md border border-line-strong bg-panel text-sm font-medium text-ink transition-colors hover:border-ink-3"
+              variant="outline"
+              className="h-10 w-full gap-2.5 bg-panel text-[0.9375rem] font-medium text-ink dark:bg-panel dark:hover:bg-panel"
             >
               <ProviderMark provider={provider} />
               Continue with {LABELS[provider]}
-            </button>
+            </Button>
           </form>
         ))}
       </div>

@@ -225,6 +225,12 @@ export async function acceptInvitation(
   redirect(DASHBOARD_HOME);
 }
 
+/** Sign-in attempts per address and per client IP, every 10 minutes. */
+const SIGN_IN_LIMITS = { perEmail: 10, perIp: 30, windowSeconds: 600 } as const;
+/** Second-step (2FA) attempts per client IP, every 10 minutes. */
+const TWO_FACTOR_LIMIT_PER_IP = 20;
+const TOO_MANY_ATTEMPTS = 'Too many attempts. Wait a few minutes and try again.';
+
 export async function signIn(_state: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = credentialsSchema.safeParse({
     email: formData.get('email'),
@@ -232,8 +238,32 @@ export async function signIn(_state: AuthFormState, formData: FormData): Promise
   });
   if (!parsed.success) return { fieldErrors: fieldErrors(parsed.error) };
 
+  // auth.api calls skip Better Auth's HTTP rate limiter, so password guessing
+  // is bounded here: per address (targeted) and per IP (spraying).
+  const db = getDb();
+  const ip = await clientIp();
+  const email = parsed.data.email.toLowerCase();
+  const allowed =
+    (await consumeRateLimit(
+      db,
+      `sign-in:email:${email}`,
+      SIGN_IN_LIMITS.perEmail,
+      SIGN_IN_LIMITS.windowSeconds,
+    )) &&
+    (!ip ||
+      (await consumeRateLimit(
+        db,
+        `sign-in:ip:${ip}`,
+        SIGN_IN_LIMITS.perIp,
+        SIGN_IN_LIMITS.windowSeconds,
+      )));
+  if (!allowed) return { error: TOO_MANY_ATTEMPTS };
+
+  let twoFactorPending = false;
   try {
-    await auth.api.signInEmail({ body: parsed.data });
+    // Request headers let the twoFactor plugin read a trusted-device cookie.
+    const result = await auth.api.signInEmail({ body: parsed.data, headers: await headers() });
+    twoFactorPending = 'twoFactorRedirect' in result && result.twoFactorRedirect === true;
   } catch (error) {
     if (error instanceof APIError) {
       if (Number(error.statusCode) === 403) {
@@ -246,6 +276,71 @@ export async function signIn(_state: AuthFormState, formData: FormData): Promise
     throw error;
   }
 
+  const next = safeNextPath(formData.get('next'), DASHBOARD_HOME);
+  // Password accepted, second factor pending: no session exists yet, only a
+  // signed 10-minute challenge cookie.
+  if (twoFactorPending) redirect(`/two-factor?${new URLSearchParams({ next })}`);
+  redirect(next);
+}
+
+export interface TwoFactorFormState {
+  error?: string;
+}
+
+const twoFactorSchema = z.object({
+  method: z.enum(['totp', 'backup']),
+  code: z
+    .string()
+    .trim()
+    .transform((value) => value.replaceAll(/\s+/g, ''))
+    .pipe(z.string().min(6).max(32)),
+  trustDevice: z.literal('on').optional(),
+});
+
+/** Second sign-in step: an authenticator code or a single-use backup code. */
+export async function verifyTwoFactorSignIn(
+  _state: TwoFactorFormState,
+  formData: FormData,
+): Promise<TwoFactorFormState> {
+  const parsed = twoFactorSchema.safeParse({
+    method: formData.get('method'),
+    code: formData.get('code') ?? '',
+    trustDevice: formData.get('trustDevice') ?? undefined,
+  });
+  if (!parsed.success) return { error: 'Enter the code from your authenticator app.' };
+
+  const ip = await clientIp();
+  if (
+    ip &&
+    !(await consumeRateLimit(getDb(), `two-factor:ip:${ip}`, TWO_FACTOR_LIMIT_PER_IP, 600))
+  ) {
+    return { error: TOO_MANY_ATTEMPTS };
+  }
+
+  const body = { code: parsed.data.code, trustDevice: parsed.data.trustDevice === 'on' };
+  try {
+    const requestHeaders = await headers();
+    if (parsed.data.method === 'totp') {
+      await auth.api.verifyTOTP({ body, headers: requestHeaders });
+    } else {
+      await auth.api.verifyBackupCode({ body, headers: requestHeaders });
+    }
+  } catch (error) {
+    if (error instanceof APIError) {
+      const status = Number(error.statusCode);
+      if (status === 401 && /two.?factor|cookie|session/i.test(error.message ?? '')) {
+        return { error: 'This sign-in expired. Go back and sign in again.' };
+      }
+      if (status === 429 || /lock/i.test(error.message ?? '')) return { error: TOO_MANY_ATTEMPTS };
+      return {
+        error:
+          parsed.data.method === 'totp'
+            ? 'That code is not valid. Check the time on your phone and try again.'
+            : 'That backup code is not valid or was already used.',
+      };
+    }
+    throw error;
+  }
   redirect(safeNextPath(formData.get('next'), DASHBOARD_HOME));
 }
 

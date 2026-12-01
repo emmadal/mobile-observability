@@ -1,9 +1,10 @@
+import { passkey } from '@better-auth/passkey';
 import { waitUntil } from '@vercel/functions';
 import { type BetterAuthOptions, betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { APIError } from 'better-auth/api';
 import { nextCookies } from 'better-auth/next-js';
-import { organization } from 'better-auth/plugins';
+import { organization, twoFactor } from 'better-auth/plugins';
 import { eq } from 'drizzle-orm';
 import * as authSchema from '@/db/auth-schema';
 import { getDb } from '@/db/client';
@@ -75,6 +76,11 @@ export function enabledSocialProviders(): SocialProviderId[] {
  * Options shared by the app instance and integration tests (which add fake
  * social providers on top).
  */
+const PRODUCT_NAME = 'Mobile Observability';
+
+/** The dashboard's public origin: passkeys are bound to its host name. */
+const DASHBOARD_ORIGIN = new URL(process.env.BETTER_AUTH_URL ?? 'http://localhost:3000');
+
 export const authOptions = {
   database: drizzleAdapter(getDb(), { provider: 'pg', schema: authSchema }),
   socialProviders: configuredSocialProviders(),
@@ -215,6 +221,22 @@ export const authOptions = {
         },
       },
     }),
+    // TOTP with encrypted backup codes. Password sign-ins of accounts with
+    // 2FA stop at /two-factor (a 10-minute signed cookie) until a code is
+    // verified; wrong codes lock verification for a while (two_factor table).
+    twoFactor({
+      issuer: PRODUCT_NAME,
+      backupCodeOptions: { amount: 10, length: 10, storeBackupCodes: 'encrypted' },
+      twoFactorCookieMaxAge: 10 * 60,
+      trustDeviceMaxAge: 30 * 24 * 60 * 60,
+    }),
+    // WebAuthn passkeys, bound to the dashboard's own host.
+    passkey({
+      rpID: DASHBOARD_ORIGIN.hostname,
+      rpName: PRODUCT_NAME,
+      origin: DASHBOARD_ORIGIN.origin,
+    }),
+    // Must stay last: it applies the cookies set by the plugins above.
     nextCookies(),
   ],
 } satisfies BetterAuthOptions;

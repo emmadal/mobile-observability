@@ -4,9 +4,12 @@ import { connection } from 'next/server';
 import { Suspense } from 'react';
 import { DASHBOARD_HOME } from '@/features/signup/service';
 import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
+import { enabledSocialProviders } from '@/lib/auth/server';
 import { getSessionUser } from '@/lib/auth/session';
 import { isPublicSignupEnabled } from '@/lib/flags';
+import { safeNextPath } from '@/lib/safe-next';
 import { SignInForm } from '../auth-form';
+import { PasskeySignInButton } from '../passkey-button';
 import { SocialButtons } from '../social-buttons';
 
 export const metadata = { title: 'Sign in' };
@@ -77,7 +80,15 @@ async function LoginContent({
           {OAUTH_ERRORS[params.error] ?? 'Sign-in failed. Please try again.'}
         </p>
       ) : null}
+      <PasskeySignInButton next={safeNextPath(params.next, DASHBOARD_HOME)} />
       <SocialButtons next={params.next} />
+      {enabledSocialProviders().length === 0 ? (
+        <div className="mt-3 mb-6 flex items-center gap-3 text-xs text-ink-3">
+          <span className="h-px flex-1 bg-line" />
+          or with email
+          <span className="h-px flex-1 bg-line" />
+        </div>
+      ) : null}
       <SignInForm next={params.next} />
       <p className="mt-4 text-right text-xs">
         <Link href="/forgot-password" className={linkClass}>

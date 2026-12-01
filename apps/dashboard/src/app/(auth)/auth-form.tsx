@@ -10,7 +10,9 @@ import {
   signIn,
   signUp,
 } from '@/app/actions/auth';
-import { FieldError, FormError, inputClass, labelClass, primaryButtonClass } from '@/components/ui';
+import { FieldError, FormError, labelClass } from '@/components/ui';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 const initialState: AuthFormState = {};
 
@@ -28,14 +30,14 @@ function Field({
 } & InputHTMLAttributes<HTMLInputElement>) {
   const error = state.fieldErrors?.[name];
   return (
-    <label className={labelClass}>
+    <label className={labelClass} htmlFor={name}>
       {label}
-      <input
+      <Input
         id={name}
         name={name}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${name}-error` : undefined}
-        className={inputClass}
+        className="mt-1.5"
         {...input}
       />
       <FieldError id={`${name}-error`} message={error} />
@@ -63,9 +65,13 @@ export function SignInForm({ next }: { next?: string }) {
         state={state}
       />
       <FormError message={state.error} />
-      <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
+      <Button
+        type="submit"
+        disabled={pending}
+        className="h-10 w-full px-4 text-[0.9375rem] font-semibold"
+      >
         {pending ? 'Signing in…' : 'Sign in'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -94,9 +100,13 @@ export function SetupForm() {
         state={state}
       />
       <FormError message={state.error} />
-      <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
+      <Button
+        type="submit"
+        disabled={pending}
+        className="h-10 w-full px-4 text-[0.9375rem] font-semibold"
+      >
         {pending ? 'Setting up…' : 'Create workspace'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -131,9 +141,13 @@ export function SignUpForm({ plan }: { plan?: string }) {
         state={state}
       />
       <FormError message={state.error} />
-      <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
+      <Button
+        type="submit"
+        disabled={pending}
+        className="h-10 w-full px-4 text-[0.9375rem] font-semibold"
+      >
         {pending ? 'Creating your account…' : 'Create account'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -153,9 +167,9 @@ export function InvitationForm({
   return (
     <form action={action} className="flex flex-col gap-5">
       <input type="hidden" name="invitation" value={invitationId} />
-      <label className={labelClass}>
+      <label className={labelClass} htmlFor="invitation-email">
         Email
-        <input value={email} readOnly disabled className={inputClass} />
+        <Input id="invitation-email" value={email} readOnly disabled className="mt-1.5" />
       </label>
       <Field name="name" label="Your name" autoComplete="name" required state={state} />
       {withPassword ? (
@@ -170,9 +184,13 @@ export function InvitationForm({
         />
       ) : null}
       <FormError message={state.error} />
-      <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
+      <Button
+        type="submit"
+        disabled={pending}
+        className="h-10 w-full px-4 text-[0.9375rem] font-semibold"
+      >
         {pending ? 'Joining…' : 'Join workspace'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -194,9 +212,13 @@ export function ForgotPasswordForm() {
     <form action={action} className="flex flex-col gap-5">
       <Field name="email" label="Email" type="email" autoComplete="email" required state={state} />
       <FormError message={state.error} />
-      <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
+      <Button
+        type="submit"
+        disabled={pending}
+        className="h-10 w-full px-4 text-[0.9375rem] font-semibold"
+      >
         {pending ? 'Sending…' : 'Send reset link'}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -217,9 +239,13 @@ export function ResetPasswordForm({ token, next }: { token: string; next?: strin
         state={state}
       />
       <FormError message={state.error} />
-      <button type="submit" disabled={pending} className={`${primaryButtonClass} h-10 w-full`}>
+      <Button
+        type="submit"
+        disabled={pending}
+        className="h-10 w-full px-4 text-[0.9375rem] font-semibold"
+      >
         {pending ? 'Saving…' : 'Set new password'}
-      </button>
+      </Button>
     </form>
   );
 }
