@@ -6,6 +6,9 @@ import * as schema from './schema';
 
 export type Database = ReturnType<typeof createDatabase>;
 
+/** The full client or a transaction callback's handle; both can run queries. */
+export type Executor = Parameters<Parameters<Database['transaction']>[0]>[0] | Database;
+
 export function createDatabase(url: string) {
   // Idle clients close after 5s so few sockets outlive a burst of requests.
   const client = new Pool({

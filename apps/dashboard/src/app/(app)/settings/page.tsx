@@ -3,6 +3,8 @@ import { Suspense } from 'react';
 import { PageHeader, Panel } from '@/components/ui';
 import { AlertsPanel } from '@/features/alerts/alerts-panel';
 import { listAlertRules } from '@/features/alerts/service';
+import { AuditLogPanel } from '@/features/audit/audit-log-panel';
+import { listAuditActors, listAuditEvents } from '@/features/audit/service';
 import { NotificationsPanel } from '@/features/notifications/notifications-panel';
 import { listChannels, listWorkspaceMembers } from '@/features/notifications/service';
 import { getOrgContext } from '@/features/projects/access';
@@ -16,7 +18,13 @@ import { getRequestOrigin } from '@/lib/request-origin';
 export const metadata = { title: 'Settings' };
 
 interface SettingsPageProps {
-  searchParams: Promise<{ cursor?: string | string[]; deleted?: string | string[] }>;
+  searchParams: Promise<{
+    cursor?: string | string[];
+    deleted?: string | string[];
+    logAction?: string | string[];
+    logActor?: string | string[];
+    logCursor?: string | string[];
+  }>;
 }
 
 export default function SettingsPage({ searchParams }: SettingsPageProps) {
@@ -36,6 +44,9 @@ export default function SettingsPage({ searchParams }: SettingsPageProps) {
             <a href="#team" className="rounded text-ink-2 hover:text-ink">
               People
             </a>
+            <a href="#audit" className="rounded text-ink-2 hover:text-ink">
+              Audit log
+            </a>
           </nav>
         }
       />
@@ -54,7 +65,7 @@ export default function SettingsPage({ searchParams }: SettingsPageProps) {
 }
 
 async function SettingsContent({ searchParams }: SettingsPageProps) {
-  const [{ cursor, deleted }, context, origin] = await Promise.all([
+  const [{ cursor, deleted, logAction, logActor, logCursor }, context, origin] = await Promise.all([
     searchParams,
     getOrgContext(),
     getRequestOrigin(),
@@ -73,6 +84,15 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
   );
   const isOwner = context.role === 'owner';
   const entitlements = await getEntitlements(context.organizationId);
+  // Only owners see the audit log (spec 1.3); the queries run for them alone.
+  const auditPage = isOwner
+    ? await listAuditEvents(context.organizationId, {
+        cursor: typeof logCursor === 'string' ? logCursor : null,
+        action: typeof logAction === 'string' ? logAction : null,
+        actorId: typeof logActor === 'string' ? logActor : null,
+      })
+    : null;
+  const auditActors = isOwner ? await listAuditActors(context.organizationId) : [];
 
   return (
     <div className="flex flex-col gap-4 px-5 py-6 sm:px-8">
@@ -146,6 +166,20 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
       />
 
       <TeamPanel context={context} origin={origin} />
+
+      {isOwner && auditPage && (
+        <AuditLogPanel
+          entries={auditPage.entries}
+          cursor={auditPage.cursor}
+          hasMore={auditPage.hasMore}
+          actors={auditActors}
+          selectedAction={typeof logAction === 'string' ? logAction : null}
+          selectedActor={typeof logActor === 'string' ? logActor : null}
+          currentPlanId={entitlements.planId}
+          canManage={isOwner}
+          included={entitlements.features.auditLog}
+        />
+      )}
     </div>
   );
 }

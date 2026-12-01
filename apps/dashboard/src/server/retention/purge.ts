@@ -11,6 +11,8 @@ const UNVERIFIED_USER_TTL_DAYS = 7;
 const USAGE_HISTORY_MONTHS = 13;
 /** Applied Stripe webhook ids; Stripe retries for days, 90 is generous. */
 const STRIPE_EVENT_TTL_DAYS = 90;
+/** Audit entries are kept for one year (spec 1.3). */
+const AUDIT_TTL_DAYS = 365;
 
 /**
  * Telemetry tables and the predicate that makes a row expired. Table names are
@@ -58,6 +60,7 @@ export interface PurgeReport {
   usageCounters: number;
   stripeEvents: number;
   notificationDeliveries: number;
+  auditEntries: number;
 }
 
 /**
@@ -98,6 +101,7 @@ export async function purgeExpired(db: Database, options: PurgeOptions = {}): Pr
     usageCounters: 0,
     stripeEvents: 0,
     notificationDeliveries: 0,
+    auditEntries: 0,
   };
 
   const rows = await db
@@ -182,6 +186,12 @@ export async function purgeExpired(db: Database, options: PurgeOptions = {}): Pr
   report.notificationDeliveries = dryRun
     ? await countWhere(db, 'notification_deliveries', oldDeliveries)
     : await deleteWhere(db, 'notification_deliveries', oldDeliveries);
+
+  // Audit entries are kept for one year (spec 1.3).
+  const oldAudit = sql`created_at < ${new Date(now - AUDIT_TTL_DAYS * DAY_MS)}`;
+  report.auditEntries = dryRun
+    ? await countWhere(db, 'audit_log', oldAudit)
+    : await deleteWhere(db, 'audit_log', oldAudit);
 
   return report;
 }

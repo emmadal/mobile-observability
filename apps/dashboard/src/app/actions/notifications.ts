@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
+import { recordAudit } from '@/features/audit/service';
 import {
   ChannelLimitError,
   createChannel,
@@ -10,7 +11,9 @@ import {
   MAX_CHANNELS,
 } from '@/features/notifications/service';
 import { getOrgContext } from '@/features/projects/access';
+import { getCurrentUser } from '@/lib/auth/session';
 import { getEntitlements } from '@/lib/billing/entitlements';
+import { clientIp } from '@/lib/request-origin';
 import { consumeRateLimit } from '@/server/db/rate-limit';
 import { CHANNEL_KINDS, ChannelInputError } from '@/server/notifications/channels';
 import { sendTestNotification } from '@/server/notifications/deliver';
@@ -70,6 +73,15 @@ export async function createChannelAction(
       target: parsed.data.target,
       recipientUserIds: parsed.data.recipientUserIds,
     });
+    const actor = await getCurrentUser();
+    await recordAudit(getDb(), {
+      organizationId: context.organizationId,
+      actorId: actor.id,
+      actorEmail: actor.email,
+      action: 'channel.created',
+      target: parsed.data.name.trim(),
+      ip: await clientIp(),
+    });
     revalidatePath('/settings');
     return { created: { name: parsed.data.name.trim(), signingSecret: revealOnce } };
   } catch (error) {
@@ -86,7 +98,18 @@ export async function deleteChannelAction(formData: FormData): Promise<void> {
   if (!channelId.success) return;
   const context = await getOrgContext();
   if (context?.role !== 'owner') return;
-  await deleteChannel(context.organizationId, channelId.data);
+  const deleted = await deleteChannel(context.organizationId, channelId.data);
+  if (deleted) {
+    const actor = await getCurrentUser();
+    await recordAudit(getDb(), {
+      organizationId: context.organizationId,
+      actorId: actor.id,
+      actorEmail: actor.email,
+      action: 'channel.deleted',
+      target: deleted.name,
+      ip: await clientIp(),
+    });
+  }
   revalidatePath('/settings');
 }
 
@@ -105,6 +128,16 @@ export async function testChannelAction(
   if (!allowed) return { ok: false, message: 'Too many tests. Try again in a few minutes.' };
 
   const result = await sendTestNotification(db, context.organizationId, channelId.data);
+  if (result) {
+    const actor = await getCurrentUser();
+    await recordAudit(db, {
+      organizationId: context.organizationId,
+      actorId: actor.id,
+      actorEmail: actor.email,
+      action: 'channel.tested',
+      ip: await clientIp(),
+    });
+  }
   revalidatePath('/settings');
   if (!result) return { ok: false, message: 'Unknown channel.' };
   return result.ok

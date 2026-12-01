@@ -28,6 +28,7 @@ describe('planCards', () => {
       { text: 'Releases page', included: false },
       { text: 'Sessions, network and events pages', included: false },
       { text: 'Full request URLs and bodies', included: false },
+      { text: 'Audit log', included: false },
       { text: 'Documentation', included: true },
     ]);
   });

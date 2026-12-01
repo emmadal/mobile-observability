@@ -53,6 +53,7 @@ export function planCards(): PlanCard[] {
         text: 'Full request URLs and bodies',
         included: plan.features.fullRequestDetails,
       },
+      { text: 'Audit log', included: plan.features.auditLog },
       { text: plan.support, included: true },
     ],
   }));

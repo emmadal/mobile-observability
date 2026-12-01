@@ -477,3 +477,45 @@ export const notificationDeliveries = pgTable(
     index('notification_deliveries_created_idx').on(table.createdAt),
   ],
 );
+
+/**
+ * Append-only audit log of security and configuration actions (spec 1.3).
+ * `actorId` and `actorEmail` are denormalized on purpose: entries survive
+ * account deletion and show the email that was in use at the time. No secrets,
+ * tokens or telemetry data are recorded.
+ */
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: bigserial({ mode: 'number' }).primaryKey(),
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    /** Actor user id at the time; null for sign-in attempts of unknown addresses. */
+    actorId: text(),
+    actorEmail: text().notNull(),
+    action: text().notNull(),
+    /** What the action was about: a member email, project name, channel name. */
+    target: text(),
+    ip: text(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    // Newest first; (createdAt, id) is the keyset cursor.
+    index('audit_log_org_created_idx').on(table.organizationId, table.createdAt, table.id),
+    // Filter by person.
+    index('audit_log_org_actor_idx').on(
+      table.organizationId,
+      table.actorId,
+      table.createdAt,
+      table.id,
+    ),
+    // Filter by action.
+    index('audit_log_org_action_idx').on(
+      table.organizationId,
+      table.action,
+      table.createdAt,
+      table.id,
+    ),
+  ],
+);

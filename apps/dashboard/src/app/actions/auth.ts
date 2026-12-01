@@ -2,17 +2,22 @@
 
 import { APIError } from 'better-auth/api';
 import { applySetCookies } from 'better-auth/cookies/utils';
+import { eq } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { user } from '@/db/auth-schema';
 import { getDb } from '@/db/client';
+import { recordAudit, recordAuditForUser } from '@/features/audit/service';
 import { consumeEmailLinkLimit, DASHBOARD_HOME, registerAccount } from '@/features/signup/service';
 import { getInvitationForSignup } from '@/features/team/service';
 import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
 import { auth, enabledSocialProviders, type SocialProviderId } from '@/lib/auth/server';
+import { getSessionUser } from '@/lib/auth/session';
 import { isPlanId } from '@/lib/billing/plans';
 import { isPublicSignupEnabled } from '@/lib/flags';
 import { withMinimumDuration } from '@/lib/min-duration';
+import { clientIp } from '@/lib/request-origin';
 import { safeNextPath } from '@/lib/safe-next';
 import { slugify } from '@/lib/slug';
 import { consumeRateLimit } from '@/server/db/rate-limit';
@@ -50,20 +55,6 @@ export interface AuthFormState {
   fieldErrors?: Partial<Record<'name' | 'email' | 'password' | 'organization', string>>;
   /** Public sign-up: a verification link was emailed to this address. */
   sent?: { email: string };
-}
-
-/**
- * Client IP for rate limits. Vercel sets x-real-ip (and overwrites
- * x-forwarded-for) itself, so clients cannot spoof it there; self-hosted
- * deployments must have their proxy set x-real-ip.
- */
-async function clientIp(): Promise<string | null> {
-  const requestHeaders = await headers();
-  return (
-    requestHeaders.get('x-real-ip')?.trim() ||
-    requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    null
-  );
 }
 
 function fieldErrors(error: z.ZodError): AuthFormState['fieldErrors'] {
@@ -162,7 +153,19 @@ export async function signUp(_state: AuthFormState, formData: FormData): Promise
 /** Signed-in invitee (public sign-up): joins the organization of the link. */
 export async function joinInvitation(formData: FormData): Promise<void> {
   const invitationId = String(formData.get('invitation') ?? '').slice(0, 128);
+  const session = await getSessionUser();
+  if (!session) redirect('/login');
+  const invitation = await getInvitationForSignup(invitationId);
+  if (!invitation) redirect('/login?error=invite');
   await auth.api.acceptInvitation({ body: { invitationId }, headers: await headers() });
+  await recordAudit(getDb(), {
+    organizationId: invitation.organizationId,
+    actorId: session.id,
+    actorEmail: session.email,
+    action: 'member.joined',
+    target: session.email,
+    ip: await clientIp(),
+  });
   redirect(DASHBOARD_HOME);
 }
 
@@ -217,6 +220,20 @@ export async function acceptInvitation(
       body: { invitationId: invitation.id },
       headers: session,
     });
+    // The fresh session's user id is not exposed here; the account row gives it.
+    const [created] = await getDb()
+      .select({ id: user.id })
+      .from(user)
+      .where(eq(user.email, invitation.email))
+      .limit(1);
+    await recordAudit(getDb(), {
+      organizationId: invitation.organizationId,
+      actorId: created?.id ?? null,
+      actorEmail: invitation.email,
+      action: 'member.joined',
+      target: invitation.email,
+      ip: await clientIp(),
+    });
   } catch (error) {
     if (error instanceof APIError) return { error: formError(error) };
     throw error;
@@ -260,10 +277,14 @@ export async function signIn(_state: AuthFormState, formData: FormData): Promise
   if (!allowed) return { error: TOO_MANY_ATTEMPTS };
 
   let twoFactorPending = false;
+  let signedInUser: { id: string; email: string } | null = null;
   try {
     // Request headers let the twoFactor plugin read a trusted-device cookie.
     const result = await auth.api.signInEmail({ body: parsed.data, headers: await headers() });
     twoFactorPending = 'twoFactorRedirect' in result && result.twoFactorRedirect === true;
+    if (!twoFactorPending && 'user' in result) {
+      signedInUser = { id: result.user.id, email: result.user.email };
+    }
   } catch (error) {
     if (error instanceof APIError) {
       if (Number(error.statusCode) === 403) {
@@ -271,9 +292,33 @@ export async function signIn(_state: AuthFormState, formData: FormData): Promise
           error: 'Verify your email first. We just sent you a new link.',
         };
       }
+      // Failed sign-in (spec 1.3): recorded only when the address has an
+      // account, so the log never hints at which addresses exist.
+      const [existing] = await db
+        .select({ id: user.id, email: user.email })
+        .from(user)
+        .where(eq(user.email, email))
+        .limit(1);
+      if (existing) {
+        await recordAuditForUser(db, {
+          actorId: existing.id,
+          actorEmail: existing.email,
+          action: 'user.sign_in_failed',
+          ip,
+        });
+      }
       return { error: formError(error) };
     }
     throw error;
+  }
+
+  if (signedInUser) {
+    await recordAuditForUser(db, {
+      actorId: signedInUser.id,
+      actorEmail: signedInUser.email,
+      action: 'user.sign_in',
+      ip,
+    });
   }
 
   const next = safeNextPath(formData.get('next'), DASHBOARD_HOME);
@@ -320,10 +365,17 @@ export async function verifyTwoFactorSignIn(
   const body = { code: parsed.data.code, trustDevice: parsed.data.trustDevice === 'on' };
   try {
     const requestHeaders = await headers();
-    if (parsed.data.method === 'totp') {
-      await auth.api.verifyTOTP({ body, headers: requestHeaders });
-    } else {
-      await auth.api.verifyBackupCode({ body, headers: requestHeaders });
+    const result =
+      parsed.data.method === 'totp'
+        ? await auth.api.verifyTOTP({ body, headers: requestHeaders })
+        : await auth.api.verifyBackupCode({ body, headers: requestHeaders });
+    if ('user' in result) {
+      await recordAuditForUser(getDb(), {
+        actorId: result.user.id,
+        actorEmail: result.user.email,
+        action: 'user.sign_in',
+        ip,
+      });
     }
   } catch (error) {
     if (error instanceof APIError) {
@@ -345,6 +397,16 @@ export async function verifyTwoFactorSignIn(
 }
 
 export async function signOut(): Promise<void> {
+  // Recorded before the session is gone (spec 1.3).
+  const session = await getSessionUser();
+  if (session) {
+    await recordAuditForUser(getDb(), {
+      actorId: session.id,
+      actorEmail: session.email,
+      action: 'user.sign_out',
+      ip: await clientIp(),
+    });
+  }
   await auth.api.signOut({ headers: await headers() });
   redirect('/login');
 }

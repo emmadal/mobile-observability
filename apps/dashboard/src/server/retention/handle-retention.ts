@@ -28,7 +28,7 @@ export async function handleRetention(request: Request, db: Database): Promise<R
     0,
   );
   console.info(
-    `[retention] dryRun=${report.dryRun} incomplete=${report.incomplete} projects=${report.projects.length} telemetryRows=${total} unverifiedUsers=${report.unverifiedUsers} usageCounters=${report.usageCounters}`,
+    `[retention] dryRun=${report.dryRun} incomplete=${report.incomplete} projects=${report.projects.length} telemetryRows=${total} unverifiedUsers=${report.unverifiedUsers} usageCounters=${report.usageCounters} auditEntries=${report.auditEntries}`,
   );
   return Response.json(report, { headers: { 'cache-control': 'no-store' } });
 }

@@ -8,6 +8,7 @@ import { organization, twoFactor } from 'better-auth/plugins';
 import { eq } from 'drizzle-orm';
 import * as authSchema from '@/db/auth-schema';
 import { getDb } from '@/db/client';
+import { recordAuditForUser } from '@/features/audit/service';
 import { getEntitlements } from '@/lib/billing/entitlements';
 import { assertCanAdd, PlanLimitError } from '@/lib/billing/limits';
 import { isPublicSignupEnabled } from '@/lib/flags';
@@ -146,6 +147,33 @@ export const authOptions = {
             await createPersonalOrganization(user);
           } catch (error) {
             console.error('[auth] could not back-fill the personal organization', error);
+          }
+        },
+      },
+    },
+    account: {
+      create: {
+        // The provider's own callback creates the account row — the precise
+        // moment Google/GitHub actually become a sign-in method (spec 1.3).
+        // Intent alone would log connects that never completed.
+        after: async (account) => {
+          const row = account as { userId: string; providerId: string };
+          if (!row.providerId.startsWith('google') && !row.providerId.startsWith('github')) return;
+          try {
+            const [user] = await getDb()
+              .select({ email: authSchema.user.email })
+              .from(authSchema.user)
+              .where(eq(authSchema.user.id, row.userId))
+              .limit(1);
+            if (!user) return;
+            await recordAuditForUser(getDb(), {
+              actorId: row.userId,
+              actorEmail: user.email,
+              action: 'user.signin_method_connected',
+              target: row.providerId,
+            });
+          } catch (error) {
+            console.error('[audit] could not record method connect', error);
           }
         },
       },

@@ -1,12 +1,17 @@
 'use server';
 
 import { APIError } from 'better-auth/api';
+import { and, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { account } from '@/db/auth-schema';
+import { getDb } from '@/db/client';
+import { recordAuditForUser } from '@/features/audit/service';
 import { auth, enabledSocialProviders, type SocialProviderId } from '@/lib/auth/server';
 import { getCurrentUser } from '@/lib/auth/session';
+import { clientIp } from '@/lib/request-origin';
 
 export interface ChangePasswordState {
   error?: string;
@@ -42,7 +47,7 @@ export async function changePasswordAction(
   _state: ChangePasswordState,
   formData: FormData,
 ): Promise<ChangePasswordState> {
-  await getCurrentUser();
+  const session = await getCurrentUser();
 
   const parsed = changePasswordSchema.safeParse({
     currentPassword: formData.get('currentPassword'),
@@ -77,6 +82,12 @@ export async function changePasswordAction(
     }
     throw error;
   }
+  await recordAuditForUser(getDb(), {
+    actorId: session.id,
+    actorEmail: session.email,
+    action: 'user.password_changed',
+    ip: await clientIp(),
+  });
   return { changed: true };
 }
 
@@ -109,10 +120,20 @@ export async function unlinkSignInMethod(
   _state: UnlinkMethodState,
   formData: FormData,
 ): Promise<UnlinkMethodState> {
-  await getCurrentUser();
+  const session = await getCurrentUser();
   const parsed = accountIdSchema.safeParse(formData.get('accountId'));
   if (!parsed.success)
     return { error: 'This sign-in method is no longer listed. Refresh the page.' };
+
+  // The panel names the button by provider, so the audit entry needs the
+  // provider too: read it from the user's own account row before unlinking.
+  const db = getDb();
+  const [row] = await db
+    .select({ provider: account.providerId })
+    .from(account)
+    .where(and(eq(account.id, parsed.data), eq(account.userId, session.id)))
+    .limit(1);
+  if (!row) return { error: 'This sign-in method is no longer listed. Refresh the page.' };
 
   try {
     const status = await auth.api.unlinkAccount({
@@ -125,6 +146,13 @@ export async function unlinkSignInMethod(
     throw error;
   }
   revalidatePath('/account');
+  await recordAuditForUser(getDb(), {
+    actorId: session.id,
+    actorEmail: session.email,
+    action: 'user.signin_method_removed',
+    target: row.provider,
+    ip: await clientIp(),
+  });
   return { removed: true };
 }
 
@@ -139,6 +167,9 @@ export async function connectSignInMethod(formData: FormData): Promise<void> {
   const provider = formData.get('provider');
   // Only a provider whose client id and secret are set may start a link.
   if (!enabledSocialProviders().includes(provider as SocialProviderId)) redirect('/account');
+  // The connect itself is recorded in the auth databaseHooks (account.create)
+  // when the provider's callback completes — intent alone would log connects
+  // that never happened.
   const { url } = await auth.api.linkSocialAccount({
     body: {
       provider: provider as SocialProviderId,

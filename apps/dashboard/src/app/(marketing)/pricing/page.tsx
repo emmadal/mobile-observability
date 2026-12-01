@@ -150,6 +150,7 @@ function CompareTable() {
       label: 'Full request URLs & bodies',
       cell: (p) => (p.features.fullRequestDetails ? 'yes' : 'no'),
     },
+    { label: 'Audit log', cell: (p) => (p.features.auditLog ? 'yes' : 'no') },
     { label: 'Support', cell: (p) => p.support },
   ];
   return (

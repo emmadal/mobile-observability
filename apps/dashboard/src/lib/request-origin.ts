@@ -18,3 +18,16 @@ export async function getRequestOrigin(): Promise<string> {
 export function invitationPath(invitationId: string): string {
   return `/signup?invitation=${encodeURIComponent(invitationId)}`;
 }
+
+/**
+ * Client IP for rate limits and audit entries. Vercel sets x-real-ip
+ * (and proxies x-forwarded-for); self-hosted setups configure their own proxy.
+ */
+export async function clientIp(): Promise<string | null> {
+  const requestHeaders = await headers();
+  return (
+    requestHeaders.get('x-real-ip')?.trim() ||
+    requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    null
+  );
+}

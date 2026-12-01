@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm';
 import type Stripe from 'stripe';
 import { type Database, getDb } from '@/db/client';
 import { organization, stripeEvents } from '@/db/schema';
+import { recordAudit } from '@/features/audit/service';
 import { subscriptionKeepsPlan } from '@/lib/billing/entitlements';
 import {
   isPlanId,
@@ -290,6 +291,17 @@ async function syncSubscription(
   }
 
   await tx.update(organization).set(update).where(eq(organization.id, organizationId));
+
+  // Webhook-driven plan changes have no human actor; the log shows Stripe.
+  if (effectivePlan !== previousPlan) {
+    await recordAudit(tx, {
+      organizationId,
+      actorId: null,
+      actorEmail: 'Stripe',
+      action: 'billing.plan_changed',
+      target: `${previousPlan} → ${effectivePlan}`,
+    });
+  }
 }
 
 /**

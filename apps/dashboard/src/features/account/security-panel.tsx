@@ -7,6 +7,7 @@ import {
   deletePasskeyAction,
   disableTwoFactorAction,
   type PasswordActionState,
+  recordPasskeyAddedAction,
   regenerateBackupCodesAction,
   startTwoFactorSetup,
   type TwoFactorSetupState,
@@ -255,13 +256,20 @@ export function PasskeysSection({ passkeys }: { passkeys: PasskeyView[] }) {
   async function add(): Promise<void> {
     setPending(true);
     setMessage(null);
-    const result = await authClient.passkey.addPasskey({ name: name.trim() || undefined });
-    setPending(false);
+    const trimmed = name.trim() || undefined;
+    const result = await authClient.passkey.addPasskey({ name: trimmed });
     if (result?.error) {
+      setPending(false);
       if (/cancel|abort|not allowed/i.test(result.error.message ?? '')) return;
       setMessage({ ok: false, text: 'The passkey was not added. Try again.' });
       return;
     }
+    setPending(false);
+    // The registration itself runs in the browser; the audit entry is written
+    // server-side (spec 1.3). Best-effort: it must not block the UI.
+    const audit = new FormData();
+    if (trimmed) audit.set('name', trimmed);
+    await recordPasskeyAddedAction(audit);
     setName('');
     setMessage({ ok: true, text: 'Passkey added. You can now sign in with it.' });
     router.refresh();

@@ -23,6 +23,7 @@ function planRows(plan: Plan): string[] {
     ...(plan.features.detailedPages ? ['Sessions, Network & Events'] : []),
     ...(plan.features.releases ? ['Releases'] : []),
     ...(plan.features.fullRequestDetails ? ['Full request URLs & bodies'] : []),
+    ...(plan.features.auditLog ? ['Audit log'] : []),
   ];
 }
 
