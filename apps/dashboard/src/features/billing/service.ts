@@ -23,6 +23,8 @@ export interface BillingSubscription {
   cancelAtPeriodEnd: boolean;
   /** Stripe customer id; null until the first Checkout creates one. */
   customerId: string | null;
+  /** A new subscription still gets the free trial (none was ever started). */
+  trialAvailable: boolean;
 }
 
 export interface BillingOverview {
@@ -55,6 +57,7 @@ export async function getBillingOverview(
           currentPeriodEnd: organization.currentPeriodEnd,
           cancelAtPeriodEnd: organization.cancelAtPeriodEnd,
           customerId: organization.stripeCustomerId,
+          trialUsedAt: organization.trialUsedAt,
         })
         .from(organization)
         .where(eq(organization.id, organizationId))
@@ -101,6 +104,7 @@ export async function getBillingOverview(
       currentPeriodEnd: subscription?.currentPeriodEnd ?? null,
       cancelAtPeriodEnd: subscription?.cancelAtPeriodEnd ?? false,
       customerId: subscription?.customerId ?? null,
+      trialAvailable: !subscription?.trialUsedAt,
     },
     period: periodOf(now.getTime()),
   };

@@ -54,10 +54,17 @@ function hasSessionCookie(request: NextRequest): boolean {
 function buildCsp(): { header: string; nonce: string } {
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
   const isDev = process.env.NODE_ENV === 'development';
+  // In development the Next.js dev tools (error overlay, build indicator)
+  // inject <style> elements into a shadow root without a nonce. With a nonce
+  // in style-src the browser blocks them and the overlay cannot render, so
+  // dev uses 'unsafe-inline' (ignored by browsers whenever a nonce is listed,
+  // hence no nonce there), as the Next.js CSP guide does. Production keeps
+  // the nonce.
+  const styleSrc = isDev ? "'unsafe-inline'" : `'nonce-${nonce}'`;
   const header = `
     default-src 'self';
     script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''};
-    style-src 'self' 'nonce-${nonce}';
+    style-src 'self' ${styleSrc};
     img-src 'self' blob: data:;
     font-src 'self';
     object-src 'none';

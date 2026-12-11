@@ -11,9 +11,10 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file=.env src/db/migrate.ts",
-    "dev:project": "tsx --env-file=.env scripts/dev-project.ts",
+    "dev:project": "tsx --conditions=react-server --env-file=.env scripts/dev-project.ts",
     "stripe:setup": "tsx --env-file=.env scripts/stripe-setup.ts",
-    "admin:create": "tsx scripts/create-admin.ts"
+    "admin:create": "tsx --conditions=react-server scripts/create-admin.ts",
+    "account:full-access": "tsx --conditions=react-server --env-file-if-exists=.env scripts/full-access-account.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

@@ -30,7 +30,9 @@ async function main(): Promise<void> {
   }
   await runMigrations(url);
 
-  const output = execFileSync('tsx', ['scripts/dev-project.ts'], {
+  // react-server: the script loads server modules guarded by `server-only`,
+  // which resolves to an empty module under that condition (as in Next.js).
+  const output = execFileSync('tsx', ['--conditions=react-server', 'scripts/dev-project.ts'], {
     env: process.env,
     encoding: 'utf8',
   });

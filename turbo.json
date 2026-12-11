@@ -12,6 +12,7 @@
         "MAIL_FROM",
         "PUBLIC_SIGNUP_ENABLED",
         "BILLING_ENABLED",
+        "FULL_ACCESS_EMAILS",
         "GOOGLE_CLIENT_ID",
         "GOOGLE_CLIENT_SECRET",
         "GITHUB_CLIENT_ID",

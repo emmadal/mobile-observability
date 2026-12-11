@@ -27,6 +27,13 @@ function planRows(plan: Plan): string[] {
   ];
 }
 
+/** The trial is for a workspace's first subscription only. */
+function trialNote(plan: Plan, trialAvailable: boolean | undefined): string {
+  if (trialAvailable === false || !plan.trialDays) return 'Billed monthly, cancel anytime';
+  if (trialAvailable) return `${plan.trialDays}-day free trial, cancel anytime`;
+  return `${plan.trialDays}-day free trial on a first subscription, cancel anytime`;
+}
+
 /**
  * The plans above the current one, cheapest first. Used by the billing page
  * and by the feature upgrade panels, so a Free workspace always sees both
@@ -37,10 +44,13 @@ export function PlanOptions({
   currentPlanId,
   canManage,
   compact = false,
+  trialAvailable,
 }: {
   currentPlanId: PlanId | null;
   canManage: boolean;
   compact?: boolean;
+  /** Whether a new subscription still gets the free trial; unknown if unset. */
+  trialAvailable?: boolean;
 }) {
   const plans = upgradePlansFor(currentPlanId);
   const stripeReady = isStripeConfigured();
@@ -120,7 +130,7 @@ export function PlanOptions({
               <p className="mt-2 text-2xs text-ink-3">
                 {canManage
                   ? stripeReady
-                    ? '7-day free trial, cancel anytime'
+                    ? trialNote(plan, trialAvailable)
                     : 'Payments are not connected on this instance yet.'
                   : 'Ask the workspace owner to change the plan.'}
               </p>

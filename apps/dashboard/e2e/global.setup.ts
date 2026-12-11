@@ -11,7 +11,7 @@ setup('sign in and send telemetry', async ({ page, request }) => {
   await page.goto('/login');
   await page.getByLabel('Email').fill(seed.email);
   await page.getByLabel('Password').fill(seed.password);
-  await page.getByRole('button', { name: /sign in|log in/i }).click();
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
   await page.context().storageState({ path: 'e2e/.cache/owner.json' });
 

@@ -141,10 +141,20 @@ export const authOptions = {
         // Self-healing: if the account's personal organization failed to be
         // created earlier (a transient database error after the user row was
         // committed), the next sign-in finishes the job. Idempotent.
+        // The hook receives the session row (userId only), so the account is
+        // read from the database.
         after: async (session) => {
-          const user = session.user as { id: string; name: string; email: string };
           try {
-            await createPersonalOrganization(user);
+            const [sessionUser] = await getDb()
+              .select({
+                id: authSchema.user.id,
+                name: authSchema.user.name,
+                email: authSchema.user.email,
+              })
+              .from(authSchema.user)
+              .where(eq(authSchema.user.id, session.userId))
+              .limit(1);
+            if (sessionUser) await createPersonalOrganization(sessionUser);
           } catch (error) {
             console.error('[auth] could not back-fill the personal organization', error);
           }

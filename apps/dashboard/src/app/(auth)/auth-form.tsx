@@ -203,7 +203,7 @@ export function ForgotPasswordForm() {
         <p className="font-medium text-ink">Check your inbox</p>
         <p className="mt-2 text-sm text-ink-2">
           If an account exists for <span className="font-medium text-ink">{state.sent.email}</span>,
-          a reset link is on its way. It is valid for 1 hour.
+          a reset link is on its way. It is valid for 24 hours.
         </p>
       </div>
     );

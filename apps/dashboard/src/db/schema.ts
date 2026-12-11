@@ -385,6 +385,17 @@ export const stripeEvents = pgTable('stripe_events', {
 });
 
 /**
+ * Cards (Stripe fingerprints, the same for one card number across customers)
+ * that already started a free trial, so new accounts or workspaces cannot
+ * farm trials with one card. The row outlives its workspace on purpose.
+ */
+export const trialCards = pgTable('trial_cards', {
+  fingerprint: text().primaryKey(),
+  organizationId: text().references(() => organization.id, { onDelete: 'set null' }),
+  createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
  * Fixed-window counters for abuse limits that must hold across serverless
  * instances (sign-up attempts per IP). See src/server/db/rate-limit.ts.
  */

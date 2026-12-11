@@ -102,6 +102,30 @@ describe('public sign-up (AC-11, AC-16)', () => {
     });
   });
 
+  it('back-fills a missing personal organization at the next sign-in', async () => {
+    const failures = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      await register('ada@example.com');
+      await choosePassword('ada@example.com', 'my own password 1');
+      const [ada] = await db.select().from(user).where(eq(user.email, 'ada@example.com'));
+      if (!ada) throw new Error('account was not created');
+      // A transient failure after the user row was committed left no organization.
+      await db.delete(member).where(eq(member.userId, ada.id));
+
+      await signIn('ada@example.com', 'my own password 1');
+
+      const memberships = await db
+        .select({ role: member.role, name: organization.name })
+        .from(member)
+        .innerJoin(organization, eq(organization.id, member.organizationId))
+        .where(eq(member.userId, ada.id));
+      expect(memberships).toEqual([{ role: 'owner', name: "Ada's workspace" }]);
+      expect(failures).not.toHaveBeenCalled();
+    } finally {
+      failures.mockRestore();
+    }
+  });
+
   it('gives a pre-registered address no usable credential to whoever registered it', async () => {
     // Mallory registers the victim's address; she never sees its inbox.
     await register('victim@example.com');

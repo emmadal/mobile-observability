@@ -211,13 +211,16 @@ async function BillingContent({ searchParams }: Pick<PageProps<'/billing'>, 'sea
         title={overview.entitlements.planId === 'free' ? 'Upgrade your plan' : 'Change your plan'}
         description={
           overview.entitlements.planId === 'free'
-            ? 'Both paid plans start with a 7-day free trial. Cancel anytime.'
+            ? overview.subscription.trialAvailable
+              ? 'Both paid plans start with a 7-day free trial. Cancel anytime.'
+              : 'Paid plans are billed monthly. Cancel anytime.'
             : 'Move up when you need more projects, retention or detail.'
         }
       >
         <PlanOptions
           currentPlanId={overview.entitlements.planId}
           canManage={context.role === 'owner'}
+          trialAvailable={overview.subscription.trialAvailable}
         />
         <div className="border-t border-line px-5 py-3 text-xs text-ink-3">
           Payments, invoices and cancellation are handled by Stripe. Your telemetry stays in this
@@ -231,6 +234,7 @@ async function BillingContent({ searchParams }: Pick<PageProps<'/billing'>, 'sea
 function SubscriptionLine({ overview }: { overview: BillingOverview }) {
   const { entitlements, subscription } = overview;
   const badges: string[] = [];
+  if (entitlements.source === 'full-access') badges.push('Full access, nothing limited');
   if (entitlements.source === 'override') badges.push('Plan granted by an admin');
   if (entitlements.source === 'subscription') badges.push('Paid subscription');
   if (entitlements.source === 'default') badges.push('Free plan');
@@ -277,7 +281,10 @@ function Usage({ overview }: { overview: BillingOverview }) {
         <UsageStat label="Alert rules" used={overview.usage.alertRules} limit={limits.alertRules} />
       </dl>
       <p className="mt-4 text-2xs text-ink-3">
-        Retention: {formatLimit(limits.retentionDays)} days
+        Retention:{' '}
+        {Number.isFinite(limits.retentionDays)
+          ? `${formatLimit(limits.retentionDays)} days`
+          : 'as set on each project'}
       </p>
     </div>
   );

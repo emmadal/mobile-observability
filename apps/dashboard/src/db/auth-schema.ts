@@ -118,6 +118,19 @@ export const organization = pgTable(
     trialEndsAt: timestamp('trial_ends_at'),
     currentPeriodEnd: timestamp('current_period_end'),
     cancelAtPeriodEnd: boolean('cancel_at_period_end').default(false).notNull(),
+    /**
+     * Set once the workspace has had any subscription: the free trial is for
+     * a first subscription only, so cancelling and subscribing again never
+     * starts a new one.
+     */
+    trialUsedAt: timestamp('trial_used_at'),
+    /**
+     * First invoice actually paid (amount above zero). A past-due
+     * subscription keeps its plan during Stripe's retries only once the
+     * workspace has paid at least once, so a trial that ends on a declining
+     * card drops to Free at once.
+     */
+    firstPaidAt: timestamp('first_paid_at'),
     /** Event time of the last applied Stripe webhook, to drop stale replays. */
     lastStripeEventAt: timestamp('last_stripe_event_at'),
   },

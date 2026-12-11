@@ -1,9 +1,9 @@
 import 'server-only';
 
-import { eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import type Stripe from 'stripe';
 import { type Database, getDb } from '@/db/client';
-import { organization, stripeEvents } from '@/db/schema';
+import { organization, stripeEvents, trialCards } from '@/db/schema';
 import { recordAudit } from '@/features/audit/service';
 import { subscriptionKeepsPlan } from '@/lib/billing/entitlements';
 import {
@@ -80,10 +80,42 @@ export async function getOrCreateCustomer(organizationId: string): Promise<strin
 }
 
 /**
+ * Trial days a new subscription gets: the plan's trial for a workspace that
+ * never had a subscription, none otherwise. The database flag covers
+ * subscriptions the webhooks already reported; Stripe's own history for the
+ * customer covers the ones whose events are still on their way.
+ */
+export async function trialDaysFor(
+  organizationId: string,
+  customer: string,
+  plan: Plan,
+): Promise<number> {
+  if (!plan.trialDays) return 0;
+  const [row] = await getDb()
+    .select({ trialUsedAt: organization.trialUsedAt })
+    .from(organization)
+    .where(eq(organization.id, organizationId))
+    .limit(1);
+  if (row?.trialUsedAt) return 0;
+  const earlier = await getStripe().subscriptions.list({ customer, status: 'all', limit: 1 });
+  return earlier.data.length > 0 ? 0 : plan.trialDays;
+}
+
+/** Checkout links expire after 30 to 40 minutes (Stripe's minimum is 30). */
+const CHECKOUT_BUCKET_SECONDS = 10 * 60;
+const CHECKOUT_LIFETIME_SECONDS = 40 * 60;
+
+/**
  * Creates a Checkout Session. `requestKey` comes from the form render, so a
  * double submit or a retry of the same form reuses the Stripe session rather
  * than opening two subscriptions. The caller supplies the origin for the
  * success and cancel URLs.
+ *
+ * The session expires within the hour (not Stripe's default 24 hours), so a
+ * link opened while the workspace still qualified for a trial cannot be
+ * completed long after another subscription used it. The expiry is rounded
+ * to a 10-minute bucket that is part of the idempotency key, so a retry
+ * always sends the same parameters for its key.
  */
 export async function createCheckoutSession({
   organizationId,
@@ -100,7 +132,11 @@ export async function createCheckoutSession({
   if (!plan.lookupKey) throw new Error('The Free plan does not need checkout');
 
   const customer = await getOrCreateCustomer(organizationId);
-  const price = await priceIdFor(plan);
+  const [price, trialDays] = await Promise.all([
+    priceIdFor(plan),
+    trialDaysFor(organizationId, customer, plan),
+  ]);
+  const bucket = Math.floor(Date.now() / 1000 / CHECKOUT_BUCKET_SECONDS) * CHECKOUT_BUCKET_SECONDS;
   const session = await getStripe().checkout.sessions.create(
     {
       mode: 'subscription',
@@ -110,14 +146,15 @@ export async function createCheckoutSession({
       allow_promotion_codes: false,
       billing_address_collection: 'auto',
       subscription_data: {
-        trial_period_days: plan.trialDays,
+        ...(trialDays > 0 ? { trial_period_days: trialDays } : {}),
         metadata: { organizationId, planId },
       },
       metadata: { organizationId, planId },
+      expires_at: bucket + CHECKOUT_LIFETIME_SECONDS,
       success_url: `${origin}/billing?checkout=success`,
       cancel_url: `${origin}/billing?checkout=cancelled`,
     },
-    { idempotencyKey: `checkout:${organizationId}:${planId}:${requestKey}` },
+    { idempotencyKey: `checkout:${organizationId}:${planId}:${requestKey}:${bucket}` },
   );
   if (!session.url) throw new Error('Stripe did not return a Checkout URL');
   return session.url;
@@ -252,6 +289,8 @@ async function syncSubscription(
     .select({
       subscriptionPlan: organization.subscriptionPlan,
       lastStripeEventAt: organization.lastStripeEventAt,
+      trialUsedAt: organization.trialUsedAt,
+      firstPaidAt: organization.firstPaidAt,
     })
     .from(organization)
     .where(eq(organization.id, organizationId))
@@ -264,7 +303,8 @@ async function syncSubscription(
   if (row.lastStripeEventAt && eventCreated * 1000 < row.lastStripeEventAt.getTime()) return;
 
   const nextPlan = planFromSubscription(subscription);
-  const keepsPlan = subscriptionKeepsPlan(subscription.status) && nextPlan !== 'free';
+  const keepsPlan =
+    subscriptionKeepsPlan(subscription.status, row.firstPaidAt !== null) && nextPlan !== 'free';
   const effectivePlan: PlanId = keepsPlan ? nextPlan : 'free';
   const previousPlan: PlanId = isPlanId(row.subscriptionPlan) ? row.subscriptionPlan : 'free';
 
@@ -278,6 +318,8 @@ async function syncSubscription(
       ? new Date(subscription.items.data[0].current_period_end * 1000)
       : null,
     cancelAtPeriodEnd: subscription.cancel_at_period_end,
+    // Any subscription, whatever its state, uses up the one free trial.
+    trialUsedAt: row.trialUsedAt ?? new Date(),
     lastStripeEventAt: new Date(eventCreated * 1000),
   };
 
@@ -302,6 +344,51 @@ async function syncSubscription(
       target: `${previousPlan} → ${effectivePlan}`,
     });
   }
+}
+
+/** The fingerprint of the card a subscription charges, when it has one. */
+async function cardFingerprint(subscription: Stripe.Subscription): Promise<string | null> {
+  const method = subscription.default_payment_method;
+  if (!method) return null;
+  const paymentMethod =
+    typeof method === 'string' ? await getStripe().paymentMethods.retrieve(method) : method;
+  return paymentMethod.card?.fingerprint ?? null;
+}
+
+/**
+ * One free trial per card: a card that already started a trial for another
+ * workspace (another account, or a workspace since deleted) ends this
+ * subscription's trial at once, so Stripe charges the first invoice now.
+ * Returns the subscription as it stands after the check.
+ */
+async function enforceOneTrialPerCard(
+  tx: Executor,
+  organizationId: string,
+  subscription: Stripe.Subscription,
+): Promise<Stripe.Subscription> {
+  if (subscription.status !== 'trialing') return subscription;
+  const fingerprint = await cardFingerprint(subscription);
+  if (!fingerprint) return subscription;
+
+  const inserted = await tx
+    .insert(trialCards)
+    .values({ fingerprint, organizationId })
+    .onConflictDoNothing()
+    .returning({ fingerprint: trialCards.fingerprint });
+  if (inserted.length > 0) return subscription;
+  const [first] = await tx
+    .select({ organizationId: trialCards.organizationId })
+    .from(trialCards)
+    .where(eq(trialCards.fingerprint, fingerprint))
+    .limit(1);
+  if (first?.organizationId === organizationId) return subscription;
+
+  console.warn(`[stripe] card already used for a trial; ending trial of ${subscription.id}`);
+  return getStripe().subscriptions.update(
+    subscription.id,
+    { trial_end: 'now' },
+    { idempotencyKey: `trial-reused-card:${subscription.id}` },
+  );
 }
 
 /**
@@ -336,8 +423,15 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
             typeof session.subscription === 'string'
               ? session.subscription
               : session.subscription.id;
-          const subscription = await getStripe().subscriptions.retrieve(subscriptionId);
-          await syncSubscription(tx, subscription, event.created);
+          const subscription = await getStripe().subscriptions.retrieve(subscriptionId, {
+            expand: ['default_payment_method'],
+          });
+          const organizationId =
+            session.client_reference_id ?? subscription.metadata?.organizationId;
+          const current = organizationId
+            ? await enforceOneTrialPerCard(tx, organizationId, subscription)
+            : subscription;
+          await syncSubscription(tx, current, event.created);
         }
         break;
       }
@@ -345,6 +439,21 @@ export async function handleStripeEvent(event: Stripe.Event): Promise<void> {
       case 'customer.subscription.updated':
       case 'customer.subscription.deleted': {
         await syncSubscription(tx, event.data.object as Stripe.Subscription, event.created);
+        break;
+      }
+      case 'invoice.paid': {
+        // The first real payment: from now on a failed renewal keeps the plan
+        // during Stripe's retries (past due). Trial invoices are 0 and do not
+        // count. Monotonic, so event order does not matter.
+        const invoice = event.data.object as Stripe.Invoice;
+        const customerId = invoice.customer ? customerIdOf(invoice.customer) : null;
+        if (!customerId || invoice.amount_paid <= 0) break;
+        await tx
+          .update(organization)
+          .set({ firstPaidAt: new Date(event.created * 1000) })
+          .where(
+            and(eq(organization.stripeCustomerId, customerId), isNull(organization.firstPaidAt)),
+          );
         break;
       }
       case 'invoice.payment_failed': {

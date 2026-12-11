@@ -1,9 +1,34 @@
+import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { organization } from '@/db/schema';
+import { member, organization, user } from '@/db/schema';
 import { createTestProject, db, resetDatabase } from '../../../test/fixtures';
-import { getEntitlements } from './entitlements';
-import { PLANS, SELF_HOSTED_LIMITS } from './plans';
+import { FULL_ACCESS_ENTITLEMENTS, fullAccessEmails, getEntitlements } from './entitlements';
+import { PLANS, SELF_HOSTED_FEATURES, SELF_HOSTED_LIMITS } from './plans';
+
+/** Adds an account to the organization with this role. */
+async function addMember(
+  organizationId: string,
+  email: string,
+  options: { role?: 'owner' | 'member'; verified?: boolean } = {},
+): Promise<void> {
+  const userId = randomUUID();
+  await db.insert(user).values({
+    id: userId,
+    name: 'Someone',
+    email,
+    emailVerified: options.verified ?? true,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  });
+  await db.insert(member).values({
+    id: randomUUID(),
+    organizationId,
+    userId,
+    role: options.role ?? 'owner',
+    createdAt: new Date(),
+  });
+}
 
 beforeEach(async () => {
   await resetDatabase();
@@ -67,15 +92,32 @@ describe('getEntitlements', () => {
     expect(entitlements.limits).toEqual(PLANS.starter.limits);
   });
 
-  it('keeps the plan while a payment is past due', async () => {
+  it('keeps the plan while a renewal is past due for a workspace that has paid', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const { organizationId } = await createTestProject();
+    await db
+      .update(organization)
+      .set({
+        subscriptionPlan: 'enterprise',
+        subscriptionStatus: 'past_due',
+        firstPaidAt: new Date(),
+      })
+      .where(eq(organization.id, organizationId));
+    const entitlements = await getEntitlements(organizationId);
+    expect(entitlements).toMatchObject({ planId: 'enterprise', source: 'subscription' });
+  });
+
+  it('drops to Free when a trial ends past due without any payment', async () => {
     vi.stubEnv('BILLING_ENABLED', 'true');
     const { organizationId } = await createTestProject();
     await db
       .update(organization)
       .set({ subscriptionPlan: 'enterprise', subscriptionStatus: 'past_due' })
       .where(eq(organization.id, organizationId));
-    const entitlements = await getEntitlements(organizationId);
-    expect(entitlements).toMatchObject({ planId: 'enterprise', source: 'subscription' });
+    expect(await getEntitlements(organizationId)).toMatchObject({
+      planId: 'free',
+      source: 'default',
+    });
   });
 
   it('falls back to Free once the subscription ends', async () => {
@@ -102,5 +144,79 @@ describe('getEntitlements', () => {
       .where(eq(organization.id, organizationId));
     const entitlements = await getEntitlements(organizationId);
     expect(entitlements).toMatchObject({ planId: 'enterprise', source: 'override' });
+  });
+});
+
+describe('full-access accounts', () => {
+  beforeEach(() => {
+    vi.stubEnv('FULL_ACCESS_EMAILS', 'root@example.com');
+  });
+
+  it('grants a listed account every feature with nothing limited', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const { organizationId } = await createTestProject();
+    await addMember(organizationId, 'Root@Example.com');
+    const entitlements = await getEntitlements(organizationId);
+    expect(entitlements).toEqual(FULL_ACCESS_ENTITLEMENTS);
+    expect(entitlements).toMatchObject({
+      planId: 'enterprise',
+      limits: SELF_HOSTED_LIMITS,
+      features: SELF_HOSTED_FEATURES,
+    });
+  });
+
+  it('wins over a lower plan override and an ended subscription', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const { organizationId } = await createTestProject();
+    await db
+      .update(organization)
+      .set({ planOverride: 'free', subscriptionPlan: 'starter', subscriptionStatus: 'canceled' })
+      .where(eq(organization.id, organizationId));
+    await addMember(organizationId, 'root@example.com');
+    expect(await getEntitlements(organizationId)).toEqual(FULL_ACCESS_ENTITLEMENTS);
+  });
+
+  it('needs a verified address, so registering it grants nothing', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const { organizationId } = await createTestProject();
+    await addMember(organizationId, 'root@example.com', { verified: false });
+    expect(await getEntitlements(organizationId)).toMatchObject({ planId: 'free' });
+  });
+
+  it('applies to workspaces the account owns, not to ones it only joined', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const { organizationId } = await createTestProject();
+    await addMember(organizationId, 'owner@example.com');
+    await addMember(organizationId, 'root@example.com', { role: 'member' });
+    expect(await getEntitlements(organizationId)).toMatchObject({ planId: 'free' });
+  });
+
+  it('grants nobody unless FULL_ACCESS_EMAILS lists the address', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    vi.stubEnv('FULL_ACCESS_EMAILS', undefined);
+    const { organizationId } = await createTestProject();
+    await addMember(organizationId, 'root@example.com');
+    expect(fullAccessEmails()).toEqual([]);
+    expect(await getEntitlements(organizationId)).toMatchObject({ planId: 'free' });
+  });
+
+  it('follows FULL_ACCESS_EMAILS, which can also grant nobody', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const { organizationId } = await createTestProject();
+    await addMember(organizationId, 'ops@example.com');
+
+    vi.stubEnv('FULL_ACCESS_EMAILS', ' ops@example.com , other@example.com');
+    expect(fullAccessEmails()).toEqual(['ops@example.com', 'other@example.com']);
+    expect(await getEntitlements(organizationId)).toEqual(FULL_ACCESS_ENTITLEMENTS);
+
+    vi.stubEnv('FULL_ACCESS_EMAILS', '');
+    expect(fullAccessEmails()).toEqual([]);
+    expect(await getEntitlements(organizationId)).toMatchObject({ planId: 'free' });
+  });
+
+  it('changes nothing on a self-hosted instance, already unlimited', async () => {
+    const { organizationId } = await createTestProject();
+    await addMember(organizationId, 'root@example.com');
+    expect(await getEntitlements(organizationId)).toMatchObject({ source: 'self-hosted' });
   });
 });
