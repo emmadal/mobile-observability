@@ -120,6 +120,7 @@ export async function createPersonalOrganization(newUser: {
       id: organizationId,
       name,
       slug: `${slugify(name, 40)}-${organizationId.slice(0, 8)}`,
+      createdBy: newUser.id,
       createdAt: new Date(),
     });
     await tx.insert(member).values({

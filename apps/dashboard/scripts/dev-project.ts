@@ -45,9 +45,13 @@ async function main() {
   let [membership] = await db.select().from(member).where(eq(member.userId, owner.id));
   if (!membership) {
     const orgId = crypto.randomUUID();
-    await db
-      .insert(organization)
-      .values({ id: orgId, name: 'Demo', slug: 'demo', createdAt: new Date() });
+    await db.insert(organization).values({
+      id: orgId,
+      name: 'Demo',
+      slug: 'demo',
+      createdBy: owner.id,
+      createdAt: new Date(),
+    });
     await db.insert(member).values({
       id: crypto.randomUUID(),
       organizationId: orgId,

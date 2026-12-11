@@ -92,6 +92,9 @@ async function main(): Promise<void> {
         id: organizationId,
         name: workspace,
         slug: `${slugify(workspace, 40)}-${organizationId.slice(0, 8)}`,
+        // Full access applies only to workspaces the account created itself,
+        // never to ones it was invited into as owner.
+        createdBy: userId,
         createdAt: now,
       });
       await tx.insert(member).values({

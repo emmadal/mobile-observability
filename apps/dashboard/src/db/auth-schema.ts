@@ -131,6 +131,13 @@ export const organization = pgTable(
      * card drops to Free at once.
      */
     firstPaidAt: timestamp('first_paid_at'),
+    /**
+     * The account that created the workspace. Full access (FULL_ACCESS_EMAILS)
+     * applies only to workspaces the listed account created itself, so an
+     * account invited as owner into someone else's workspace unlocks nothing.
+     * Set at creation; the creator's account being deleted leaves it empty.
+     */
+    createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
     /** Event time of the last applied Stripe webhook, to drop stale replays. */
     lastStripeEventAt: timestamp('last_stripe_event_at'),
   },

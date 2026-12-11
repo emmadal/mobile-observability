@@ -36,12 +36,13 @@ export const SELF_HOSTED_ENTITLEMENTS: Entitlements = {
 };
 
 /**
- * Accounts whose own workspaces get every feature with no limit, whatever
- * their subscription (the product owner's account): FULL_ACCESS_EMAILS, a
+ * Accounts whose workspaces get every feature with no limit, whatever their
+ * subscription (the product owner's account): FULL_ACCESS_EMAILS, a
  * comma-separated list read from the environment (.env locally, the
- * deployment's settings in production). Unset or empty grants nobody. The
- * accounts' passwords never live in the code: scripts/full-access-account.ts
- * sets one from the environment.
+ * deployment's settings in production). Unset or empty grants nobody. Only
+ * workspaces the account created count — being invited as owner into someone
+ * else's workspace grants nothing there. The accounts' passwords never live
+ * in the code: scripts/full-access-account.ts sets one from the environment.
  */
 export function fullAccessEmails(): string[] {
   return (process.env.FULL_ACCESS_EMAILS ?? '')
@@ -75,9 +76,11 @@ export function subscriptionKeepsPlan(status: string | null, hasPaid = true): bo
 
 /**
  * What an organization may use right now. Billing off: everything. Otherwise
- * a workspace owned by a full-access account (verified address, so nobody can
- * claim it by registering that address) gets everything, then a plan
- * override wins, then an active Stripe subscription, then Free.
+ * a workspace created by a full-access account (verified address, so nobody
+ * can claim it by registering that address) gets everything, then a plan
+ * override wins, then an active Stripe subscription, then Free. Creation, not
+ * ownership: an account invited as owner into someone else's workspace — even
+ * by mistake — must not unlock that workspace.
  */
 export async function getEntitlements(
   organizationId: string,
@@ -86,13 +89,14 @@ export async function getEntitlements(
   if (!isBillingEnabled()) return SELF_HOSTED_ENTITLEMENTS;
 
   const emails = fullAccessEmails();
-  const ownedByFullAccessAccount = db
+  const createdByFullAccessAccount = db
     .select({ one: sql`1` })
     .from(member)
     .innerJoin(user, eq(user.id, member.userId))
     .where(
       and(
         eq(member.organizationId, organization.id),
+        eq(organization.createdBy, user.id),
         eq(member.role, 'owner'),
         eq(user.emailVerified, true),
         inArray(sql`lower(${user.email})`, emails),
@@ -100,7 +104,7 @@ export async function getEntitlements(
     );
   const [row] = await db
     .select({
-      fullAccess: (emails.length > 0 ? exists(ownedByFullAccessAccount) : sql`false`).mapWith(
+      fullAccess: (emails.length > 0 ? exists(createdByFullAccessAccount) : sql`false`).mapWith(
         Boolean,
       ),
       planOverride: organization.planOverride,

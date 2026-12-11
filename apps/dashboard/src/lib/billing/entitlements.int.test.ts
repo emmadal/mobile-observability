@@ -6,12 +6,12 @@ import { createTestProject, db, resetDatabase } from '../../../test/fixtures';
 import { FULL_ACCESS_ENTITLEMENTS, fullAccessEmails, getEntitlements } from './entitlements';
 import { PLANS, SELF_HOSTED_FEATURES, SELF_HOSTED_LIMITS } from './plans';
 
-/** Adds an account to the organization with this role. */
+/** Adds an account to the organization with this role, and returns its user id. */
 async function addMember(
   organizationId: string,
   email: string,
   options: { role?: 'owner' | 'member'; verified?: boolean } = {},
-): Promise<void> {
+): Promise<string> {
   const userId = randomUUID();
   await db.insert(user).values({
     id: userId,
@@ -28,6 +28,23 @@ async function addMember(
     role: options.role ?? 'owner',
     createdAt: new Date(),
   });
+  return userId;
+}
+
+/**
+ * Adds the account as the workspace's creator, which is what full access
+ * requires (an account merely invited in as owner unlocks nothing).
+ */
+async function makeCreator(
+  organizationId: string,
+  email: string,
+  options: { verified?: boolean } = {},
+): Promise<void> {
+  const userId = await addMember(organizationId, email, options);
+  await db
+    .update(organization)
+    .set({ createdBy: userId })
+    .where(eq(organization.id, organizationId));
 }
 
 beforeEach(async () => {
@@ -155,7 +172,7 @@ describe('full-access accounts', () => {
   it('grants a listed account every feature with nothing limited', async () => {
     vi.stubEnv('BILLING_ENABLED', 'true');
     const { organizationId } = await createTestProject();
-    await addMember(organizationId, 'Root@Example.com');
+    await makeCreator(organizationId, 'Root@Example.com');
     const entitlements = await getEntitlements(organizationId);
     expect(entitlements).toEqual(FULL_ACCESS_ENTITLEMENTS);
     expect(entitlements).toMatchObject({
@@ -172,14 +189,14 @@ describe('full-access accounts', () => {
       .update(organization)
       .set({ planOverride: 'free', subscriptionPlan: 'starter', subscriptionStatus: 'canceled' })
       .where(eq(organization.id, organizationId));
-    await addMember(organizationId, 'root@example.com');
+    await makeCreator(organizationId, 'root@example.com');
     expect(await getEntitlements(organizationId)).toEqual(FULL_ACCESS_ENTITLEMENTS);
   });
 
   it('needs a verified address, so registering it grants nothing', async () => {
     vi.stubEnv('BILLING_ENABLED', 'true');
     const { organizationId } = await createTestProject();
-    await addMember(organizationId, 'root@example.com', { verified: false });
+    await makeCreator(organizationId, 'root@example.com', { verified: false });
     expect(await getEntitlements(organizationId)).toMatchObject({ planId: 'free' });
   });
 
@@ -189,6 +206,21 @@ describe('full-access accounts', () => {
     await addMember(organizationId, 'owner@example.com');
     await addMember(organizationId, 'root@example.com', { role: 'member' });
     expect(await getEntitlements(organizationId)).toMatchObject({ planId: 'free' });
+  });
+
+  it('grants nothing when the account was invited as owner into another workspace', async () => {
+    vi.stubEnv('BILLING_ENABLED', 'true');
+    const { organizationId } = await createTestProject();
+    const ownerId = await addMember(organizationId, 'owner@example.com');
+    await db
+      .update(organization)
+      .set({ createdBy: ownerId })
+      .where(eq(organization.id, organizationId));
+    await addMember(organizationId, 'root@example.com');
+    expect(await getEntitlements(organizationId)).toMatchObject({
+      planId: 'free',
+      source: 'default',
+    });
   });
 
   it('grants nobody unless FULL_ACCESS_EMAILS lists the address', async () => {
@@ -203,7 +235,7 @@ describe('full-access accounts', () => {
   it('follows FULL_ACCESS_EMAILS, which can also grant nobody', async () => {
     vi.stubEnv('BILLING_ENABLED', 'true');
     const { organizationId } = await createTestProject();
-    await addMember(organizationId, 'ops@example.com');
+    await makeCreator(organizationId, 'ops@example.com');
 
     vi.stubEnv('FULL_ACCESS_EMAILS', ' ops@example.com , other@example.com');
     expect(fullAccessEmails()).toEqual(['ops@example.com', 'other@example.com']);
