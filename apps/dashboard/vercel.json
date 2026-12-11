@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "pnpm --filter @mobile-observability/protocol build && next build",
-  "regions": ["iad1"]
+  "regions": ["iad1"],
+  "schedules": {
+    "retention": {
+      "schedule": "0 3 * * *",
+      "path": "/api/cron/retention",
+      "requestMethod": "GET"
+    }
+  }
 }

@@ -168,8 +168,8 @@ async function UsersContent({ searchParams }: Pick<PageProps<'/users'>, 'searchP
         </form>
 
         <Panel
-          title={segment ? `Active users · ${segmentLabel(segment)}` : 'Active users'}
-          description={`${rangeLabel(filters.range)} · most recently active first. Anonymous sessions are not listed.`}
+          title={segment ? `Active users in ${segmentLabel(segment)}` : 'Active users'}
+          description={`${rangeLabel(filters.range)}, most recently active first. Anonymous sessions are not listed.`}
         >
           {page.users.length === 0 ? (
             <p className="px-5 pt-3 pb-5 text-sm text-ink-2">
@@ -183,7 +183,7 @@ async function UsersContent({ searchParams }: Pick<PageProps<'/users'>, 'searchP
           {(page.cursor || params.cursor) && (
             <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
               <p className="text-2xs text-ink-3">
-                Newest activity first · {USERS_PAGE_SIZE} users per page
+                Newest activity first, {USERS_PAGE_SIZE} users per page
               </p>
               <div className="flex items-center gap-3 text-xs">
                 {params.cursor && (
@@ -280,9 +280,9 @@ function UserTable({
                     {user.phone ?? user.userId}
                   </Link>
                   <p className="mt-0.5 text-2xs text-ink-3">
-                    {user.phone && <span className="font-mono">{user.userId} · </span>}
-                    {formatCount(user.projects)} {user.projects === 1 ? 'project' : 'projects'} ·{' '}
-                    {user.appVersion ?? '—'}
+                    {user.phone && <span className="font-mono">{user.userId}, </span>}
+                    {formatCount(user.projects)} {user.projects === 1 ? 'project' : 'projects'},{' '}
+                    {user.appVersion ?? 'n/a'}
                   </p>
                 </td>
                 <td className="px-3 py-3 whitespace-nowrap">
@@ -291,7 +291,7 @@ function UserTable({
                       {user.segment}
                     </span>
                   ) : (
-                    <span className="text-2xs text-ink-3">—</span>
+                    <span className="text-2xs text-ink-3">n/a</span>
                   )}
                 </td>
                 <td className="px-3 py-3 text-right whitespace-nowrap text-ink tabular">
@@ -312,7 +312,7 @@ function UserTable({
                 <td className="px-3 py-3 text-right whitespace-nowrap text-ink-2 tabular">
                   {formatCount(user.events)}
                 </td>
-                <td className="px-3 py-3 whitespace-nowrap text-ink-2">{user.device ?? '—'}</td>
+                <td className="px-3 py-3 whitespace-nowrap text-ink-2">{user.device ?? 'n/a'}</td>
                 <td className="px-5 py-3 text-right whitespace-nowrap text-ink-3 tabular">
                   <time
                     dateTime={user.lastSeen.toISOString()}
@@ -352,7 +352,7 @@ function SegmentPanel({
   return (
     <Panel
       title="Users by segment"
-      description="From the segment passed to Observe.setUser, or the prefix of ids like kyc:… — select one to filter."
+      description="From the segment passed to Observe.setUser, or the prefix of ids such as kyc. Select one to filter."
     >
       <ul className="mt-3 grid grid-cols-2 gap-px border-t border-line bg-line sm:grid-cols-3 lg:grid-cols-5">
         <SegmentCard
@@ -369,7 +369,7 @@ function SegmentPanel({
               key={value}
               label={segmentLabel(entry.segment)}
               users={entry.users}
-              detail={`${formatCount(entry.activeLast24h)} active 24 h · ${formatCompact(entry.sessions)} ${entry.sessions === 1 ? 'session' : 'sessions'}`}
+              detail={`${formatCount(entry.activeLast24h)} active in 24 h, ${formatCompact(entry.sessions)} ${entry.sessions === 1 ? 'session' : 'sessions'}`}
               href={hrefFor(value)}
               selected={selected === value}
             />

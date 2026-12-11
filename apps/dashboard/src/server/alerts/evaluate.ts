@@ -34,16 +34,29 @@ function isFiring(metric: AlertMetric, threshold: number, value: number): boolea
   return metric === 'crash_free_rate' ? value < threshold : value > threshold;
 }
 
+/** A rule that changed state in this evaluation, for the notification channels. */
+export interface AlertTransition {
+  event: 'alert.fired' | 'alert.resolved';
+  ruleId: string;
+  metric: AlertMetric;
+  window: AlertWindow;
+  threshold: number;
+  /** null when the window had no data (resolves the alert). */
+  value: number | null;
+  /** When the rule last sent a 'fired' notification (cooldown). */
+  lastNotifiedAt: Date | null;
+}
+
 /**
  * Evaluates every rule of a project against fresh telemetry and moves the
- * rule's status between 'ok' and 'firing'. Returns the rules that newly
- * fired, so the ingest path could notify later integrations.
+ * rule's status between 'ok' and 'firing'. Returns the transitions (ok to
+ * firing, firing to ok) for the notification channels.
  */
 export async function evaluateAlerts(
   db: Database,
   projectId: string,
   now = new Date(),
-): Promise<{ metric: AlertMetric; threshold: number; value: number }[]> {
+): Promise<AlertTransition[]> {
   const rules = await db.select().from(alertRules).where(eq(alertRules.projectId, projectId));
   if (rules.length === 0) return [];
 
@@ -117,15 +130,20 @@ export async function evaluateAlerts(
     }),
   );
 
-  const newlyFired: { metric: AlertMetric; threshold: number; value: number }[] = [];
+  const transitions: AlertTransition[] = [];
   for (const rule of due) {
     const value = results.get(rule.window)?.[rule.metric];
     const firing = value !== undefined && isFiring(rule.metric, rule.threshold, value);
-    if (firing && rule.lastStatus !== 'firing') {
-      newlyFired.push({
+    const wasFiring = rule.lastStatus === 'firing';
+    if (firing !== wasFiring) {
+      transitions.push({
+        event: firing ? 'alert.fired' : 'alert.resolved',
+        ruleId: rule.id,
         metric: rule.metric as AlertMetric,
+        window: rule.window as AlertWindow,
         threshold: rule.threshold,
-        value: value as number,
+        value: value ?? null,
+        lastNotifiedAt: rule.lastNotifiedAt ? new Date(rule.lastNotifiedAt) : null,
       });
     }
     await db
@@ -137,7 +155,7 @@ export async function evaluateAlerts(
       })
       .where(eq(alertRules.id, rule.id));
   }
-  return newlyFired;
+  return transitions;
 }
 
 /** Firing rules across an organization, for the Overview banner. */

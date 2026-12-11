@@ -1,0 +1,2 @@
+ALTER TABLE "organization" ADD COLUMN "plan_override" text;--> statement-breakpoint
+ALTER TABLE "organization" ADD CONSTRAINT "organization_plan_override_check" CHECK ("organization"."plan_override" in ('free', 'starter', 'enterprise'));

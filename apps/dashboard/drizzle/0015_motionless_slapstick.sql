@@ -1,0 +1,16 @@
+CREATE TABLE "stripe_events" (
+	"id" text PRIMARY KEY NOT NULL,
+	"type" text NOT NULL,
+	"processed_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+ALTER TABLE "organization" ADD COLUMN "stripe_customer_id" text;--> statement-breakpoint
+ALTER TABLE "organization" ADD COLUMN "stripe_subscription_id" text;--> statement-breakpoint
+ALTER TABLE "organization" ADD COLUMN "subscription_plan" text;--> statement-breakpoint
+ALTER TABLE "organization" ADD COLUMN "subscription_status" text;--> statement-breakpoint
+ALTER TABLE "organization" ADD COLUMN "trial_ends_at" timestamp;--> statement-breakpoint
+ALTER TABLE "organization" ADD COLUMN "current_period_end" timestamp;--> statement-breakpoint
+ALTER TABLE "organization" ADD COLUMN "cancel_at_period_end" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "organization" ADD COLUMN "last_stripe_event_at" timestamp;--> statement-breakpoint
+ALTER TABLE "organization" ADD CONSTRAINT "organization_stripe_customer_id_unique" UNIQUE("stripe_customer_id");--> statement-breakpoint
+ALTER TABLE "organization" ADD CONSTRAINT "organization_subscription_plan_check" CHECK ("organization"."subscription_plan" is null or "organization"."subscription_plan" in ('free', 'starter', 'enterprise'));

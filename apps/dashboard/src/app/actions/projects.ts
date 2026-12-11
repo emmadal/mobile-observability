@@ -1,8 +1,12 @@
 'use server';
 
+import { and, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { z } from 'zod';
+import { getDb } from '@/db/client';
+import { projects } from '@/db/schema';
+import { recordAudit } from '@/features/audit/service';
 import { getOrgContext } from '@/features/projects/access';
 import {
   createProject,
@@ -11,6 +15,9 @@ import {
   ProjectNotFoundError,
   rotateKey,
 } from '@/features/projects/service';
+import { getCurrentUser } from '@/lib/auth/session';
+import { PlanLimitError } from '@/lib/billing/limits';
+import { clientIp } from '@/lib/request-origin';
 import type { KeyKind } from '@/server/keys/keys';
 
 const nameSchema = z.object({
@@ -67,10 +74,25 @@ export async function createProjectAction(
     return { fieldErrors: { name: parsed.error.issues[0]?.message } };
   }
 
-  const project = await createProject({
+  let project: Awaited<ReturnType<typeof createProject>>;
+  try {
+    project = await createProject({
+      organizationId: context.organizationId,
+      userId: context.userId,
+      name: parsed.data.name,
+    });
+  } catch (error) {
+    if (error instanceof PlanLimitError) return { error: error.message };
+    throw error;
+  }
+  const actor = await getCurrentUser();
+  await recordAudit(getDb(), {
     organizationId: context.organizationId,
-    userId: context.userId,
-    name: parsed.data.name,
+    actorId: actor.id,
+    actorEmail: actor.email,
+    action: 'project.created',
+    target: project.name,
+    ip: await clientIp(),
   });
   revalidatePath('/settings');
   return {
@@ -96,12 +118,35 @@ export async function rotateKeyAction(
   });
   if (!parsed.success) return { error: 'Invalid request.' };
 
+  // The audit entry names the project, so resolve it before the rotation.
+  const db = getDb();
+  const [project] = await db
+    .select({ name: projects.name })
+    .from(projects)
+    .where(
+      and(
+        eq(projects.id, parsed.data.projectId),
+        eq(projects.organizationId, context.organizationId),
+      ),
+    )
+    .limit(1);
+  if (!project) return { error: 'Project not found.' };
+
   try {
     const key = await rotateKey({
       organizationId: context.organizationId,
       projectId: parsed.data.projectId,
       kind: parsed.data.kind,
       userId: context.userId,
+    });
+    const actor = await getCurrentUser();
+    await recordAudit(db, {
+      organizationId: context.organizationId,
+      actorId: actor.id,
+      actorEmail: actor.email,
+      action: 'project.key_rotated',
+      target: `${project.name} (${parsed.data.kind})`,
+      ip: await clientIp(),
     });
     revalidatePath('/settings');
     return { projectId: parsed.data.projectId, kind: parsed.data.kind, key };
@@ -143,6 +188,15 @@ export async function deleteProjectAction(
     }
     throw error;
   }
+  const actor = await getCurrentUser();
+  await recordAudit(getDb(), {
+    organizationId: context.organizationId,
+    actorId: actor.id,
+    actorEmail: actor.email,
+    action: 'project.deleted',
+    target: name,
+    ip: await clientIp(),
+  });
 
   // Every page lists or filters by project.
   revalidatePath('/', 'layout');

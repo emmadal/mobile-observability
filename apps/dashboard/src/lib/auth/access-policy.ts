@@ -1,6 +1,9 @@
+import { randomUUID } from 'node:crypto';
 import { and, count, eq, gt, sql } from 'drizzle-orm';
 import { getDb } from '@/db/client';
 import { invitation, member, organization, user, workspaceClaim } from '@/db/schema';
+import { isPublicSignupEnabled } from '@/lib/flags';
+import { slugify } from '@/lib/slug';
 
 /**
  * Workspace access policy. The first account sets the workspace up and owns
@@ -50,8 +53,12 @@ async function claimWorkspace(email: string): Promise<boolean> {
   return claim?.email === normalized;
 }
 
-/** Accounts are created by the first-run claimant or from an invitation. */
+/**
+ * Accounts are created by anyone under public sign-up; otherwise by the
+ * first-run claimant or from an invitation.
+ */
 export async function canCreateAccount(email: string): Promise<boolean> {
+  if (isPublicSignupEnabled()) return true;
   if (await hasPendingInvitation(email)) return true;
   return (await isWorkspaceUnclaimed()) && (await claimWorkspace(email));
 }
@@ -61,6 +68,9 @@ export async function canCreateAccount(email: string): Promise<boolean> {
  * claimant (while no organization exists) or an existing organization owner.
  */
 export async function canCreateOrganization(userId: string): Promise<boolean> {
+  // Under public sign-up, each account gets exactly one personal organization
+  // (createPersonalOrganization), so nobody can farm free plans.
+  if (isPublicSignupEnabled()) return false;
   const db = getDb();
   const [existing] = await db.select({ id: organization.id }).from(organization).limit(1);
   if (!existing) {
@@ -82,3 +92,43 @@ export async function canCreateOrganization(userId: string): Promise<boolean> {
 
 export const INVITE_ONLY_MESSAGE =
   'Accounts are created by invitation. Ask the workspace owner for an invite link.';
+
+/**
+ * Public sign-up: a new account that is not joining through an invitation
+ * gets its own organization, owned by it, on the Free plan. Idempotent: a
+ * user that already has a membership (the org creation raced or a retry
+ * follows an earlier failure) is left alone.
+ */
+export async function createPersonalOrganization(newUser: {
+  id: string;
+  name: string;
+  email: string;
+}): Promise<void> {
+  if (!isPublicSignupEnabled() || (await hasPendingInvitation(newUser.email))) return;
+  const db = getDb();
+  const [existing] = await db
+    .select({ id: member.id })
+    .from(member)
+    .where(eq(member.userId, newUser.id))
+    .limit(1);
+  if (existing) return;
+  const firstName = newUser.name.trim().split(/\s+/)[0] || 'My';
+  const name = `${firstName.slice(0, 40)}'s workspace`;
+  const organizationId = randomUUID();
+  await db.transaction(async (tx) => {
+    await tx.insert(organization).values({
+      id: organizationId,
+      name,
+      slug: `${slugify(name, 40)}-${organizationId.slice(0, 8)}`,
+      createdBy: newUser.id,
+      createdAt: new Date(),
+    });
+    await tx.insert(member).values({
+      id: randomUUID(),
+      organizationId,
+      userId: newUser.id,
+      role: 'owner',
+      createdAt: new Date(),
+    });
+  });
+}

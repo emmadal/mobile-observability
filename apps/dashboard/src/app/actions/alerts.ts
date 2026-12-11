@@ -5,7 +5,12 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { getDb } from '@/db/client';
 import { alertRules, projects } from '@/db/schema';
+import { createAlertRule } from '@/features/alerts/service';
+import { recordAudit } from '@/features/audit/service';
 import { getOrgContext } from '@/features/projects/access';
+import { getCurrentUser } from '@/lib/auth/session';
+import { PlanLimitError } from '@/lib/billing/limits';
+import { clientIp } from '@/lib/request-origin';
 
 const createSchema = z.object({
   projectId: z.uuid(),
@@ -36,23 +41,27 @@ export async function createAlertRuleAction(formData: FormData): Promise<void> {
 
   const context = await getOrgContext();
   if (context?.role !== 'owner') return;
-  const [project] = await getDb()
-    .select({ id: projects.id })
-    .from(projects)
-    .where(
-      and(
-        eq(projects.id, parsed.data.projectId),
-        eq(projects.organizationId, context.organizationId),
-      ),
-    )
-    .limit(1);
-  if (!project) return;
-
-  await getDb().insert(alertRules).values({
-    projectId: parsed.data.projectId,
-    metric,
-    window: parsed.data.window,
-    threshold,
+  try {
+    await createAlertRule({
+      organizationId: context.organizationId,
+      projectId: parsed.data.projectId,
+      metric,
+      window: parsed.data.window,
+      threshold,
+    });
+  } catch (error) {
+    // The form has no error slot: the panel shows the plan limit up front.
+    if (error instanceof PlanLimitError) return;
+    throw error;
+  }
+  const actor = await getCurrentUser();
+  await recordAudit(getDb(), {
+    organizationId: context.organizationId,
+    actorId: actor.id,
+    actorEmail: actor.email,
+    action: 'alert_rule.created',
+    target: `${metric} (${parsed.data.window})`,
+    ip: await clientIp(),
   });
   revalidatePath('/settings');
   revalidatePath('/');
@@ -65,7 +74,7 @@ export async function deleteAlertRuleAction(formData: FormData): Promise<void> {
   const context = await getOrgContext();
   if (context?.role !== 'owner') return;
 
-  await getDb()
+  const deleted = await getDb()
     .delete(alertRules)
     .where(
       inArray(
@@ -81,7 +90,19 @@ export async function deleteAlertRuleAction(formData: FormData): Promise<void> {
             ),
           ),
       ),
-    );
+    )
+    .returning({ id: alertRules.id });
+  if (deleted.length > 0) {
+    const actor = await getCurrentUser();
+    await recordAudit(getDb(), {
+      organizationId: context.organizationId,
+      actorId: actor.id,
+      actorEmail: actor.email,
+      action: 'alert_rule.deleted',
+      target: ruleId.data,
+      ip: await clientIp(),
+    });
+  }
   revalidatePath('/settings');
   revalidatePath('/');
 }

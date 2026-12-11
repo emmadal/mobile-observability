@@ -2,6 +2,7 @@ import { SearchIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { type Health, HealthBadge, PageHeader, Panel } from '@/components/ui';
+import { UpgradePanel } from '@/features/billing/upgrade-panel';
 import {
   parseOverviewFilters,
   rangeLabel,
@@ -30,6 +31,7 @@ import {
   osLabel,
   timeAgo,
 } from '@/features/telemetry/format';
+import { getEntitlements } from '@/lib/billing/entitlements';
 
 export const metadata = { title: 'Sessions' };
 
@@ -100,6 +102,18 @@ async function SessionsContent({ searchParams }: Pick<PageProps<'/sessions'>, 's
       <div className="px-5 py-8 sm:px-8">
         <p className="text-sm text-ink-2">This account is not part of a workspace yet.</p>
       </div>
+    );
+  }
+
+  const entitlements = await getEntitlements(context.organizationId);
+  if (!entitlements.features.detailedPages) {
+    return (
+      <UpgradePanel
+        feature="Sessions"
+        description="Follow one session end to end: the screens it visited, the requests it made and the crash it ended with, in order."
+        currentPlanId={entitlements.planId}
+        canManage={context.role === 'owner'}
+      />
     );
   }
 
@@ -203,7 +217,7 @@ async function SessionsContent({ searchParams }: Pick<PageProps<'/sessions'>, 's
 
         <Panel
           title="Sessions"
-          description={`${rangeLabel(filters.range)} · ${formatCompact(page.counts.all)} sessions`}
+          description={`${rangeLabel(filters.range)}, ${formatCompact(page.counts.all)} sessions`}
         >
           {page.sessions.length === 0 ? (
             <p className="px-5 pt-3 pb-5 text-sm text-ink-2">
@@ -215,7 +229,7 @@ async function SessionsContent({ searchParams }: Pick<PageProps<'/sessions'>, 's
           {(page.cursor || params.cursor) && (
             <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
               <p className="text-2xs text-ink-3">
-                Newest first · {SESSIONS_PAGE_SIZE} sessions per page
+                Newest first, {SESSIONS_PAGE_SIZE} sessions per page
               </p>
               <div className="flex items-center gap-3 text-xs">
                 {params.cursor && (
@@ -296,7 +310,7 @@ function SessionTable({ sessions, now }: { sessions: SessionListItem[]; now: num
                   {session.sessionId}
                 </Link>
                 <p className="text-2xs text-ink-3">
-                  {deviceLabel(session.deviceBrand, session.deviceModel) ?? 'Unknown device'} ·{' '}
+                  {deviceLabel(session.deviceBrand, session.deviceModel) ?? 'Unknown device'},{' '}
                   {osLabel(session.platform, session.osVersion)}
                 </p>
               </td>
@@ -323,7 +337,7 @@ function SessionTable({ sessions, now }: { sessions: SessionListItem[]; now: num
               <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink-2 tabular">
                 {session.endedAt
                   ? formatElapsed(session.startedAt, session.endedAt)
-                  : `open · ${timeAgo(session.lastSeenAt, now)}`}
+                  : `open, ${timeAgo(session.lastSeenAt, now)}`}
               </td>
               <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink tabular">
                 {formatCount(session.errorCount)}

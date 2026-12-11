@@ -25,6 +25,7 @@ export interface PendingInvitation {
 export interface InvitationForSignup {
   id: string;
   email: string;
+  organizationId: string;
   organizationName: string;
 }
 
@@ -69,6 +70,7 @@ export async function getInvitationForSignup(id: string): Promise<InvitationForS
     .select({
       id: invitation.id,
       email: invitation.email,
+      organizationId: invitation.organizationId,
       organizationName: organization.name,
     })
     .from(invitation)

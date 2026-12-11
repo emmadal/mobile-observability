@@ -3,6 +3,7 @@
 import { XIcon } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { type EndpointRequestsResult, loadEndpointRequestsAction } from '@/app/actions/network';
+import { Divider } from '@/components/ui';
 import { toSearchParams } from '@/features/overview/filters';
 import { formatDuration } from '@/features/overview/format';
 import { useOverviewNavigation } from '@/features/overview/overview-frame';
@@ -95,13 +96,13 @@ export function NetworkTable({ network, now }: Props) {
                   {formatPercent(endpoint.errorRate)}
                 </td>
                 <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink-2 tabular">
-                  {endpoint.p50Ms === null ? '—' : formatDuration(endpoint.p50Ms)}
+                  {endpoint.p50Ms === null ? 'n/a' : formatDuration(endpoint.p50Ms)}
                 </td>
                 <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink-2 tabular">
-                  {endpoint.p90Ms === null ? '—' : formatDuration(endpoint.p90Ms)}
+                  {endpoint.p90Ms === null ? 'n/a' : formatDuration(endpoint.p90Ms)}
                 </td>
                 <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink tabular">
-                  {endpoint.p95Ms === null ? '—' : formatDuration(endpoint.p95Ms)}
+                  {endpoint.p95Ms === null ? 'n/a' : formatDuration(endpoint.p95Ms)}
                 </td>
                 <td className="px-5 py-2.5 text-right whitespace-nowrap">
                   <button
@@ -220,7 +221,7 @@ function EndpointSheet({
             <SheetStat
               label="P50 / P90 / P95"
               value={[row.p50Ms, row.p90Ms, row.p95Ms]
-                .map((ms) => (ms === null ? '—' : formatDuration(ms)))
+                .map((ms) => (ms === null ? 'n/a' : formatDuration(ms)))
                 .join(' / ')}
             />
           </dl>
@@ -276,10 +277,15 @@ function EndpointSheet({
                   context={
                     <>
                       <span>
-                        {request.projectName} · {request.appVersion} · {request.platform}
+                        {request.projectName} {request.appVersion}
                       </span>
+                      <Divider />
+                      <span>{request.platform}</span>
                       {(request.userPhone || request.userId) && (
-                        <span className="font-mono">· {request.userPhone ?? request.userId}</span>
+                        <>
+                          <Divider />
+                          <span className="font-mono">{request.userPhone ?? request.userId}</span>
+                        </>
                       )}
                     </>
                   }

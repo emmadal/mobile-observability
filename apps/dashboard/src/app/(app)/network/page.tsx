@@ -1,7 +1,8 @@
 import { SearchIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { PageHeader, Panel } from '@/components/ui';
+import { Divider, PageHeader, Panel } from '@/components/ui';
+import { UpgradePanel } from '@/features/billing/upgrade-panel';
 import { singleParam } from '@/features/events/filters';
 import {
   MAX_NETWORK_SEARCH_LENGTH,
@@ -32,6 +33,7 @@ import { formatCompact, formatCount, formatPercent } from '@/features/telemetry/
 import { type NetworkRequest, userLabel } from '@/features/telemetry/request-trace';
 import { RequestTraceRow, UserChip } from '@/features/telemetry/request-trace-details';
 import { MAX_SEGMENT_LENGTH, NO_SEGMENT } from '@/features/users/service';
+import { getEntitlements } from '@/lib/billing/entitlements';
 
 export const metadata = { title: 'Network' };
 
@@ -73,6 +75,18 @@ async function NetworkContent({ searchParams }: Pick<PageProps<'/network'>, 'sea
       <div className="px-5 py-8 sm:px-8">
         <p className="text-sm text-ink-2">This account is not part of a workspace yet.</p>
       </div>
+    );
+  }
+
+  const entitlements = await getEntitlements(context.organizationId);
+  if (!entitlements.features.detailedPages) {
+    return (
+      <UpgradePanel
+        feature="Network"
+        description="Every request with its status, method and path, next to the user segment that sent it, with request traces per session."
+        currentPlanId={entitlements.planId}
+        canManage={context.role === 'owner'}
+      />
     );
   }
 
@@ -171,8 +185,8 @@ async function NetworkContent({ searchParams }: Pick<PageProps<'/network'>, 'sea
         </div>
 
         <Panel
-          title={`Requests · ${selectedName}`}
-          description={`${rangeLabel(filters.range)} · newest first. Open a request for the URL called, the status and the response body.`}
+          title={`Requests from ${selectedName}`}
+          description={`${rangeLabel(filters.range)}, newest first. Open a request for the URL called, the status and the response body.`}
         >
           {page.requests.length === 0 ? (
             <EmptyState hasFilters={Boolean(query.q || query.status !== 'all' || query.segment)} />
@@ -191,7 +205,7 @@ async function NetworkContent({ searchParams }: Pick<PageProps<'/network'>, 'sea
           {(page.cursor || cursor) && (
             <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
               <p className="text-2xs text-ink-3">
-                Newest first · {NETWORK_PAGE_SIZE} requests per page
+                Newest first, {NETWORK_PAGE_SIZE} requests per page
               </p>
               <div className="flex items-center gap-3 text-xs">
                 {cursor && (
@@ -221,10 +235,18 @@ function RequestContext({ request }: { request: NetworkRequest }) {
   return (
     <>
       <UserChip label={userLabel(request)} />
+      <Divider />
       <span>
-        · {request.projectName} {request.appVersion} · {request.platform}
+        {request.projectName} {request.appVersion}
       </span>
-      {request.routeName && <span className="font-mono">· {request.routeName}</span>}
+      <Divider />
+      <span>{request.platform}</span>
+      {request.routeName && (
+        <>
+          <Divider />
+          <span className="font-mono">{request.routeName}</span>
+        </>
+      )}
     </>
   );
 }
@@ -341,7 +363,7 @@ function SegmentCard({
           </span>
         </span>
         <span className="text-2xs text-ink-3">
-          {who} ·{' '}
+          {who},{' '}
           <span className={entry.failed > 0 ? 'text-warning' : ''}>
             {formatCount(entry.failed)} not OK
           </span>
@@ -377,12 +399,12 @@ function StatsRow({ stats, scope }: { stats: NetworkStats; scope: string }) {
       />
       <Stat
         label="Median"
-        value={stats.p50Ms === null ? '—' : formatDuration(stats.p50Ms)}
+        value={stats.p50Ms === null ? 'n/a' : formatDuration(stats.p50Ms)}
         detail="Answered requests"
       />
       <Stat
         label="P95"
-        value={stats.p95Ms === null ? '—' : formatDuration(stats.p95Ms)}
+        value={stats.p95Ms === null ? 'n/a' : formatDuration(stats.p95Ms)}
         detail="Answered requests"
       />
       <Stat label="Users" value={formatCount(stats.users)} detail="Identified senders" />

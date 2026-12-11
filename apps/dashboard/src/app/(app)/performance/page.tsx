@@ -1,7 +1,7 @@
 import type { StartupMetricName } from '@mobile-observability/protocol';
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { HealthBadge, PageHeader, Panel } from '@/components/ui';
+import { Divider, HealthBadge, PageHeader, Panel } from '@/components/ui';
 import { type DeviceRow, getDeviceBreakdown } from '@/features/devices/service';
 import {
   parseOverviewFilters,
@@ -232,7 +232,7 @@ async function StartupTab({
 
       <Panel
         title="Every startup metric"
-        description={`${rangeLabel(filters.range)} · percentiles computed from reported samples.`}
+        description={`${rangeLabel(filters.range)}. Percentiles computed from reported samples.`}
       >
         <div className="mt-3 overflow-x-auto">
           <table className="w-full min-w-[38rem] text-left text-xs">
@@ -283,7 +283,7 @@ async function StartupTab({
           </table>
         </div>
         <p className="border-t border-line px-5 py-2.5 text-2xs text-ink-3">
-          Showing {rangeLabel(filters.range).toLowerCase()} · times in UTC.
+          Showing {rangeLabel(filters.range).toLowerCase()}, times in UTC.
         </p>
       </Panel>
     </>
@@ -318,10 +318,13 @@ function MetricCard({
       <p className="text-xs font-medium text-ink-2">{stat.label}</p>
       <p className="font-wide text-lg font-semibold tracking-tight text-ink">
         {stat.p50 === null ? 'No data' : formatDuration(stat.p50)}
+        {stat.p50 !== null && (
+          <span className="ml-1.5 align-middle text-2xs font-medium text-ink-3">P50</span>
+        )}
       </p>
       <p className="text-2xs text-ink-3 tabular">
-        P50 · P90 {stat.p90 === null ? '—' : formatDuration(stat.p90)} · P99{' '}
-        {stat.p99 === null ? '—' : formatDuration(stat.p99)}
+        P90 {stat.p90 === null ? 'n/a' : formatDuration(stat.p90)}, P99{' '}
+        {stat.p99 === null ? 'n/a' : formatDuration(stat.p99)}
       </p>
       <div className="mt-auto flex flex-wrap items-center gap-2 pt-1">
         {health ? (
@@ -330,7 +333,7 @@ function MetricCard({
           <span className="text-2xs text-ink-3">No samples</span>
         )}
         <span className="text-2xs text-ink-3 tabular">
-          {formatCount(stat.samples)} samples · target {formatDuration(stat.targetMs)}
+          {formatCount(stat.samples)} samples, target {formatDuration(stat.targetMs)}
         </span>
       </div>
     </Link>
@@ -387,13 +390,13 @@ async function ScreensTab({
                     {formatCount(row.samples)}
                   </td>
                   <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink tabular">
-                    {row.coldTtrP90 === null ? '—' : formatDuration(row.coldTtrP90)}
+                    {row.coldTtrP90 === null ? 'n/a' : formatDuration(row.coldTtrP90)}
                   </td>
                   <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink tabular">
-                    {row.warmTtrP90 === null ? '—' : formatDuration(row.warmTtrP90)}
+                    {row.warmTtrP90 === null ? 'n/a' : formatDuration(row.warmTtrP90)}
                   </td>
                   <td className="px-5 py-2.5 text-right whitespace-nowrap text-ink tabular">
-                    {row.ttiP90 === null ? '—' : formatDuration(row.ttiP90)}
+                    {row.ttiP90 === null ? 'n/a' : formatDuration(row.ttiP90)}
                   </td>
                 </tr>
               ))}
@@ -402,7 +405,7 @@ async function ScreensTab({
         </div>
       )}
       <p className="border-t border-line px-5 py-2.5 text-2xs text-ink-3">
-        Showing {rangeLabel(filters.range).toLowerCase()} · times in UTC.
+        Showing {rangeLabel(filters.range).toLowerCase()}, times in UTC.
       </p>
     </Panel>
   );
@@ -592,7 +595,7 @@ function DeviceTable({ devices, now }: { devices: DeviceRow[]; now: number }) {
               </td>
               <td className="px-3 py-2.5 text-right whitespace-nowrap tabular">
                 {device.crashFreeRate === null ? (
-                  <span className="text-ink-3">—</span>
+                  <span className="text-ink-3">n/a</span>
                 ) : (
                   <span
                     className={
@@ -614,7 +617,7 @@ function DeviceTable({ devices, now }: { devices: DeviceRow[]; now: number }) {
                 {formatCount(device.errors)}
               </td>
               <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink-2 tabular">
-                {device.coldLaunchP75 === null ? '—' : formatDuration(device.coldLaunchP75)}
+                {device.coldLaunchP75 === null ? 'n/a' : formatDuration(device.coldLaunchP75)}
               </td>
               <td className="px-5 py-2.5 text-right whitespace-nowrap text-ink-3 tabular">
                 <time
@@ -706,11 +709,21 @@ function RecentRequests({ requests, now }: { requests: RecentRequest[]; now: num
               context={
                 <>
                   <span>
-                    {request.projectName} · {request.appVersion} · {request.platform}
+                    {request.projectName} {request.appVersion}
                   </span>
-                  {request.networkType && <span>· {request.networkType}</span>}
+                  <Divider />
+                  <span>{request.platform}</span>
+                  {request.networkType && (
+                    <>
+                      <Divider />
+                      <span>{request.networkType}</span>
+                    </>
+                  )}
                   {(request.userPhone || request.userId) && (
-                    <span className="font-mono">· {request.userPhone ?? request.userId}</span>
+                    <>
+                      <Divider />
+                      <span className="font-mono">{request.userPhone ?? request.userId}</span>
+                    </>
                   )}
                 </>
               }

@@ -53,7 +53,7 @@ export function ProjectCard({ project, canRotate, origin }: ProjectCardProps) {
           <dd className="text-ink-3">
             {project.ingestKeyCreatedAt
               ? `public, created ${dateFormat.format(project.ingestKeyCreatedAt)}`
-              : '—'}
+              : 'n/a'}
           </dd>
           <dt className="font-medium text-ink-3">Upload token</dt>
           <dd className="min-w-0 truncate font-mono text-ink">
@@ -62,7 +62,7 @@ export function ProjectCard({ project, canRotate, origin }: ProjectCardProps) {
           <dd className="text-ink-3">
             {project.uploadToken
               ? `secret, created ${dateFormat.format(project.uploadToken.createdAt)}`
-              : '—'}
+              : 'n/a'}
           </dd>
         </dl>
 

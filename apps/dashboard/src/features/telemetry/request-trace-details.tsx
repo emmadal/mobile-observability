@@ -121,7 +121,7 @@ export function RequestTraceRow({
               {bodyFailure && <BodyFailureBadge />}
             </div>
             <span className="text-2xs text-ink-3 tabular">
-              {formatDuration(trace.durationMs)} ·{' '}
+              {formatDuration(trace.durationMs)},{' '}
               <time
                 dateTime={trace.timestamp.toISOString()}
                 title={formatDateTime(trace.timestamp)}
@@ -228,13 +228,13 @@ export function RequestTraceDetails({ trace }: { trace: RequestTrace | NetworkRe
           <Field label="Duration">
             {formatDuration(trace.durationMs)}
             {trace.ttfbMs !== null && (
-              <span className="text-ink-3"> · first byte after {formatDuration(trace.ttfbMs)}</span>
+              <span className="text-ink-3">, first byte after {formatDuration(trace.ttfbMs)}</span>
             )}
           </Field>
           {(trace.bytesSent !== null || trace.bytesReceived !== null) && (
             <Field label="Size">
               {trace.bytesSent !== null && <>sent {formatBytes(trace.bytesSent)}</>}
-              {trace.bytesSent !== null && trace.bytesReceived !== null && ' · '}
+              {trace.bytesSent !== null && trace.bytesReceived !== null && ', '}
               {trace.bytesReceived !== null && <>received {formatBytes(trace.bytesReceived)}</>}
             </Field>
           )}
@@ -252,7 +252,7 @@ export function RequestTraceDetails({ trace }: { trace: RequestTrace | NetworkRe
               )}
             </Field>
             <Field label="App">
-              {network.projectName} · {network.appVersion} · {network.platform}
+              {network.projectName} {network.appVersion}, {network.platform}
             </Field>
             {network.sessionRowId && (
               <Field label="Session" mono>
@@ -275,7 +275,7 @@ export function RequestTraceDetails({ trace }: { trace: RequestTrace | NetworkRe
             {body && (
               <span className="font-normal">
                 {' '}
-                · first 4 KB, credential-like keys redacted on device
+                (first 4 KB, credential-like keys redacted on device)
               </span>
             )}
           </p>

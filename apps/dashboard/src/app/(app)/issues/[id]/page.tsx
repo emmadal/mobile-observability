@@ -195,7 +195,7 @@ function StackPanel({ detail }: { detail: IssueDetailView }) {
       title="Stack trace"
       description={
         latest
-          ? `Latest event · ${formatDateTime(latest.timestamp)} UTC`
+          ? `Latest event on ${formatDateTime(latest.timestamp)} UTC`
           : 'No events recorded for this issue.'
       }
       action={
@@ -312,7 +312,7 @@ function OccurrencesPanel({ detail }: { detail: IssueDetailView }) {
                         {event.sessionId}
                       </Link>
                     ) : (
-                      <span className="text-ink-3">—</span>
+                      <span className="text-ink-3">n/a</span>
                     )}
                   </td>
                 </tr>

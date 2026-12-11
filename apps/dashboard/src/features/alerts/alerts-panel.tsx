@@ -24,11 +24,15 @@ export function AlertsPanel({
   rules,
   projects,
   canManage,
+  limit = Number.POSITIVE_INFINITY,
 }: {
   rules: Awaited<ReturnType<typeof listAlertRules>>;
   projects: { id: string; name: string }[];
   canManage: boolean;
+  /** Alert rules the organization's plan allows. */
+  limit?: number;
 }) {
+  const atLimit = rules.length >= limit;
   return (
     <Panel
       title="Alerts"
@@ -50,7 +54,7 @@ export function AlertsPanel({
                   <span className="font-medium text-ink">{rule.projectName}</span>{' '}
                   <span className="text-ink-2">
                     {ALERT_METRIC_LABELS[rule.metric]} {direction(rule.metric)}{' '}
-                    {thresholdLabel(rule.metric, rule.threshold)} ·{' '}
+                    {thresholdLabel(rule.metric, rule.threshold)}, over the{' '}
                     {ALERT_WINDOW_LABELS[rule.window]}
                   </span>
                 </p>
@@ -86,7 +90,19 @@ export function AlertsPanel({
         </ul>
       )}
 
-      {canManage && projects.length > 0 && (
+      {canManage && atLimit && (
+        <p className="border-t border-line px-5 py-4 text-xs text-ink-2">
+          {limit === 0
+            ? 'Alerts are not included in your plan.'
+            : `Your plan includes ${limit} alert ${limit === 1 ? 'rule' : 'rules'}.`}{' '}
+          <a href="/billing" className="font-medium text-ink underline underline-offset-4">
+            Upgrade
+          </a>{' '}
+          to add more.
+        </p>
+      )}
+
+      {canManage && !atLimit && projects.length > 0 && (
         <form
           action={createAlertRuleAction}
           className="flex flex-wrap items-center gap-2 border-t border-line px-5 py-4 text-xs"

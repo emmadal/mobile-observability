@@ -35,7 +35,7 @@ const COLD_LAUNCH_TARGET = METRIC_TARGETS_MS[COLD_LAUNCH_METRIC];
  * request-time (session, then database), inside Suspense; auto-refresh
  * re-runs this render on an interval.
  */
-export default function OverviewPage({ searchParams }: PageProps<'/'>) {
+export default function OverviewPage({ searchParams }: PageProps<'/overview'>) {
   return (
     <>
       <PageHeader
@@ -50,7 +50,7 @@ export default function OverviewPage({ searchParams }: PageProps<'/'>) {
   );
 }
 
-async function OverviewContent({ searchParams }: Pick<PageProps<'/'>, 'searchParams'>) {
+async function OverviewContent({ searchParams }: Pick<PageProps<'/overview'>, 'searchParams'>) {
   const context = await getOrgContext();
   if (!context) {
     return (
@@ -147,7 +147,7 @@ function Dashboard({
           <ul className="flex flex-col gap-0.5 text-xs text-ink-2">
             {alerts.map((alert) => (
               <li key={`${alert.projectName}:${alert.metric}`}>
-                {alert.projectName} — {ALERT_METRIC_LABELS[alert.metric]} crossed its threshold
+                {alert.projectName}: {ALERT_METRIC_LABELS[alert.metric]} crossed its threshold
                 {alert.lastFiredAt ? ` (${timeAgo(alert.lastFiredAt, now)})` : ''}
               </li>
             ))}
@@ -248,8 +248,8 @@ function Dashboard({
             </p>
           ) : (
             <div className="mt-3 overflow-x-auto">
-              <table className="w-full min-w-136 text-left text-xs">
-                <thead className="border-y border-line text-ink-3">
+              <table className="w-full min-w-136 text-left text-sm">
+                <thead className="border-y border-line text-xs text-ink-3">
                   <tr>
                     <th scope="col" className="w-[62%] px-5 py-2 font-medium">
                       Issue
@@ -271,7 +271,7 @@ function Dashboard({
                       key={issue.id}
                       className="border-b border-line last:border-b-0 hover:bg-raised/40"
                     >
-                      <td className="px-5 py-2.5">
+                      <td className="px-5 py-3">
                         <div className="flex items-center gap-2">
                           {issue.fatal && <HealthBadge health="critical" label="Crash" />}
                           {issue.regressed && <HealthBadge health="warning" label="Regressed" />}
@@ -287,18 +287,18 @@ function Dashboard({
                           {issue.message}
                         </p>
                         {issue.culprit && (
-                          <p className="mt-0.5 wrap-anywhere font-mono text-2xs text-ink-3">
+                          <p className="mt-0.5 wrap-anywhere font-mono text-xs text-ink-3">
                             {issue.culprit}
                           </p>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 whitespace-nowrap text-ink-2">
+                      <td className="px-3 py-3 whitespace-nowrap text-ink-2">
                         {issue.projectName}
                       </td>
-                      <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink tabular">
+                      <td className="px-3 py-3 text-right whitespace-nowrap text-ink tabular">
                         {integer.format(issue.events)}
                       </td>
-                      <td className="px-5 py-2.5 text-right whitespace-nowrap text-ink-3 tabular">
+                      <td className="px-5 py-3 text-right whitespace-nowrap text-ink-3 tabular">
                         <time dateTime={issue.lastSeen.toISOString()}>
                           {timeAgo(issue.lastSeen, now)}
                         </time>
@@ -355,8 +355,8 @@ function Dashboard({
           </p>
         ) : (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-136 text-left text-xs">
-              <thead className="border-y border-line text-ink-3">
+            <table className="w-full min-w-136 text-left text-sm">
+              <thead className="border-y border-line text-xs text-ink-3">
                 <tr>
                   <th scope="col" className="w-[52%] px-5 py-2 font-medium">
                     Event
@@ -384,7 +384,7 @@ function Dashboard({
                       key={event.name}
                       className="border-b border-line last:border-b-0 hover:bg-raised/40"
                     >
-                      <td className="px-5 py-2.5">
+                      <td className="px-5 py-3">
                         <Link
                           href={`/events/detail?${query.toString()}`}
                           className="block wrap-anywhere font-mono font-semibold text-ink hover:underline"
@@ -398,7 +398,7 @@ function Dashboard({
                           </p>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink tabular">
+                      <td className="px-3 py-3 text-right whitespace-nowrap text-ink tabular">
                         {integer.format(event.events)}
                       </td>
                       <td className="px-3 py-2.5 text-right whitespace-nowrap text-ink-2 tabular">
@@ -408,10 +408,10 @@ function Dashboard({
                         {event.flagged > 0 ? (
                           <HealthBadge health="warning" label={integer.format(event.flagged)} />
                         ) : (
-                          <span className="text-ink-3">—</span>
+                          <span className="text-ink-3">n/a</span>
                         )}
                       </td>
-                      <td className="px-5 py-2.5 text-right whitespace-nowrap text-ink-3 tabular">
+                      <td className="px-5 py-3 text-right whitespace-nowrap text-ink-3 tabular">
                         <time dateTime={event.lastSeen.toISOString()}>
                           {timeAgo(event.lastSeen, now)}
                         </time>
@@ -441,9 +441,9 @@ function Stat({
 }) {
   return (
     <div className="flex flex-col gap-1 border-line px-5 py-4 max-sm:border-b max-sm:odd:border-r max-sm:[&:nth-last-child(-n+2)]:border-b-0">
-      <dt className="text-xs text-ink-3">{label}</dt>
+      <dt className="text-sm text-ink-3">{label}</dt>
       <dd className="font-wide text-xl font-semibold tracking-tight text-ink">{value}</dd>
-      <dd className="flex flex-wrap items-center gap-2 text-2xs text-ink-3">
+      <dd className="flex flex-wrap items-center gap-2 text-xs text-ink-3">
         {badge}
         {detail}
       </dd>

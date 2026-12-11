@@ -1,12 +1,17 @@
 'use server';
 
 import { APIError } from 'better-auth/api';
+import { and, eq } from 'drizzle-orm';
 import { revalidatePath } from 'next/cache';
 import { headers } from 'next/headers';
 import { z } from 'zod';
+import { member, user } from '@/db/auth-schema';
+import { getDb } from '@/db/client';
+import { recordAudit } from '@/features/audit/service';
 import { getOrgContext } from '@/features/projects/access';
 import { auth } from '@/lib/auth/server';
-import { getRequestOrigin, invitationPath } from '@/lib/request-origin';
+import { getCurrentUser } from '@/lib/auth/session';
+import { clientIp, getRequestOrigin, invitationPath } from '@/lib/request-origin';
 
 export interface InviteState {
   error?: string;
@@ -49,6 +54,15 @@ export async function inviteMemberAction(
       headers: await headers(),
     });
     revalidatePath('/settings');
+    const user = await getCurrentUser();
+    await recordAudit(getDb(), {
+      organizationId: context.organizationId,
+      actorId: user.id,
+      actorEmail: user.email,
+      action: 'member.invited',
+      target: invitation.email,
+      ip: await clientIp(),
+    });
     return {
       invited: {
         email: invitation.email,
@@ -102,6 +116,16 @@ export async function removeMemberAction(
   const parsed = idSchema.safeParse({ id: formData.get('memberId') });
   if (!parsed.success) return { error: 'Invalid request.' };
 
+  // The audit entry names the person by email, so resolve it before the
+  // removal (the id may be a member row id or an email address).
+  const db = getDb();
+  const [target] = await db
+    .select({ email: user.email })
+    .from(member)
+    .innerJoin(user, eq(user.id, member.userId))
+    .where(and(eq(member.id, parsed.data.id), eq(member.organizationId, context.organizationId)))
+    .limit(1);
+
   try {
     await auth.api.removeMember({
       body: { memberIdOrEmail: parsed.data.id, organizationId: context.organizationId },
@@ -114,5 +138,14 @@ export async function removeMemberAction(
     throw error;
   }
   revalidatePath('/settings');
+  const actor = await getCurrentUser();
+  await recordAudit(db, {
+    organizationId: context.organizationId,
+    actorId: actor.id,
+    actorEmail: actor.email,
+    action: 'member.removed',
+    target: target?.email ?? parsed.data.id,
+    ip: await clientIp(),
+  });
   return {};
 }

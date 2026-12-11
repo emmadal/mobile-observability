@@ -1,16 +1,19 @@
 import type { Breadcrumb, Frame } from '@mobile-observability/protocol';
 import { sql } from 'drizzle-orm';
 import {
+  bigint,
   bigserial,
   boolean,
   check,
   customType,
+  date,
   doublePrecision,
   index,
   integer,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   real,
   smallint,
   text,
@@ -353,6 +356,55 @@ export const workspaceClaim = pgTable(
   (table) => [check('workspace_claim_singleton', sql`${table.id} = 1`)],
 );
 
+/**
+ * Telemetry items accepted per organization and UTC month, for the plan
+ * quota (src/server/ingest/quota.ts) and the Billing page.
+ */
+export const usageCounters = pgTable(
+  'usage_counters',
+  {
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    /** First day of the UTC month. */
+    period: date({ mode: 'string' }).notNull(),
+    items: bigint({ mode: 'number' }).default(0).notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.organizationId, table.period] })],
+);
+
+/**
+ * Stripe webhook ids already applied. The primary key makes delivery
+ * idempotent: a replay inserts nothing and the handler returns early. Rows are
+ * pruned with the other usage data by the retention job.
+ */
+export const stripeEvents = pgTable('stripe_events', {
+  id: text().primaryKey(),
+  type: text().notNull(),
+  processedAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
+ * Cards (Stripe fingerprints, the same for one card number across customers)
+ * that already started a free trial, so new accounts or workspaces cannot
+ * farm trials with one card. The row outlives its workspace on purpose.
+ */
+export const trialCards = pgTable('trial_cards', {
+  fingerprint: text().primaryKey(),
+  organizationId: text().references(() => organization.id, { onDelete: 'set null' }),
+  createdAt: timestamp({ withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
+ * Fixed-window counters for abuse limits that must hold across serverless
+ * instances (sign-up attempts per IP). See src/server/db/rate-limit.ts.
+ */
+export const rateLimits = pgTable('rate_limits', {
+  key: text().primaryKey(),
+  count: integer().notNull(),
+  windowStart: timestamp({ withTimezone: true }).notNull(),
+});
+
 /** Threshold alerts per project, evaluated at ingest with a 60 s throttle. */
 export const alertRules = pgTable(
   'alert_rules',
@@ -370,6 +422,111 @@ export const alertRules = pgTable(
     lastStatus: text(),
     lastFiredAt: timestamp({ withTimezone: true }),
     lastCheckedAt: timestamp({ withTimezone: true }),
+    /** Last 'fired' notification sent for this rule: a flapping metric waits out a cooldown. */
+    lastNotifiedAt: timestamp({ withTimezone: true }),
   },
   (table) => [index('alert_rules_project_idx').on(table.projectId)],
+);
+
+export const notificationChannelKind = pgEnum('notification_channel_kind', [
+  'email',
+  'slack',
+  'webhook',
+  'pagerduty',
+]);
+
+/**
+ * Where a workspace's alerts are delivered (owner-managed). Secrets (Slack and
+ * webhook URLs, PagerDuty routing keys, webhook signing secrets) are sealed
+ * with AES-256-GCM (src/server/crypto/secret-box.ts) and never leave the
+ * server; `targetHint` is the masked form shown in Settings.
+ */
+export const notificationChannels = pgTable(
+  'notification_channels',
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    kind: notificationChannelKind().notNull(),
+    name: text().notNull(),
+    /** Email channels: the workspace members (user ids) who receive alerts. */
+    recipientUserIds: text().array().notNull().default(sql`'{}'::text[]`),
+    /** Sealed Slack URL, webhook URL or PagerDuty routing key. */
+    sealedTarget: text(),
+    /** Sealed HMAC secret that signs webhook bodies. */
+    sealedSigningSecret: text(),
+    targetHint: text(),
+    createdBy: text().references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    lastDeliveryAt: timestamp({ withTimezone: true }),
+    lastDeliveryOk: boolean(),
+    /** Short, secret-free reason of the last failure. */
+    lastDeliveryError: text(),
+  },
+  (table) => [index('notification_channels_org_idx').on(table.organizationId)],
+);
+
+/** One row per delivery attempt, kept 30 days by the retention purge. */
+export const notificationDeliveries = pgTable(
+  'notification_deliveries',
+  {
+    id: bigserial({ mode: 'number' }).primaryKey(),
+    channelId: uuid()
+      .notNull()
+      .references(() => notificationChannels.id, { onDelete: 'cascade' }),
+    /** 'alert.fired', 'alert.resolved' or 'test'. */
+    event: text().notNull(),
+    ruleId: uuid().references(() => alertRules.id, { onDelete: 'set null' }),
+    ok: boolean().notNull(),
+    statusCode: integer(),
+    error: text(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('notification_deliveries_channel_idx').on(table.channelId, table.createdAt),
+    index('notification_deliveries_created_idx').on(table.createdAt),
+  ],
+);
+
+/**
+ * Append-only audit log of security and configuration actions (spec 1.3).
+ * `actorId` and `actorEmail` are denormalized on purpose: entries survive
+ * account deletion and show the email that was in use at the time. No secrets,
+ * tokens or telemetry data are recorded.
+ */
+export const auditLog = pgTable(
+  'audit_log',
+  {
+    id: bigserial({ mode: 'number' }).primaryKey(),
+    organizationId: text()
+      .notNull()
+      .references(() => organization.id, { onDelete: 'cascade' }),
+    /** Actor user id at the time; null for sign-in attempts of unknown addresses. */
+    actorId: text(),
+    actorEmail: text().notNull(),
+    action: text().notNull(),
+    /** What the action was about: a member email, project name, channel name. */
+    target: text(),
+    ip: text(),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    // Newest first; (createdAt, id) is the keyset cursor.
+    index('audit_log_org_created_idx').on(table.organizationId, table.createdAt, table.id),
+    // Filter by person.
+    index('audit_log_org_actor_idx').on(
+      table.organizationId,
+      table.actorId,
+      table.createdAt,
+      table.id,
+    ),
+    // Filter by action.
+    index('audit_log_org_action_idx').on(
+      table.organizationId,
+      table.action,
+      table.createdAt,
+      table.id,
+    ),
+  ],
 );

@@ -189,7 +189,7 @@ async function IssuesContent({ searchParams }: Pick<PageProps<'/issues'>, 'searc
 
         <Panel
           title="Issues"
-          description={`${rangeLabel(filters.range)} · ${formatCount(page.counts.all)} matching issues`}
+          description={`${rangeLabel(filters.range)}, ${formatCount(page.counts.all)} matching issues`}
         >
           {page.issues.length === 0 ? (
             <p className="px-5 pt-3 pb-5 text-sm text-ink-2">
@@ -202,7 +202,7 @@ async function IssuesContent({ searchParams }: Pick<PageProps<'/issues'>, 'searc
           {(page.cursor || params.cursor) && (
             <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
               <p className="text-2xs text-ink-3">
-                Newest first · {ISSUES_PAGE_SIZE} issues per page
+                Newest first, {ISSUES_PAGE_SIZE} issues per page
               </p>
               <div className="flex items-center gap-3 text-xs">
                 {params.cursor && (
@@ -251,8 +251,8 @@ function FixBadge({ origin }: { origin: 'js' | 'native' }) {
 function IssueTable({ issues, now }: { issues: IssueListItem[]; now: number }) {
   return (
     <div className="mt-3 overflow-x-auto">
-      <table className="w-full min-w-[46rem] text-left text-xs">
-        <thead className="border-y border-line text-ink-3">
+      <table className="w-full min-w-[46rem] text-left text-sm">
+        <thead className="border-y border-line text-xs text-ink-3">
           <tr>
             <th scope="col" className="w-[56%] px-5 py-2 font-medium">
               Issue
@@ -274,7 +274,7 @@ function IssueTable({ issues, now }: { issues: IssueListItem[]; now: number }) {
               key={issue.id}
               className="relative cursor-pointer border-b border-line last:border-b-0 hover:bg-raised/40"
             >
-              <td className="px-5 py-3">
+              <td className="px-5 py-3.5">
                 <div className="flex items-center gap-2">
                   {issue.fatal && <HealthBadge health="critical" label="Crash" />}
                   {issue.kind === 'hang' && <HealthBadge health="warning" label="Hang" />}

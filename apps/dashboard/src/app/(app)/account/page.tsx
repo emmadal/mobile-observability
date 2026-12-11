@@ -1,12 +1,27 @@
 import { Suspense } from 'react';
 import { PageHeader, Panel } from '@/components/ui';
 import { ChangePasswordForm } from '@/features/account/change-password-form';
+import { listSignInMethodRows } from '@/features/account/service';
+import { SignInMethodsPanel } from '@/features/account/sign-in-methods-panel';
 import { getOrgContext } from '@/features/projects/access';
 import { getCurrentUser } from '@/lib/auth/session';
 
 export const metadata = { title: 'Account' };
 
-export default function AccountPage() {
+/** Messages for the provider callback (?error=<code> after linking fails). */
+const LINK_ERRORS: Record<string, string> = {
+  account_not_linked:
+    'The provider did not link: it must use the same verified address as this account. Verify your email there, or reset your password.',
+  email_not_verified:
+    'The provider did not confirm a verified email address, so nothing was linked.',
+  oauth_cancelled: 'The provider sign-in was cancelled. Nothing was linked.',
+};
+
+interface AccountPageProps {
+  searchParams: Promise<{ error?: string | string[] }>;
+}
+
+export default function AccountPage({ searchParams }: AccountPageProps) {
   return (
     <>
       <PageHeader title="Account" description="Your sign-in details and password." />
@@ -19,15 +34,24 @@ export default function AccountPage() {
             />
           }
         >
-          <Profile />
+          <Profile searchParams={searchParams} />
         </Suspense>
       </div>
     </>
   );
 }
 
-async function Profile() {
-  const [user, context] = await Promise.all([getCurrentUser(), getOrgContext()]);
+async function Profile({ searchParams }: AccountPageProps) {
+  const [user, context, error, methods] = await Promise.all([
+    getCurrentUser(),
+    getOrgContext(),
+    searchParams,
+    listSignInMethodRows(),
+  ]);
+  const linkError =
+    typeof error.error === 'string'
+      ? (LINK_ERRORS[error.error] ?? 'The provider sign-in failed.')
+      : undefined;
   const rows = [
     { label: 'Name', value: user.name },
     { label: 'Email', value: user.email },
@@ -36,6 +60,14 @@ async function Profile() {
   ];
   return (
     <>
+      {linkError && (
+        <p
+          role="alert"
+          className="max-w-3xl rounded-[10px] border border-critical/40 bg-critical/5 px-5 py-3 text-xs text-ink"
+        >
+          {linkError}
+        </p>
+      )}
       <Panel title="Profile" className="max-w-3xl">
         <dl className="mt-4 border-t border-line">
           {rows.map((row) => (
@@ -48,6 +80,13 @@ async function Profile() {
             </div>
           ))}
         </dl>
+      </Panel>
+      <Panel
+        title="Sign-in methods"
+        description="Ways to reach this account. Removing the last one is refused."
+        className="max-w-3xl"
+      >
+        <SignInMethodsPanel methods={methods} />
       </Panel>
       <Panel
         title="Password"

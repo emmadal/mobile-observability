@@ -2,6 +2,7 @@ import { SearchIcon } from 'lucide-react';
 import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageHeader, Panel } from '@/components/ui';
+import { UpgradePanel } from '@/features/billing/upgrade-panel';
 import {
   EVENT_SEVERITIES,
   EVENT_SEVERITY_FILTERS,
@@ -25,6 +26,7 @@ import { getFilterOptions } from '@/features/overview/service';
 import { OverviewToolbar } from '@/features/overview/toolbar';
 import { getOrgContext } from '@/features/projects/access';
 import { formatCompact, formatCount, formatDateTime, timeAgo } from '@/features/telemetry/format';
+import { getEntitlements } from '@/lib/billing/entitlements';
 
 export const metadata = { title: 'Events' };
 
@@ -60,6 +62,18 @@ async function EventsContent({ searchParams }: Pick<PageProps<'/events'>, 'searc
       <div className="px-5 py-8 sm:px-8">
         <p className="text-sm text-ink-2">This account is not part of a workspace yet.</p>
       </div>
+    );
+  }
+
+  const entitlements = await getEntitlements(context.organizationId);
+  if (!entitlements.features.detailedPages) {
+    return (
+      <UpgradePanel
+        feature="Events"
+        description="Log events grouped by name with severities, sessions and flags, plus a detail view per event."
+        currentPlanId={entitlements.planId}
+        canManage={context.role === 'owner'}
+      />
     );
   }
 
@@ -191,7 +205,7 @@ async function EventsContent({ searchParams }: Pick<PageProps<'/events'>, 'searc
 
         <Panel
           title="Event groups"
-          description={`${rangeLabel(filters.range)} · ${formatCount(page.totals.events)} events across ${formatCount(page.totals.names)} names`}
+          description={`${rangeLabel(filters.range)}, ${formatCount(page.totals.events)} events across ${formatCount(page.totals.names)} names`}
         >
           {page.events.length === 0 ? (
             <p className="px-5 pt-3 pb-5 text-sm text-ink-2">
@@ -204,7 +218,7 @@ async function EventsContent({ searchParams }: Pick<PageProps<'/events'>, 'searc
           {(page.cursor || params.cursor) && (
             <div className="flex items-center justify-between gap-3 border-t border-line px-5 py-3">
               <p className="text-2xs text-ink-3">
-                Newest activity first · {EVENTS_PAGE_SIZE} event names per page
+                Newest activity first, {EVENTS_PAGE_SIZE} event names per page
               </p>
               <div className="flex items-center gap-3 text-xs">
                 {params.cursor && (

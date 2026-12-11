@@ -1,5 +1,14 @@
-import { relations } from 'drizzle-orm';
-import { boolean, index, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core';
+import { relations, sql } from 'drizzle-orm';
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core';
 
 export const user = pgTable('user', {
   id: text('id').primaryKey(),
@@ -12,6 +21,8 @@ export const user = pgTable('user', {
     .defaultNow()
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
+  /** Better Auth twoFactor plugin: true once a TOTP code has been verified. */
+  twoFactorEnabled: boolean('two_factor_enabled').default(false),
 });
 
 export const session = pgTable(
@@ -83,8 +94,64 @@ export const organization = pgTable(
     logo: text('logo'),
     createdAt: timestamp('created_at').notNull(),
     metadata: text('metadata'),
+    /**
+     * Plan granted without a Stripe subscription (comped workspaces, support
+     * grants). Wins over any subscription. See src/lib/billing/entitlements.ts.
+     */
+    planOverride: text('plan_override'),
+    /**
+     * After a downgrade, the retention purge keeps this many days (the old
+     * plan's retention) until `retentionGraceUntil`, so a shorter plan never
+     * deletes data without notice.
+     */
+    retentionGraceDays: integer('retention_grace_days'),
+    retentionGraceUntil: timestamp('retention_grace_until'),
+    /**
+     * Stripe state. The plan here applies only while the subscription is
+     * active, trialing or past due; entitlements resolve it after the manual
+     * override and before the Free fallback.
+     */
+    stripeCustomerId: text('stripe_customer_id').unique(),
+    stripeSubscriptionId: text('stripe_subscription_id'),
+    subscriptionPlan: text('subscription_plan'),
+    subscriptionStatus: text('subscription_status'),
+    trialEndsAt: timestamp('trial_ends_at'),
+    currentPeriodEnd: timestamp('current_period_end'),
+    cancelAtPeriodEnd: boolean('cancel_at_period_end').default(false).notNull(),
+    /**
+     * Set once the workspace has had any subscription: the free trial is for
+     * a first subscription only, so cancelling and subscribing again never
+     * starts a new one.
+     */
+    trialUsedAt: timestamp('trial_used_at'),
+    /**
+     * First invoice actually paid (amount above zero). A past-due
+     * subscription keeps its plan during Stripe's retries only once the
+     * workspace has paid at least once, so a trial that ends on a declining
+     * card drops to Free at once.
+     */
+    firstPaidAt: timestamp('first_paid_at'),
+    /**
+     * The account that created the workspace. Full access (FULL_ACCESS_EMAILS)
+     * applies only to workspaces the listed account created itself, so an
+     * account invited as owner into someone else's workspace unlocks nothing.
+     * Set at creation; the creator's account being deleted leaves it empty.
+     */
+    createdBy: text('created_by').references(() => user.id, { onDelete: 'set null' }),
+    /** Event time of the last applied Stripe webhook, to drop stale replays. */
+    lastStripeEventAt: timestamp('last_stripe_event_at'),
   },
-  (table) => [uniqueIndex('organization_slug_uidx').on(table.slug)],
+  (table) => [
+    uniqueIndex('organization_slug_uidx').on(table.slug),
+    check(
+      'organization_plan_override_check',
+      sql`${table.planOverride} in ('free', 'starter', 'enterprise')`,
+    ),
+    check(
+      'organization_subscription_plan_check',
+      sql`${table.subscriptionPlan} is null or ${table.subscriptionPlan} in ('free', 'starter', 'enterprise')`,
+    ),
+  ],
 );
 
 export const member = pgTable(
@@ -128,11 +195,69 @@ export const invitation = pgTable(
   ],
 );
 
+/**
+ * Better Auth twoFactor plugin. The TOTP secret and the backup codes are
+ * encrypted by Better Auth with the auth secret; repeated wrong codes lock
+ * verification for a while (failed_verification_count, locked_until).
+ */
+export const twoFactor = pgTable(
+  'two_factor',
+  {
+    id: text('id').primaryKey(),
+    secret: text('secret').notNull(),
+    backupCodes: text('backup_codes').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    verified: boolean('verified').default(true),
+    failedVerificationCount: integer('failed_verification_count').default(0),
+    lockedUntil: timestamp('locked_until'),
+  },
+  (table) => [
+    index('twoFactor_secret_idx').on(table.secret),
+    index('twoFactor_userId_idx').on(table.userId),
+  ],
+);
+
+/** Better Auth passkey plugin: one row per WebAuthn credential (public key only). */
+export const passkey = pgTable(
+  'passkey',
+  {
+    id: text('id').primaryKey(),
+    name: text('name'),
+    publicKey: text('public_key').notNull(),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    credentialID: text('credential_id').notNull(),
+    counter: integer('counter').notNull(),
+    deviceType: text('device_type').notNull(),
+    backedUp: boolean('backed_up').notNull(),
+    transports: text('transports'),
+    createdAt: timestamp('created_at'),
+    aaguid: text('aaguid'),
+  },
+  (table) => [
+    index('passkey_userId_idx').on(table.userId),
+    uniqueIndex('passkey_credentialID_idx').on(table.credentialID),
+  ],
+);
+
 export const userRelations = relations(user, ({ many }) => ({
   sessions: many(session),
   accounts: many(account),
   members: many(member),
   invitations: many(invitation),
+  twoFactors: many(twoFactor),
+  passkeys: many(passkey),
+}));
+
+export const twoFactorRelations = relations(twoFactor, ({ one }) => ({
+  user: one(user, { fields: [twoFactor.userId], references: [user.id] }),
+}));
+
+export const passkeyRelations = relations(passkey, ({ one }) => ({
+  user: one(user, { fields: [passkey.userId], references: [user.id] }),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({

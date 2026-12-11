@@ -2,10 +2,14 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { connection } from 'next/server';
 import { Suspense } from 'react';
+import { DASHBOARD_HOME } from '@/features/signup/service';
 import { getInvitationForSignup } from '@/features/team/service';
 import { isWorkspaceUnclaimed } from '@/lib/auth/access-policy';
 import { getSessionUser } from '@/lib/auth/session';
-import { InvitationForm, SetupForm } from '../auth-form';
+import { isPlanId, PLANS } from '@/lib/billing/plans';
+import { isPublicSignupEnabled } from '@/lib/flags';
+import { InvitationForm, SetupForm, SignUpForm } from '../auth-form';
+import { SocialButtons } from '../social-buttons';
 
 export const metadata = { title: 'Join workspace' };
 
@@ -40,14 +44,14 @@ const signInLink = (
 async function SignupContent({
   searchParams,
 }: {
-  searchParams: Promise<{ invitation?: string | string[] }>;
+  searchParams: Promise<{ invitation?: string | string[]; plan?: string | string[] }>;
 }) {
   // Request-time render before any database read (the pool reads the clock).
   await connection();
   // The proxy already redirects authenticated users away; this is the
   // server-verified backstop for direct visits and stale cookies.
   const [user, params] = await Promise.all([getSessionUser(), searchParams]);
-  if (user) redirect('/');
+  if (user) redirect(DASHBOARD_HOME);
 
   const invitationId =
     typeof params.invitation === 'string' ? params.invitation.slice(0, 128) : null;
@@ -71,7 +75,34 @@ async function SignupContent({
           title={`Join ${invitation.organizationName}`}
           description="Choose your name and a password to finish creating your account."
         />
-        <InvitationForm invitationId={invitation.id} email={invitation.email} />
+        <SocialButtons next={`/join/${invitation.id}`} />
+        <InvitationForm
+          invitationId={invitation.id}
+          email={invitation.email}
+          withPassword={!isPublicSignupEnabled()}
+        />
+        <p className="mt-8 border-t border-line pt-5 text-xs text-ink-3">
+          Already have an account? {signInLink}
+        </p>
+      </>
+    );
+  }
+
+  if (isPublicSignupEnabled()) {
+    const plan = isPlanId(params.plan) ? params.plan : undefined;
+    const paid = plan && plan !== 'free' ? PLANS[plan] : null;
+    return (
+      <>
+        <Heading
+          title="Create your account"
+          description={
+            paid
+              ? `Start your ${paid.trialDays}-day ${paid.name} trial. You add a card after verifying your email; nothing is charged before the trial ends.`
+              : 'Free forever for one app. No card needed.'
+          }
+        />
+        <SocialButtons plan={plan} />
+        <SignUpForm plan={plan} />
         <p className="mt-8 border-t border-line pt-5 text-xs text-ink-3">
           Already have an account? {signInLink}
         </p>
