@@ -1,6 +1,7 @@
 'use client';
 
 import { useRouter, useSearchParams } from 'next/navigation';
+import { ChevronDownIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import {
   Select,
@@ -11,7 +12,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { AUDIT_ACTIONS } from './audit-actions';
+import { useIsClient } from '@/hooks/use-is-client';
+import { AUDIT_ACTIONS, auditActionLabel } from './audit-actions';
 
 /**
  * The action and person filters of the audit log. Selecting a value navigates
@@ -29,6 +31,9 @@ export function AuditFilters({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  // Base UI Select renders a hidden input with an inline style, which the
+  // nonce CSP blocks in server HTML: look-alike buttons until mounted.
+  const isClient = useIsClient();
 
   function hrefWithout(...keys: string[]): string {
     const params = new URLSearchParams(searchParams.toString());
@@ -44,6 +49,31 @@ export function AuditFilters({
   }
 
   const groups = [...new Set(AUDIT_ACTIONS.map((action) => action.group))];
+
+  if (!isClient) {
+    const actor = actors.find((item) => item.actorId === selectedActor)?.actorEmail;
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {[
+          {
+            label: 'Filter by action',
+            text: selectedAction ? auditActionLabel(selectedAction) : 'All actions',
+          },
+          { label: 'Filter by person', text: actor ?? 'Everyone' },
+        ].map((item) => (
+          <Button
+            key={item.label}
+            variant="outline"
+            aria-label={item.label}
+            className="w-52 justify-between font-normal"
+          >
+            <span className="truncate">{item.text}</span>
+            <ChevronDownIcon data-icon="inline-end" className="text-muted-foreground" />
+          </Button>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-wrap items-center gap-2">

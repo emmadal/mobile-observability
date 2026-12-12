@@ -54,6 +54,12 @@ export const projects = pgTable(
       .references(() => organization.id, { onDelete: 'cascade' }),
     name: text().notNull(),
     slug: text().notNull(),
+    /**
+     * What the app is built with (expo, react-native, flutter), picked at
+     * creation: decides which key and setup the dashboard shows first. Null
+     * for projects created before the choice existed.
+     */
+    platform: text().$type<'expo' | 'react-native' | 'flutter'>(),
     /** Kill switch served by /api/v1/config. */
     sdkEnabled: boolean().default(true).notNull(),
     sampleRate: real().default(1).notNull(),

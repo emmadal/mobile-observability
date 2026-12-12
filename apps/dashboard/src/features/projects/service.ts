@@ -8,6 +8,7 @@ import { slugify } from '@/lib/slug';
 import { decodeCursor, encodeCursor, keysetCondition, nextCursor } from '@/server/db/keyset';
 import { generateKey, type KeyFramework, type KeyKind } from '@/server/keys/keys';
 import { clearKeyCache } from '@/server/keys/resolve';
+import type { ProjectPlatform } from './platform';
 
 export const PROJECTS_PAGE_SIZE = 20;
 
@@ -20,6 +21,7 @@ export interface ProjectSummary {
   id: string;
   name: string;
   slug: string;
+  platform: ProjectPlatform | null;
   createdAt: Date;
   sdkEnabled: boolean;
   /** One public ingest key per SDK framework; null when every key was revoked. */
@@ -41,6 +43,7 @@ export interface CreatedProject {
   id: string;
   name: string;
   slug: string;
+  platform: ProjectPlatform | null;
   ingestKeys: {
     reactNative: string;
     flutter: string;
@@ -74,6 +77,7 @@ export async function listProjects(
       id: projects.id,
       name: projects.name,
       slug: projects.slug,
+      platform: projects.platform,
       createdAt: projects.createdAt,
       sdkEnabled: projects.sdkEnabled,
       cursorSort: projects.createdAt,
@@ -138,6 +142,7 @@ export async function listProjects(
       id: project.id,
       name: project.name,
       slug: project.slug,
+      platform: project.platform ?? null,
       createdAt: project.createdAt,
       sdkEnabled: project.sdkEnabled,
       ingestKeys: {
@@ -168,6 +173,7 @@ export async function createProject(input: {
   organizationId: string;
   userId: string;
   name: string;
+  platform?: ProjectPlatform;
 }): Promise<CreatedProject> {
   const db = getDb();
   const reactNative = generateKey('ingest', 'react-native');
@@ -202,9 +208,15 @@ export async function createProject(input: {
             organizationId: input.organizationId,
             name: input.name,
             slug,
+            platform: input.platform ?? null,
             createdAt: new Date(),
           })
-          .returning({ id: projects.id, name: projects.name, slug: projects.slug });
+          .returning({
+            id: projects.id,
+            name: projects.name,
+            slug: projects.slug,
+            platform: projects.platform,
+          });
         if (!project) throw new Error('Project insert returned no row');
 
         await tx.insert(apiKeys).values([
@@ -237,6 +249,7 @@ export async function createProject(input: {
 
         return {
           ...project,
+          platform: project.platform ?? null,
           ingestKeys: { reactNative: reactNative.key, flutter: flutter.key },
           uploadToken: upload.key,
         };

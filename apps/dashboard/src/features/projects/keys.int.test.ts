@@ -197,6 +197,18 @@ describe('listing projects with their keys', () => {
   });
 });
 
+describe('project platform', () => {
+  it('stores the platform picked at creation and lists it', async () => {
+    const created = await createProject({ ...org, name: 'Wallet', platform: 'flutter' });
+    expect(created.platform).toBe('flutter');
+    const legacy = await createProject({ ...org, name: 'Legacy' });
+    expect(legacy.platform).toBeNull();
+    const listed = (await listProjects(org.organizationId, null)).projects;
+    expect(listed.find((project) => project.id === created.id)?.platform).toBe('flutter');
+    expect(listed.find((project) => project.id === legacy.id)?.platform).toBeNull();
+  });
+});
+
 describe('project deletion', () => {
   const projectTables = {
     apiKeys,

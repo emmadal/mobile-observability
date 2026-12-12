@@ -193,6 +193,63 @@
   background: var(--color-ink-3);
 }
 
+/* New-project sheet: a faint grid behind the intro, and the loader's tasks
+   appearing one after the other. */
+.sheet-grid {
+  background-image:
+    linear-gradient(
+      to right,
+      color-mix(in oklab, var(--color-line) 60%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in oklab, var(--color-line) 60%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 28px 28px;
+  mask-image: linear-gradient(to bottom, black, transparent 85%);
+}
+
+@keyframes creating-task-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.creating-task {
+  opacity: 0;
+  animation: creating-task-in 0.35s ease-out forwards;
+}
+
+.creating-task-1 {
+  animation-delay: 0.05s;
+}
+
+.creating-task-2 {
+  animation-delay: 0.35s;
+}
+
+.creating-task-3 {
+  animation-delay: 0.65s;
+}
+
+.creating-task-4 {
+  animation-delay: 0.95s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .creating-task {
+    opacity: 1;
+    animation: none;
+  }
+}
+
 /* The sign-in trace draws once on load (pathLength="1" on the path). */
 @keyframes trace-draw {
   from {

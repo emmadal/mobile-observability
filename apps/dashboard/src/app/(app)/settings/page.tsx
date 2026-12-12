@@ -8,7 +8,7 @@ import { listAuditActors, listAuditEvents } from '@/features/audit/service';
 import { NotificationsPanel } from '@/features/notifications/notifications-panel';
 import { listChannels, listWorkspaceMembers } from '@/features/notifications/service';
 import { getOrgContext } from '@/features/projects/access';
-import { CreateProjectForm } from '@/features/projects/create-project-form';
+import { NewProjectSheet } from '@/features/projects/new-project-sheet';
 import { ProjectCard } from '@/features/projects/project-card';
 import { listProjects } from '@/features/projects/service';
 import { TeamPanel } from '@/features/team/team-panel';
@@ -112,12 +112,19 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
               data were deleted.
             </p>
           )}
-          {isOwner && <CreateProjectForm origin={origin} />}
+          {isOwner && (
+            <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
+              <p className="text-xs text-ink-3">
+                A guided setup: platform, name, then the keys for that platform.
+              </p>
+              <NewProjectSheet origin={origin} />
+            </div>
+          )}
 
           {page.projects.length === 0 ? (
             <p className="px-5 py-5 text-sm text-ink-2">
               {isOwner
-                ? 'No projects yet. Name your first app above to get its keys.'
+                ? 'No projects yet. Create your first one to get its keys.'
                 : 'No projects yet. The workspace owner creates them.'}
             </p>
           ) : (
