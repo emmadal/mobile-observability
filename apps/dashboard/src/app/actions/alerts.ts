@@ -63,7 +63,7 @@ export async function createAlertRuleAction(formData: FormData): Promise<void> {
     target: `${metric} (${parsed.data.window})`,
     ip: await clientIp(),
   });
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   revalidatePath('/');
 }
 
@@ -103,6 +103,6 @@ export async function deleteAlertRuleAction(formData: FormData): Promise<void> {
       ip: await clientIp(),
     });
   }
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   revalidatePath('/');
 }

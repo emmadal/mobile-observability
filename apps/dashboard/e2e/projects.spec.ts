@@ -37,4 +37,32 @@ test('a project is created from the guided sheet and shows the keys of its platf
   await expect(sheet).toBeHidden();
 
   await expect(page.getByRole('heading', { name: 'E2E Wallet' })).toBeVisible();
+
+  // The card opens the project: keys and setup for its platform, and a danger zone.
+  await page.getByRole('link', { name: /E2E Wallet/ }).click();
+  await expect(page).toHaveURL(/\/settings\/projects\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { name: 'E2E Wallet' })).toBeVisible();
+  await expect(page.getByText('Waiting for data')).toBeVisible();
+  await expect(page.getByText('--dart-define flags')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Rotate the Flutter key' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete project' })).toBeVisible();
+});
+
+test('settings sections each have their own page', async ({ page }) => {
+  for (const [tab, heading] of [
+    ['Alerts', /alert/i],
+    ['Notifications', /notification/i],
+    ['People', 'People'],
+    ['Audit log', 'Audit log'],
+  ] as const) {
+    await page.goto('/settings');
+    await page
+      .getByRole('navigation', { name: 'Settings sections' })
+      .getByRole('link', { name: tab })
+      .click();
+    await expect(
+      page.getByRole('navigation', { name: 'Settings sections' }).getByRole('link', { name: tab }),
+    ).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible();
+  }
 });

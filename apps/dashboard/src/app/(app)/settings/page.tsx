@@ -1,71 +1,33 @@
 import Link from 'next/link';
 import { Suspense } from 'react';
-import { PageHeader, Panel } from '@/components/ui';
-import { AlertsPanel } from '@/features/alerts/alerts-panel';
-import { listAlertRules } from '@/features/alerts/service';
-import { AuditLogPanel } from '@/features/audit/audit-log-panel';
-import { listAuditActors, listAuditEvents } from '@/features/audit/service';
-import { NotificationsPanel } from '@/features/notifications/notifications-panel';
-import { listChannels, listWorkspaceMembers } from '@/features/notifications/service';
+import { ArrowRightIcon, CheckIcon } from '@/components/icons';
 import { getOrgContext } from '@/features/projects/access';
 import { NewProjectSheet } from '@/features/projects/new-project-sheet';
-import { ProjectCard } from '@/features/projects/project-card';
-import { listProjects } from '@/features/projects/service';
-import { TeamPanel } from '@/features/team/team-panel';
+import { PLATFORM_INFO, PROJECT_PLATFORMS, platformLabel } from '@/features/projects/platform';
+import { PlatformMark } from '@/features/projects/platform-mark';
+import { ProjectStatus, projectStatus } from '@/features/projects/project-status';
+import {
+  listProjects,
+  type ProjectActivity,
+  type ProjectSummary,
+  projectActivity,
+} from '@/features/projects/service';
+import { formatCount, timeAgo } from '@/features/telemetry/format';
 import { getEntitlements } from '@/lib/billing/entitlements';
 import { getRequestOrigin } from '@/lib/request-origin';
 
-export const metadata = { title: 'Settings' };
+export const metadata = { title: 'Projects' };
 
-interface SettingsPageProps {
-  searchParams: Promise<{
-    cursor?: string | string[];
-    deleted?: string | string[];
-    logAction?: string | string[];
-    logActor?: string | string[];
-    logCursor?: string | string[];
-  }>;
-}
-
-export default function SettingsPage({ searchParams }: SettingsPageProps) {
+export default function ProjectsSettingsPage({ searchParams }: PageProps<'/settings'>) {
   return (
-    <>
-      <PageHeader
-        title="Settings"
-        description="Projects, SDK keys and the people who can see this workspace."
-        aside={
-          <nav aria-label="Settings sections" className="flex gap-4 text-xs">
-            <a href="#projects" className="rounded text-ink-2 hover:text-ink">
-              Projects
-            </a>
-            <a href="#notifications" className="rounded text-ink-2 hover:text-ink">
-              Notifications
-            </a>
-            <a href="#team" className="rounded text-ink-2 hover:text-ink">
-              People
-            </a>
-            <a href="#audit" className="rounded text-ink-2 hover:text-ink">
-              Audit log
-            </a>
-          </nav>
-        }
-      />
-      <Suspense
-        fallback={
-          <div aria-hidden="true" className="flex flex-col gap-4 px-5 py-6 sm:px-8">
-            <div className="h-72 motion-safe:animate-pulse rounded-[10px] border border-line bg-panel" />
-            <div className="h-56 motion-safe:animate-pulse rounded-[10px] border border-line bg-panel" />
-          </div>
-        }
-      >
-        <SettingsContent searchParams={searchParams} />
-      </Suspense>
-    </>
+    <Suspense fallback={<ProjectsSkeleton />}>
+      <ProjectsContent searchParams={searchParams} />
+    </Suspense>
   );
 }
 
-async function SettingsContent({ searchParams }: SettingsPageProps) {
-  const [{ cursor, deleted, logAction, logActor, logCursor }, context, origin] = await Promise.all([
+async function ProjectsContent({ searchParams }: Pick<PageProps<'/settings'>, 'searchParams'>) {
+  const [params, context, origin] = await Promise.all([
     searchParams,
     getOrgContext(),
     getRequestOrigin(),
@@ -77,67 +39,61 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
       </div>
     );
   }
-
-  const page = await listProjects(
-    context.organizationId,
-    typeof cursor === 'string' ? cursor : null,
-  );
+  const cursor = typeof params.cursor === 'string' ? params.cursor : null;
+  const deleted = typeof params.deleted === 'string' ? params.deleted.slice(0, 80) : null;
   const isOwner = context.role === 'owner';
-  const entitlements = await getEntitlements(context.organizationId);
-  // Only owners see the audit log (spec 1.3); the queries run for them alone.
-  const auditPage = isOwner
-    ? await listAuditEvents(context.organizationId, {
-        cursor: typeof logCursor === 'string' ? logCursor : null,
-        action: typeof logAction === 'string' ? logAction : null,
-        actorId: typeof logActor === 'string' ? logActor : null,
-      })
-    : null;
-  const auditActors = isOwner ? await listAuditActors(context.organizationId) : [];
+  const [page, entitlements] = await Promise.all([
+    listProjects(context.organizationId, cursor),
+    getEntitlements(context.organizationId),
+  ]);
+  const activity = await projectActivity(page.projects.map((project) => project.id));
+  const limit = entitlements.limits.projects;
+  const now = Date.now();
 
   return (
-    <div className="flex flex-col gap-4 px-5 py-6 sm:px-8">
-      <Panel
-        id="projects"
-        title="Projects"
-        description="Each app has its own project, keys, issues and metrics."
-        className="scroll-mt-6"
-      >
-        <div className="mt-4 border-t border-line">
-          {typeof deleted === 'string' && deleted && (
-            <p
-              role="status"
-              className="border-b border-line bg-good/5 px-5 py-3 text-xs text-ink-2"
-            >
-              <span className="font-medium text-ink">{deleted.slice(0, 80)}</span> and all of its
-              data were deleted.
-            </p>
-          )}
-          {isOwner && (
-            <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3">
-              <p className="text-xs text-ink-3">
-                A guided setup: platform, name, then the keys for that platform.
-              </p>
-              <NewProjectSheet origin={origin} />
-            </div>
-          )}
+    <div className="flex flex-col gap-6 px-5 py-6 sm:px-8">
+      {deleted && (
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-good/30 bg-good/5 px-4 py-3 text-sm text-ink-2"
+        >
+          <CheckIcon className="size-4 text-good" />
+          <span>
+            <span className="font-medium text-ink">{deleted}</span> and all of its data were
+            deleted.
+          </span>
+        </p>
+      )}
 
-          {page.projects.length === 0 ? (
-            <p className="px-5 py-5 text-sm text-ink-2">
-              {isOwner
-                ? 'No projects yet. Create your first one to get its keys.'
-                : 'No projects yet. The workspace owner creates them.'}
-            </p>
-          ) : (
-            page.projects.map((project) => (
-              <ProjectCard key={project.id} project={project} canRotate={isOwner} origin={origin} />
-            ))
-          )}
+      {page.projects.length === 0 && !cursor ? (
+        <EmptyState isOwner={isOwner} origin={origin} />
+      ) : (
+        <>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h2 className="font-wide text-lg font-semibold tracking-tight text-ink">Projects</h2>
+              <p className="mt-1 text-sm text-ink-3">
+                One per app. Open a project for its keys, setup and danger zone.
+                {Number.isFinite(limit) && (
+                  <span className="ml-1 text-ink-2">
+                    {formatCount(page.projects.length)} of {formatCount(limit)} on your plan.
+                  </span>
+                )}
+              </p>
+            </div>
+            {isOwner && <NewProjectSheet origin={origin} />}
+          </div>
+
+          <ul className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
+            {page.projects.map((project) => (
+              <li key={project.id}>
+                <ProjectTile project={project} activity={activity.get(project.id)} now={now} />
+              </li>
+            ))}
+          </ul>
 
           {(cursor || page.hasMore) && (
-            <nav
-              aria-label="Project pages"
-              className="flex items-center justify-between border-t border-line px-5 py-3 text-xs"
-            >
+            <nav aria-label="Project pages" className="flex items-center justify-between text-xs">
               {cursor ? (
                 <Link href="/settings" className="rounded font-medium text-ink-2 hover:text-ink">
                   Newer projects
@@ -155,38 +111,111 @@ async function SettingsContent({ searchParams }: SettingsPageProps) {
               ) : null}
             </nav>
           )}
-        </div>
-      </Panel>
-
-      <AlertsPanel
-        rules={await listAlertRules(context.organizationId)}
-        projects={page.projects.map((project) => ({ id: project.id, name: project.name }))}
-        canManage={isOwner}
-        limit={entitlements.limits.alertRules}
-      />
-
-      <NotificationsPanel
-        channels={await listChannels(context.organizationId)}
-        members={isOwner ? await listWorkspaceMembers(context.organizationId) : []}
-        canManage={isOwner}
-        included={entitlements.limits.alertRules > 0}
-      />
-
-      <TeamPanel context={context} origin={origin} />
-
-      {isOwner && auditPage && (
-        <AuditLogPanel
-          entries={auditPage.entries}
-          cursor={auditPage.cursor}
-          hasMore={auditPage.hasMore}
-          actors={auditActors}
-          selectedAction={typeof logAction === 'string' ? logAction : null}
-          selectedActor={typeof logActor === 'string' ? logActor : null}
-          currentPlanId={entitlements.planId}
-          canManage={isOwner}
-          included={entitlements.features.auditLog}
-        />
+        </>
       )}
+    </div>
+  );
+}
+
+const dateFormat = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
+
+function ProjectTile({
+  project,
+  activity,
+  now,
+}: {
+  project: ProjectSummary;
+  activity: ProjectActivity | undefined;
+  now: number;
+}) {
+  const status = projectStatus(project.sdkEnabled, activity?.lastDataAt ?? null, now);
+  return (
+    <Link
+      href={`/settings/projects/${project.id}`}
+      className="group flex h-full flex-col rounded-2xl border border-line bg-panel transition-colors hover:border-line-strong hover:bg-raised/40 focus-visible:border-series"
+    >
+      <div className="flex items-start gap-3.5 p-5">
+        <PlatformMark platform={project.platform} size="lg" />
+        <div className="min-w-0 flex-1">
+          <h3 className="truncate text-base font-semibold text-ink">{project.name}</h3>
+          <p className="mt-0.5 truncate text-xs text-ink-3">
+            {platformLabel(project.platform)} · <span className="font-mono">{project.slug}</span>
+          </p>
+        </div>
+        <ProjectStatus status={status} />
+      </div>
+      <dl className="grid grid-cols-3 border-t border-line">
+        <Stat label="Sessions, 24 h" value={formatCount(activity?.sessions24h ?? 0)} />
+        <Stat
+          label="Open issues"
+          value={formatCount(activity?.openIssues ?? 0)}
+          tone={(activity?.openIssues ?? 0) > 0 ? 'text-critical' : undefined}
+        />
+        <Stat
+          label="Last data"
+          value={activity?.lastDataAt ? timeAgo(activity.lastDataAt, now) : 'Never'}
+        />
+      </dl>
+      <div className="mt-auto flex items-center justify-between gap-3 border-t border-line px-5 py-3 text-xs text-ink-3">
+        <span>Created {dateFormat.format(project.createdAt)}</span>
+        <span className="flex items-center gap-1 font-medium text-ink-2 group-hover:text-ink">
+          Keys & setup
+          <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+        </span>
+      </div>
+    </Link>
+  );
+}
+
+function Stat({ label, value, tone }: { label: string; value: string; tone?: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 border-line px-5 py-3 not-first:border-l">
+      <dt className="text-2xs text-ink-3">{label}</dt>
+      <dd className={`truncate text-sm font-semibold tabular ${tone ?? 'text-ink'}`}>{value}</dd>
+    </div>
+  );
+}
+
+function EmptyState({ isOwner, origin }: { isOwner: boolean; origin: string }) {
+  return (
+    <div className="relative isolate overflow-hidden rounded-2xl border border-line bg-panel px-6 py-14 text-center">
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+        <div className="absolute -top-24 left-1/2 h-56 w-96 -translate-x-1/2 rounded-full bg-series/15 blur-3xl" />
+        <div className="sheet-grid absolute inset-0" />
+      </div>
+      <div className="flex justify-center gap-2">
+        {PROJECT_PLATFORMS.map((platform) => (
+          <PlatformMark key={platform} platform={platform} size="lg" />
+        ))}
+      </div>
+      <h2 className="font-wide mt-6 text-xl font-semibold tracking-tight text-ink">
+        Create your first project
+      </h2>
+      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-ink-2">
+        One project per app, for{' '}
+        {PROJECT_PLATFORMS.map((platform) => PLATFORM_INFO[platform].label).join(', ')}. You get its
+        keys in under a minute.
+      </p>
+      <div className="mt-6 flex justify-center">
+        {isOwner ? (
+          <NewProjectSheet origin={origin} triggerLabel="Create a project" />
+        ) : (
+          <p className="text-sm text-ink-3">The workspace owner creates projects.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ProjectsSkeleton() {
+  return (
+    <div aria-hidden="true" className="grid grid-cols-1 gap-4 px-5 py-6 sm:px-8 md:grid-cols-2">
+      {[0, 1].map((index) => (
+        <div
+          key={index}
+          className="h-52 motion-safe:animate-pulse rounded-2xl border border-line bg-panel"
+        />
+      ))}
     </div>
   );
 }

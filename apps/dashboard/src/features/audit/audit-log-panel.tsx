@@ -136,7 +136,7 @@ function PaginationLink({
   if (cursor) params.set('logCursor', cursor);
   return (
     <a
-      href={`/settings?${params.toString()}#audit`}
+      href={`/settings/audit?${params.toString()}`}
       className="rounded font-medium text-ink-2 hover:text-ink"
     >
       {label}

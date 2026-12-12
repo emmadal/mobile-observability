@@ -38,14 +38,14 @@ export function AuditFilters({
   function hrefWithout(...keys: string[]): string {
     const params = new URLSearchParams(searchParams.toString());
     for (const key of keys) params.delete(key);
-    return `/settings?${params.toString()}#audit`;
+    return `/settings/audit?${params.toString()}`;
   }
 
   function setParam(key: 'logAction' | 'logActor', value: string): void {
     const params = new URLSearchParams(searchParams.toString());
     if (value) params.set(key, value);
     else params.delete(key);
-    router.push(`/settings?${params.toString()}#audit`);
+    router.push(`/settings/audit?${params.toString()}`);
   }
 
   const groups = [...new Set(AUDIT_ACTIONS.map((action) => action.group))];

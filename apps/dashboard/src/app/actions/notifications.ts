@@ -82,7 +82,7 @@ export async function createChannelAction(
       target: parsed.data.name.trim(),
       ip: await clientIp(),
     });
-    revalidatePath('/settings');
+    revalidatePath('/settings', 'layout');
     return { created: { name: parsed.data.name.trim(), signingSecret: revealOnce } };
   } catch (error) {
     if (error instanceof ChannelInputError) return { error: error.message };
@@ -110,7 +110,7 @@ export async function deleteChannelAction(formData: FormData): Promise<void> {
       ip: await clientIp(),
     });
   }
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
 }
 
 /** Sends a test notice; at most 10 tests per workspace every 10 minutes. */
@@ -138,7 +138,7 @@ export async function testChannelAction(
       ip: await clientIp(),
     });
   }
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   if (!result) return { ok: false, message: 'Unknown channel.' };
   return result.ok
     ? { ok: true, message: 'Test sent. Check the channel.' }

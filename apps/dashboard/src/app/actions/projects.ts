@@ -94,7 +94,7 @@ export async function createProjectAction(
     target: project.name,
     ip: await clientIp(),
   });
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   return {
     created: {
       id: project.id,
@@ -157,7 +157,7 @@ export async function rotateKeyAction(
         : `${project.name} (${parsed.data.kind})`,
       ip: await clientIp(),
     });
-    revalidatePath('/settings');
+    revalidatePath('/settings', 'layout');
     return { projectId: parsed.data.projectId, kind: parsed.data.kind, framework, key };
   } catch (error) {
     if (error instanceof ProjectNotFoundError) return { error: 'Project not found.' };
@@ -209,5 +209,5 @@ export async function deleteProjectAction(
 
   // Every page lists or filters by project.
   revalidatePath('/', 'layout');
-  redirect(`/settings?deleted=${encodeURIComponent(name)}#projects`);
+  redirect(`/settings?deleted=${encodeURIComponent(name)}`);
 }
