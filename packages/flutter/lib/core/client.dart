@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert' as convert;
 import 'dart:io' as io;
 
+import 'package:flutter/widgets.dart';
 import 'package:mobile_observability/core/breadcrumbs.dart';
 import 'package:mobile_observability/core/hang_watchdog.dart';
 import 'package:mobile_observability/core/ids.dart';
@@ -178,7 +179,7 @@ enum AppStateStatus { resumed, inactive, paused, detached, hidden }
 /// navigation collectors, and turns every signal into a protocol item.
 class ObservabilityClient {
   ObservabilityClient({required this.bridge, required this.onWarn, this.post})
-      : _sdkLoadedAt = DateTime.now().millisecondsSinceEpoch {
+    : _sdkLoadedAt = DateTime.now().millisecondsSinceEpoch {
     _startup = StartupCollector(
       StartupCollectorOptions(
         now: _now,
@@ -193,11 +194,7 @@ class ObservabilityClient {
         },
         startupTiming: () => null,
         sdkLoadedAt: _sdkLoadedAt,
-        onMetric: (metric) => recordMetric(
-              metric.name,
-              metric.valueMs,
-              params: metric.params,
-            ),
+        onMetric: (metric) => recordMetric(metric.name, metric.valueMs, params: metric.params),
       ),
     );
   }
@@ -253,6 +250,15 @@ class ObservabilityClient {
   NavigationTracker? get navigation => _navigation;
 
   Future<void> _start() async {
+    _startSignal = Completer<void>();
+    try {
+      await _startInner();
+    } finally {
+      _startSignal?.complete();
+    }
+  }
+
+  Future<void> _startInner() async {
     // Merge every configure() call, however late they landed.
     var merged = const ObserveConfig();
     for (final config in _configs) {
@@ -334,7 +340,9 @@ class ObservabilityClient {
     }
 
     if (config.hangTrackingEnabled) _installHangWatchdog(config.hangThresholdMs);
-    if (config.resourceSampleIntervalMs > 0) _installResourceSampler(config.resourceSampleIntervalMs);
+    if (config.resourceSampleIntervalMs > 0) {
+      _installResourceSampler(config.resourceSampleIntervalMs);
+    }
 
     bridge.addWarmLaunchListener((durationMs) => _startup.onWarmLaunch(durationMs));
 
@@ -347,25 +355,25 @@ class ObservabilityClient {
   }
 
   static ObserveConfig _merge(ObserveConfig base, ObserveConfig next) => ObserveConfig(
-        apiKey: next.apiKey ?? base.apiKey,
-        endpoint: next.endpoint ?? base.endpoint,
-        sampleRate: next.sampleRate,
-        dispatchInDebug: next.dispatchInDebug,
-        environment: next.environment ?? base.environment,
-        enabled: next.enabled && base.enabled,
-        errorHandlingEnabled: next.errorHandlingEnabled,
-        hangTrackingEnabled: next.hangTrackingEnabled,
-        hangThresholdMs: next.hangThresholdMs,
-        resourceSampleIntervalMs: next.resourceSampleIntervalMs,
-        networkTrackingEnabled: next.networkTrackingEnabled,
-        networkErrorBodiesEnabled: next.networkErrorBodiesEnabled,
-        networkResponseBodies: next.networkResponseBodies ?? base.networkResponseBodies,
-        networkFullUrls: next.networkFullUrls,
-        ignoreUrls: next.ignoreUrls,
-        sessionTimeoutMs: next.sessionTimeoutMs,
-        beforeSend: next.beforeSend ?? base.beforeSend,
-        flushIntervalMs: next.flushIntervalMs,
-      );
+    apiKey: next.apiKey ?? base.apiKey,
+    endpoint: next.endpoint ?? base.endpoint,
+    sampleRate: next.sampleRate,
+    dispatchInDebug: next.dispatchInDebug,
+    environment: next.environment ?? base.environment,
+    enabled: next.enabled && base.enabled,
+    errorHandlingEnabled: next.errorHandlingEnabled,
+    hangTrackingEnabled: next.hangTrackingEnabled,
+    hangThresholdMs: next.hangThresholdMs,
+    resourceSampleIntervalMs: next.resourceSampleIntervalMs,
+    networkTrackingEnabled: next.networkTrackingEnabled,
+    networkErrorBodiesEnabled: next.networkErrorBodiesEnabled,
+    networkResponseBodies: next.networkResponseBodies ?? base.networkResponseBodies,
+    networkFullUrls: next.networkFullUrls,
+    ignoreUrls: next.ignoreUrls,
+    sessionTimeoutMs: next.sessionTimeoutMs,
+    beforeSend: next.beforeSend ?? base.beforeSend,
+    flushIntervalMs: next.flushIntervalMs,
+  );
 
   Future<EnvelopeContext> _buildContext(String? environment) async {
     final app = _appInfo;
@@ -390,11 +398,7 @@ class ObservabilityClient {
       ),
       user: _user == null
           ? null
-          : UserContext(
-              id: _user!.id,
-              phone: _user!.phone,
-              segment: _user!.segment,
-            ),
+          : UserContext(id: _user!.id, phone: _user!.phone, segment: _user!.segment),
     );
   }
 
@@ -614,15 +618,13 @@ class ObservabilityClient {
         version: app['version'] is String ? app['version']! as String : '0.0.0',
         build: app['build'] is String ? app['build']! as String : '0',
         bundleId: app['bundleId'] is String ? app['bundleId'] as String : null,
-        environment:
-            app['environment'] is String ? app['environment']! as String : 'production',
+        environment: app['environment'] is String ? app['environment']! as String : 'production',
       ),
       device: DeviceContext(
         platform: device['platform'] is String ? device['platform']! as String : 'android',
         osVersion: device['osVersion'] is String ? device['osVersion']! as String : '',
         model: device['model'] is String ? device['model'] as String : null,
-        manufacturer:
-            device['manufacturer'] is String ? device['manufacturer'] as String : null,
+        manufacturer: device['manufacturer'] is String ? device['manufacturer'] as String : null,
         isEmulator: device['isEmulator'] is bool ? device['isEmulator'] as bool : null,
         locale: device['locale'] is String ? device['locale'] as String : null,
       ),
@@ -657,16 +659,17 @@ class ObservabilityClient {
     );
     if (!name.startsWith(internalEventPrefix)) {
       _addBreadcrumb(
-        Breadcrumb(
-          timestamp: _now(),
-          category: 'event',
-          message: options?.displayName ?? name,
-        ),
+        Breadcrumb(timestamp: _now(), category: 'event', message: options?.displayName ?? name),
       );
     }
   }
 
-  void recordMetric(String name, double valueMs, {String? routeName, Map<String, Object?>? params}) {
+  void recordMetric(
+    String name,
+    double valueMs, {
+    String? routeName,
+    Map<String, Object?>? params,
+  }) {
     if (!_dispatching) return;
     _enqueue(
       MetricItem(
@@ -725,6 +728,15 @@ class ObservabilityClient {
     return tracker.trackedHttpClient();
   }
 
+  /// Records one HTTP request observed outside the SDK's own client —
+  /// typically from a dio or `package:http` interceptor. See the example
+  /// app's dio interceptor for the full pattern.
+  void recordRequest(CompletedRequest request) => _network?.record(request);
+
+  /// The base URL of this app's own ingest endpoint, so interceptors can skip
+  /// requests the SDK makes itself.
+  String? get ingestEndpoint => _config?.endpoint;
+
   // MARK: Navigation
 
   /// Installs the NavigatorObserver-based tracker. Call once.
@@ -739,7 +751,12 @@ class ObservabilityClient {
             if (metric.route.params != null) 'routeParams': metric.route.params,
             if (metric.isAppLaunch != null) 'isAppLaunch': metric.isAppLaunch,
           };
-          recordMetric(metric.name, metric.valueMs, routeName: metric.route.routeName, params: params);
+          recordMetric(
+            metric.name,
+            metric.valueMs,
+            routeName: metric.route.routeName,
+            params: params,
+          );
         },
         onRouteChange: (route) {
           _addBreadcrumb(
@@ -752,8 +769,20 @@ class ObservabilityClient {
     return _navigation!;
   }
 
+  Completer<void>? _startSignal;
+
   void _scheduleAfterFrame(void Function() callback) {
-    scheduleMicrotask(callback);
+    final signal = _startSignal;
+    unawaited(() async {
+      // The startup collector learns its process start from the native layer
+      // asynchronously; measuring the first screen before that lands would
+      // record a nonsensical duration, so wait for start() to finish.
+      if (signal != null) await signal.future;
+      // Then wait for a real frame: the duration must include the first
+      // paint of the pushed screen, not just the synchronous push.
+      await WidgetsBinding.instance.endOfFrame;
+      callback();
+    }());
   }
 
   // MARK: Time to interactive
@@ -827,16 +856,12 @@ class ObservabilityClient {
     switch (state) {
       case AppStateStatus.paused || AppStateStatus.hidden || AppStateStatus.detached:
         logEvent(r'$app.background', options: const LogEventOptions(severity: 'debug'));
-        _addBreadcrumb(
-          Breadcrumb(timestamp: _now(), category: 'app_state', message: 'background'),
-        );
+        _addBreadcrumb(Breadcrumb(timestamp: _now(), category: 'app_state', message: 'background'));
         _sessions?.onBackground();
         unawaited(flush());
       case AppStateStatus.resumed:
         _sessions?.onForeground();
-        _addBreadcrumb(
-          Breadcrumb(timestamp: _now(), category: 'app_state', message: 'foreground'),
-        );
+        _addBreadcrumb(Breadcrumb(timestamp: _now(), category: 'app_state', message: 'foreground'));
         logEvent(r'$app.foreground', options: const LogEventOptions(severity: 'debug'));
       case AppStateStatus.inactive:
         break;
@@ -862,8 +887,10 @@ class ObservabilityClient {
     final connected = state.networkConnected;
     if (connected == null || connected == _lastNetworkConnected) return;
     _lastNetworkConnected = connected;
-    logEvent(connected ? r'$net.online' : r'$net.offline',
-        options: const LogEventOptions(severity: 'debug'));
+    logEvent(
+      connected ? r'$net.online' : r'$net.offline',
+      options: const LogEventOptions(severity: 'debug'),
+    );
   }
 
   void _installHangWatchdog(int thresholdMs) {
@@ -910,11 +937,7 @@ class ObservabilityClient {
       ),
     );
     _addBreadcrumb(
-      Breadcrumb(
-        timestamp: _now(),
-        category: 'app_state',
-        message: 'hang ~$seconds s',
-      ),
+      Breadcrumb(timestamp: _now(), category: 'app_state', message: 'hang ~$seconds s'),
     );
   }
 
@@ -943,12 +966,11 @@ class ObservabilityClient {
         severity: 'debug',
         attributes: {
           ...state.toJson(),
-          if (frames != null)
-            ...{
-              'frames.slow': frames.slowFrames,
-              'frames.frozen': frames.frozenFrames,
-              'frames.delayMs': frames.totalDelayMs.round(),
-            },
+          if (frames != null) ...{
+            'frames.slow': frames.slowFrames,
+            'frames.frozen': frames.frozenFrames,
+            'frames.delayMs': frames.totalDelayMs.round(),
+          },
           if (_queue != null) 'queue.items': _queue!.length,
         },
       ),
@@ -983,7 +1005,9 @@ class ObservabilityClient {
         installationId: context.installationId,
         app: context.app,
         device: context.device,
-        user: next == null ? null : UserContext(id: next.id, phone: next.phone, segment: next.segment),
+        user: next == null
+            ? null
+            : UserContext(id: next.id, phone: next.phone, segment: next.segment),
       );
       _syncCrashContext(immediate: true);
     }
@@ -1022,9 +1046,11 @@ class ObservabilityClient {
     if (queue.length >= _defaults.flushAtItems) unawaited(flush());
   }
 
-  Future<void> flush() async {
+  Future<FlushResult> flush() async {
     await _checkNetworkTransition();
-    await _transport?.flush();
+    final transport = _transport;
+    if (transport == null) return FlushResult.empty;
+    return transport.flush();
   }
 
   void addBreadcrumb({
@@ -1064,6 +1090,7 @@ class ObservabilityClient {
       };
       bridge.setCrashContext(convert.jsonEncode(crashContext));
     }
+
     if (immediate) {
       _crashContextTimer?.cancel();
       write();
@@ -1113,22 +1140,22 @@ class _QueueStorageAdapter implements QueueStorage {
 /// Coerces attribute maps into the JSON shape the protocol accepts: scalars,
 /// lists and maps of scalars, one level of nesting.
 Map<String, Object?> _jsonObject(Map<String, Object?> values) => {
-      for (final entry in values.entries)
-        entry.key: switch (entry.value) {
-          null || bool _ || num _ || String _ => entry.value,
-          List<Object?>() => [
-              for (final item in entry.value! as List<Object?>)
-                if (item is num || item is String || item is bool) item,
-            ],
-          Map<Object?, Object?>() => {
-              for (final nested in (entry.value! as Map<Object?, Object?>).entries)
-                if (nested.key is String &&
-                    (nested.value is num || nested.value is String || nested.value is bool))
-                  nested.key as String: nested.value,
-            },
-          _ => entry.value.toString(),
-        },
-    };
+  for (final entry in values.entries)
+    entry.key: switch (entry.value) {
+      null || bool _ || num _ || String _ => entry.value,
+      List<Object?>() => [
+        for (final item in entry.value! as List<Object?>)
+          if (item is num || item is String || item is bool) item,
+      ],
+      Map<Object?, Object?>() => {
+        for (final nested in (entry.value! as Map<Object?, Object?>).entries)
+          if (nested.key is String &&
+              (nested.value is num || nested.value is String || nested.value is bool))
+            nested.key as String: nested.value,
+      },
+      _ => entry.value.toString(),
+    },
+};
 
 /// Adds device-health params of an automatic TTI payload.
 void addDeviceParams(Map<String, Object?> params, DeviceStateSnapshot state) {

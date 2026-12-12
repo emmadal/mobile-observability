@@ -64,14 +64,17 @@ class NavigationTracker extends NavigatorObserver {
     if (focused == null) return;
     final isNewRoute = !_seenRouteKeys.contains(focused.key);
     final isAppLaunch = _focused == null;
-    final startedAt = isAppLaunch ? options.launchStart() : options.now();
+    // The app-launch start (OS process start) is learned asynchronously by
+    // the client, so it is resolved when the metric is emitted, not now.
+    final startedAt = isAppLaunch ? _appLaunchSentinel : options.now();
     if (isNewRoute) _seenRouteKeys.add(focused.key);
     _focused = focused;
     _focusStartedAt[focused.key] = startedAt;
     options.onRouteChange(focused);
 
     options.scheduleAfterFrame(() {
-      final valueMs = (options.now() - startedAt).clamp(0, 1 << 40).toDouble();
+      final start = startedAt == _appLaunchSentinel ? options.launchStart() : startedAt;
+      final valueMs = (options.now() - start).clamp(0, 1 << 40).toDouble();
       options.onMetric(
         ScreenMetric(
           name: isNewRoute ? 'navigation.cold_ttr' : 'navigation.warm_ttr',
@@ -82,6 +85,9 @@ class NavigationTracker extends NavigatorObserver {
       );
     });
   }
+
+  /// Marker for a start that `launchStart()` resolves later.
+  static const int _appLaunchSentinel = -1;
 
   FocusedRoute? _focusedRouteOf(Route<dynamic> route) {
     final name = route.settings.name;
@@ -108,8 +114,9 @@ class NavigationTracker extends NavigatorObserver {
     final route = _focused;
     if (route == null) return false;
     if (routeName != null && route.routeName != routeName) return false;
-    final startedAt = _focusStartedAt[route.key];
+    var startedAt = _focusStartedAt[route.key];
     if (startedAt == null) return false;
+    if (startedAt == _appLaunchSentinel) startedAt = options.launchStart();
     final recordKey = '${route.key}@$startedAt';
     if (!_interactiveRecorded.add(recordKey)) return false;
     final valueMs = (options.now() - startedAt).clamp(0, 1 << 40).toDouble();

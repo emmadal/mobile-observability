@@ -158,16 +158,14 @@ class NetworkTracker {
 
   /// `{ url }` with the redacted full URL when full URLs are on, `null`
   /// otherwise.
-  String? fullUrl(String url) =>
-      options.fullUrls ? redactUrl(url, Limits.maxUrlLength) : null;
+  String? fullUrl(String url) => options.fullUrls ? redactUrl(url, Limits.maxUrlLength) : null;
 
   /// Summary of requests that finished in [from, to], for
   /// time-to-interactive params.
   RequestSummary? summarize(int from, int to) {
     final inWindow = _recent
         .where(
-          (request) =>
-              request.startedAt >= from && request.startedAt + request.durationMs <= to,
+          (request) => request.startedAt >= from && request.startedAt + request.durationMs <= to,
         )
         .toList();
     if (inWindow.isEmpty) return null;
@@ -324,7 +322,36 @@ class _TrackedHttpClientRequest implements io.HttpClientRequest {
       tracker.record(_failed('network error'));
       rethrow;
     }
+    // Without body capture the request is complete the moment the headers
+    // arrive: record it now, whatever the app does with the body (drain,
+    // ignore it). `bytesReceived` uses Content-Length when the server sends
+    // one, exactly like the React Native SDK's fetch tracking.
+    if (!tracker.keepsBody(response.statusCode)) {
+      _recordFromHeaders(response);
+      return response;
+    }
     return _TrackedHttpClientResponse(delegate: response, request: this);
+  }
+
+  void _recordFromHeaders(io.HttpClientResponse response) {
+    final now = tracker.options.now();
+    final sanitized = sanitizeUrl(url);
+    final length = response.contentLength;
+    tracker.record(
+      CompletedRequest(
+        method: method,
+        host: sanitized.host,
+        path: sanitized.path,
+        url: tracker.fullUrl(url),
+        statusCode: response.statusCode,
+        startedAt: startedAt,
+        durationMs: (now - startedAt).clamp(0, 1 << 40),
+        bytesReceived: length >= 0 ? length : null,
+        timeToFirstByteMs: (now - startedAt).clamp(0, 1 << 40),
+        contentType: response.headers.value(io.HttpHeaders.contentTypeHeader),
+        traceId: traceId,
+      ),
+    );
   }
 
   CompletedRequest _failed(String kind) {
@@ -369,29 +396,69 @@ class _TrackedHttpClientRequest implements io.HttpClientRequest {
   void writeCharCode(int charCode) => delegate.writeCharCode(charCode);
 
   @override
-  void addError(Object error, [StackTrace? stackTrace]) =>
-      delegate.addError(error, stackTrace);
+  void addError(Object error, [StackTrace? stackTrace]) => delegate.addError(error, stackTrace);
 
   @override
   Future<void> flush() => delegate.flush();
 
   @override
-  void abort([Object? exception, StackTrace? stackTrace]) =>
-      delegate.abort(exception, stackTrace);
+  void abort([Object? exception, StackTrace? stackTrace]) => delegate.abort(exception, stackTrace);
 
   @override
   dynamic noSuchMethod(Invocation invocation) => delegate.noSuchMethod(invocation);
 }
 
 class _TrackedHttpClientResponse extends Stream<List<int>> implements io.HttpClientResponse {
-  _TrackedHttpClientResponse({required this.delegate, required this.request});
+  _TrackedHttpClientResponse._(this.delegate, this.request) {
+    // Backpressure: pausing the app's stream pauses the real response. The
+    // closures defer reading `_subscription`, assigned below.
+    _controller = StreamController<List<int>>(
+      onPause: () => _subscription.pause(),
+      onResume: () => _subscription.resume(),
+      onCancel: () {
+        // The app abandoned the body; keep draining it so the request is
+        // still recorded, but stop feeding the canceled controller.
+        _appCancelled = true;
+        return Future<void>.value();
+      },
+    );
+    // The SDK subscribes to the real response immediately and records the
+    // request when it completes, however the app consumes the body (drain,
+    // plain listen, or never reading it at all). The app reads the body
+    // through [_controller], which replays and forwards the same chunks.
+    _subscription = delegate.listen(
+      (chunk) {
+        _readBytes += chunk.length;
+        if (_chunks.length <= _maxBodyReadBytes) _chunks.add(chunk);
+        if (!_appCancelled) _controller.add(chunk);
+      },
+      onError: _controller.addError,
+      onDone: () {
+        _controller.close();
+        _record();
+      },
+      // The controller propagates the app's backpressure itself.
+      cancelOnError: false,
+    );
+  }
+
+  factory _TrackedHttpClientResponse({
+    required io.HttpClientResponse delegate,
+    required _TrackedHttpClientRequest request,
+  }) => _TrackedHttpClientResponse._(delegate, request);
 
   final io.HttpClientResponse delegate;
   final _TrackedHttpClientRequest request;
+  final _chunks = BytesBuilder();
+  late final StreamController<List<int>> _controller;
+  // Lives as long as the response; it is never cancelled by us.
+  // ignore: cancel_subscriptions
+  late final StreamSubscription<List<int>> _subscription;
+  int _readBytes = 0;
+  bool _recorded = false;
+  bool _appCancelled = false;
 
   NetworkTracker get _tracker => request.tracker;
-
-  bool _recorded = false;
 
   @override
   StreamSubscription<List<int>> listen(
@@ -399,30 +466,24 @@ class _TrackedHttpClientResponse extends Stream<List<int>> implements io.HttpCli
     Function? onError,
     void Function()? onDone,
     bool? cancelOnError,
-  }) {
-    final chunks = BytesBuilder();
-    return delegate.listen(
-      chunks.add,
-      onError: onError,
-      onDone: () {
-        _record(chunks.takeBytes());
-        if (onDone != null) onDone();
-      },
-      cancelOnError: cancelOnError ?? false,
-    );
-  }
+  }) => _controller.stream.listen(
+    onData,
+    onError: onError,
+    onDone: onDone,
+    cancelOnError: cancelOnError ?? false,
+  );
 
-  void _record(List<int> bodyBytes) {
+  void _record() {
     if (_recorded) return;
     _recorded = true;
     final now = _tracker.options.now();
     final sanitized = sanitizeUrl(request.url);
     final contentType = delegate.headers.value(io.HttpHeaders.contentTypeHeader);
     final status = delegate.statusCode;
-    final captured =
-        _tracker.keepsBody(status) && _isReadableBody(contentType) && bodyBytes.length <= _maxBodyReadBytes
-            ? _redactedBody(bodyBytes)
-            : null;
+    final bodyBytes = _chunks.takeBytes();
+    final captured = _isReadableBody(contentType) && bodyBytes.isNotEmpty
+        ? _redactedBody(bodyBytes)
+        : null;
     _tracker.record(
       CompletedRequest(
         method: request.method,
@@ -432,7 +493,7 @@ class _TrackedHttpClientResponse extends Stream<List<int>> implements io.HttpCli
         statusCode: status,
         startedAt: request.startedAt,
         durationMs: (now - request.startedAt).clamp(0, 1 << 40),
-        bytesReceived: bodyBytes.length,
+        bytesReceived: _readBytes,
         timeToFirstByteMs: (now - request.startedAt).clamp(0, 1 << 40),
         contentType: contentType,
         responseBody: captured,
@@ -483,6 +544,5 @@ bool _isReadableBody(String? contentType) {
   return _textContentType.hasMatch(contentType) && !_streamContentType.hasMatch(contentType);
 }
 
-final _textContentType =
-    RegExp(r'json|text|xml|html|x-www-form-urlencoded', caseSensitive: false);
+final _textContentType = RegExp(r'json|text|xml|html|x-www-form-urlencoded', caseSensitive: false);
 final _streamContentType = RegExp(r'event-stream', caseSensitive: false);

@@ -7,16 +7,27 @@ import 'package:flutter/widgets.dart';
 
 import 'package:mobile_observability/core/client.dart';
 import 'package:mobile_observability/core/singleton_interface.dart';
+import 'package:mobile_observability/network/network_tracker.dart' show CompletedRequest;
 import 'package:mobile_observability/performance/navigation.dart';
+import 'package:mobile_observability/transport/transport.dart' show FlushResult;
 
 export 'core/client.dart'
     show CaptureContext, LogEventOptions, MarkInteractiveOptions, ObserveConfig, ObserveUser;
+export 'core/ids.dart' show traceId, traceparent;
+export 'core/redact.dart' show redactUrl;
+export 'network/network_tracker.dart' show CompletedRequest, sanitizeUrl;
+export 'protocol/constants.dart' show Limits;
 export 'performance/navigation.dart' show NavigationTracker;
+export 'transport/transport.dart' show FlushResult;
 
 /// Imperative API, mirroring `Observe` from the React Native SDK.
 abstract final class Observe {
   /// Configure before the first frame renders, e.g. at the top of `main()`.
   static void configure(ObserveConfig config) {
+    // configure() creates the MethodChannel bridge, which registers a call
+    // handler; that requires an initialized binding, and calling configure
+    // before runApp is the documented pattern, so guarantee it here.
+    WidgetsFlutterBinding.ensureInitialized();
     debugPrintShim = debugPrint;
     getClient().configure(config);
   }
@@ -41,8 +52,9 @@ abstract final class Observe {
   static void markInteractive({MarkInteractiveOptions? options}) =>
       getClient().markInteractive(options: options);
 
-  /// Sends everything queued now.
-  static Future<void> dispatchEvents() => getClient().flush();
+  /// Sends everything queued now; the result says whether it was sent,
+  /// backed off, dropped or nothing was queued.
+  static Future<FlushResult> dispatchEvents() => getClient().flush();
 
   /// Identifies the signed-in user on the current session and everything
   /// after it; null clears it (sign-out). `phone` and `segment` are optional.
@@ -63,6 +75,15 @@ abstract final class Observe {
   /// A dart:io `HttpClient` whose requests are recorded and shown on the
   /// dashboard.
   static HttpClient httpClient() => getClient().httpClient();
+
+  /// Records one HTTP request observed outside the SDK's own client —
+  /// typically from a dio or `package:http` interceptor.
+  static void recordRequest(CompletedRequest request) =>
+      getClient().recordRequest(request);
+
+  /// The base URL of this app's own ingest endpoint, so interceptors can
+  /// skip requests the SDK makes itself.
+  static String? get ingestEndpoint => getClient().ingestEndpoint;
 
   /// The NavigatorObserver to put in `MaterialApp.navigatorObservers` for
   /// per-screen metrics.
