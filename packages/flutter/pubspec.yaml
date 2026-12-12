@@ -1,0 +1,32 @@
+name: mobile_observability
+description: >-
+  Crash reporting, error grouping, startup/screen performance and network
+  monitoring for Flutter apps, powered by the mobile-observability platform.
+version: 0.1.0
+homepage: https://github.com/emmadal/mobile-observability
+repository: https://github.com/emmadal/mobile-observability/tree/main/packages/flutter
+issue_tracker: https://github.com/emmadal/mobile-observability/issues
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+  flutter: ">=3.24.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  meta: ^1.15.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  mocktail: ^1.0.4
+
+flutter:
+  plugin:
+    platforms:
+      ios:
+        pluginClass: MobileObservabilityPlugin
+      android:
+        package: dev.mobileobservability.flutter
+        pluginClass: MobileObservabilityPlugin
