@@ -66,3 +66,16 @@ test('settings sections each have their own page', async ({ page }) => {
     await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible();
   }
 });
+
+test('the audit log groups entries by day', async ({ page }) => {
+  await page.goto('/settings/audit');
+  await expect(page.getByRole('heading', { name: 'Audit log' })).toBeVisible();
+  const today = page.getByRole('region', { name: 'Today' });
+  await expect(today.getByText('Signed in').first()).toBeVisible();
+  await page.getByRole('combobox', { name: 'Filter by action' }).click();
+  await page.getByRole('option', { name: 'Signed in' }).click();
+  await expect(page).toHaveURL(/logAction=user\.sign_in/);
+  await expect(
+    page.getByRole('region', { name: 'Today' }).getByText('Signed in').first(),
+  ).toBeVisible();
+});

@@ -38,6 +38,7 @@ export function AuditFilters({
   function hrefWithout(...keys: string[]): string {
     const params = new URLSearchParams(searchParams.toString());
     for (const key of keys) params.delete(key);
+    params.delete('logCursor');
     return `/settings/audit?${params.toString()}`;
   }
 
@@ -45,10 +46,21 @@ export function AuditFilters({
     const params = new URLSearchParams(searchParams.toString());
     if (value) params.set(key, value);
     else params.delete(key);
+    // A new filter starts from the newest entries.
+    params.delete('logCursor');
     router.push(`/settings/audit?${params.toString()}`);
   }
 
   const groups = [...new Set(AUDIT_ACTIONS.map((action) => action.group))];
+  // Base UI shows an item's label in the trigger only when it knows the items.
+  const actionItems = [
+    { value: 'all', label: 'All actions' },
+    ...AUDIT_ACTIONS.map((action) => ({ value: action.id as string, label: action.label })),
+  ];
+  const actorItems = [
+    { value: 'all', label: 'Everyone' },
+    ...actors.map((actor) => ({ value: actor.actorId ?? 'unknown', label: actor.actorEmail })),
+  ];
 
   if (!isClient) {
     const actor = actors.find((item) => item.actorId === selectedActor)?.actorEmail;
@@ -78,6 +90,7 @@ export function AuditFilters({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Select
+        items={actionItems}
         value={selectedAction ?? 'all'}
         onValueChange={(value) => setParam('logAction', !value || value === 'all' ? '' : value)}
       >
@@ -100,6 +113,7 @@ export function AuditFilters({
       </Select>
 
       <Select
+        items={actorItems}
         value={selectedActor ?? 'all'}
         onValueChange={(value) => setParam('logActor', !value || value === 'all' ? '' : value)}
       >
