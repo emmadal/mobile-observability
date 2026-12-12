@@ -271,4 +271,49 @@ void main() {
         .toList();
     expect(sessions.length, greaterThanOrEqualTo(sessionCountBefore + 1));
   });
+  test('rage taps become one \$ui.rage_tap event and a user breadcrumb', () async {
+    final (client, _, server) = await make();
+    addTearDown(client.close);
+    for (var index = 0; index < 4; index += 1) {
+      client.onTouch(150, 320);
+    }
+    client.captureError(StateError('pay button dead'));
+    await client.flush();
+    final items = server.envelopes
+        .expand((envelope) => envelope['items']! as List)
+        .whereType<Map<String, Object?>>()
+        .toList();
+    final rage = items.where((item) => item['name'] == r'$ui.rage_tap').toList();
+    expect(rage, hasLength(1));
+    expect(rage.single['severity'], 'warn');
+    expect((rage.single['attributes']! as Map)['taps'], 3);
+    expect((rage.single['attributes']! as Map)['x'], 150);
+    final error = items.firstWhere((item) => item['type'] == 'error');
+    final crumbs = (error['breadcrumbs']! as List).cast<Map<String, Object?>>();
+    expect(
+      crumbs.any((crumb) => crumb['category'] == 'user' && crumb['message'] == 'Rage tap: 3 taps'),
+      isTrue,
+    );
+  });
+
+  test('rage tap tracking can be turned off', () async {
+    final (client, _, server) = await make(
+      override: const ObserveConfig(
+        apiKey: 'key-1',
+        endpoint: 'https://obs.example.com',
+        flushIntervalMs: 60000,
+        rageTapTrackingEnabled: false,
+      ),
+    );
+    addTearDown(client.close);
+    for (var index = 0; index < 5; index += 1) {
+      client.onTouch(10, 10);
+    }
+    await client.flush();
+    final names = server.envelopes
+        .expand((envelope) => envelope['items']! as List)
+        .whereType<Map<String, Object?>>()
+        .map((item) => item['name']);
+    expect(names.contains(r'$ui.rage_tap'), isFalse);
+  });
 }

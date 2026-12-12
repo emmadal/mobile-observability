@@ -3,6 +3,20 @@
 All notable changes to `@mobile-observability/protocol`. Each section is also
 published as the GitHub release for its `protocol-v<version>` tag.
 
+## 0.5.0
+
+### Added
+
+- `INTERNAL_EVENTS`: the names of the internal `event` items both SDKs send
+  and the dashboard reads: `$ui.rage_tap`, `$net.offline`, `$net.online`,
+  `$app.background`, `$app.foreground` and `$device.health`.
+- `RAGE_TAP`: the shared rage-tap rule (3 taps within 1 s inside a 32-point
+  radius), so the React Native and Flutter SDKs detect the same thing.
+
+### Compatibility
+
+- Constants only: no schema change, the schema version stays `1`.
+
 ## 0.4.0
 
 ### Added

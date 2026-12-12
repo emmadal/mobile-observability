@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.0
+
+- **Rage taps.** Three or more taps within one second on one spot send one
+  `$ui.rage_tap` event per burst, with the screen, the tap count and the
+  position, plus a `user` breadcrumb for the next error. `Observe.setup()`
+  listens on the global pointer route, outside the gesture arena, so the app
+  handles touches exactly as before. Same rule as the React Native SDK. Turn
+  it off with `rageTapTrackingEnabled: false`.
+- `InternalEvents` and `RageTapRule` constants mirror the protocol package.
+
 ## 0.1.0
 
 Initial release: the Flutter counterpart of `@mobile-observability/react-native`,

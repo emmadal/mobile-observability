@@ -2,11 +2,13 @@ import {
   type BreadcrumbInput,
   type ErrorKind,
   INGEST_PATHS,
+  INTERNAL_EVENTS,
   type ItemInput,
   type MetricName,
   sanitizeUrl,
 } from '@mobile-observability/protocol';
 import { normalizeError } from '../errors/normalize';
+import { type RageTap, RageTapDetector } from '../frustration/rage-tap';
 import type { DeviceStateSnapshot } from '../native/types';
 import {
   type CompletedRequest,
@@ -41,7 +43,7 @@ import type { AppStateStatus, PlatformAdapter } from './platform';
 import { redactSensitive } from './redact';
 import { type CrashContext, convertPendingReport, type JsFatalReport } from './reports';
 
-export const SDK_INFO = { name: '@mobile-observability/react-native', version: '0.4.0' } as const;
+export const SDK_INFO = { name: '@mobile-observability/react-native', version: '0.5.0' } as const;
 
 const DEFAULTS = {
   sampleRate: 1,
@@ -54,6 +56,7 @@ const DEFAULTS = {
   networkTrackingEnabled: true,
   networkErrorBodiesEnabled: false,
   networkFullUrls: false,
+  rageTapTrackingEnabled: true,
   sessionTimeoutMs: 30_000,
   flushIntervalMs: 10_000,
   flushAtItems: 50,
@@ -79,6 +82,7 @@ export class ObservabilityClient {
   private network: NetworkTracker | null = null;
   private navigation: NavigationTracker | null = null;
   private hangWatchdog: HangWatchdog | null = null;
+  private rageTaps: RageTapDetector | null = null;
   private appStateStatus: AppStateStatus = 'active';
   private user: ObserveUser | undefined;
   private flushTimer: ReturnType<typeof setInterval> | null = null;
@@ -205,6 +209,9 @@ export class ObservabilityClient {
 
     this.cleanups.push(this.platform.appState.subscribe((state) => this.onAppStateChange(state)));
     if (config.hangTrackingEnabled) this.installHangWatchdog(config.hangThresholdMs);
+    if (config.rageTapTrackingEnabled) {
+      this.rageTaps = new RageTapDetector({ onRageTap: (tap) => this.reportRageTap(tap) });
+    }
     if (config.resourceSampleIntervalMs && config.resourceSampleIntervalMs > 0)
       this.installResourceSampler(config.resourceSampleIntervalMs);
     const warm = native.addWarmLaunchListener((durationMs) =>
@@ -578,14 +585,14 @@ export class ObservabilityClient {
     this.appStateStatus = state;
     this.checkNetworkTransition();
     if (state === 'background') {
-      this.logEvent('$app.background', { severity: 'debug' });
+      this.logEvent(INTERNAL_EVENTS.background, { severity: 'debug' });
       this.addBreadcrumb({ category: 'app_state', message: 'background' });
       this.sessions?.onBackground();
       void this.flush();
     } else if (state === 'active') {
       this.sessions?.onForeground();
       this.addBreadcrumb({ category: 'app_state', message: 'foreground' });
-      this.logEvent('$app.foreground', { severity: 'debug' });
+      this.logEvent(INTERNAL_EVENTS.foreground, { severity: 'debug' });
     }
   }
 
@@ -607,7 +614,7 @@ export class ObservabilityClient {
       const state = safeCall(() => native.getDeviceState(), null);
       const frames = safeCall(() => native.getFrameStats(), null);
       if (!state && !frames) return;
-      this.logEvent('$device.health', {
+      this.logEvent(INTERNAL_EVENTS.deviceHealth, {
         severity: 'debug',
         attributes: {
           ...(state ?? {}),
@@ -645,7 +652,9 @@ export class ObservabilityClient {
     const first = this.lastNetworkConnected === null;
     this.lastNetworkConnected = connected;
     if (first && connected) return;
-    this.logEvent(connected ? '$net.online' : '$net.offline', { severity: 'debug' });
+    this.logEvent(connected ? INTERNAL_EVENTS.online : INTERNAL_EVENTS.offline, {
+      severity: 'debug',
+    });
   }
 
   private installHangWatchdog(thresholdMs: number | undefined): void {
@@ -689,6 +698,39 @@ export class ObservabilityClient {
     };
     this.enqueue(event);
     this.addBreadcrumb({ category: 'app_state', message: `hang ~${seconds} s` });
+  }
+
+  // MARK: Frustration
+
+  /**
+   * Called by ObserveRoot for every touch start, in the capture phase and
+   * without claiming the touch. Coordinates are window points.
+   */
+  onTouch(x: number, y: number): void {
+    if (!this.dispatching || this.appStateStatus === 'background') return;
+    this.rageTaps?.tap(x, y, this.platform.now());
+  }
+
+  /** One `$ui.rage_tap` event per burst, plus a breadcrumb for the next error. */
+  private reportRageTap(tap: RageTap): void {
+    const routeName = this.navigation?.currentRoute?.routeName;
+    this.logEvent(INTERNAL_EVENTS.rageTap, {
+      severity: 'warn',
+      displayName: 'Rage tap',
+      attributes: {
+        taps: tap.taps,
+        x: tap.x,
+        y: tap.y,
+        durationMs: tap.durationMs,
+        ...(routeName ? { routeName } : {}),
+      },
+    });
+    this.addBreadcrumb({
+      category: 'user',
+      level: 'warning',
+      message: `Rage tap: ${tap.taps} taps${routeName ? ` on ${routeName}` : ''}`,
+      data: { x: tap.x, y: tap.y },
+    });
   }
 
   // MARK: User

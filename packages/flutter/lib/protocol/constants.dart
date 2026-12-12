@@ -78,6 +78,27 @@ const breadcrumbCategories = <String>[
 /// Internal SDK events use this prefix and are hidden from the Events page.
 const internalEventPrefix = r'$';
 
+/// Internal events both SDKs send as `event` items, read by the dashboard
+/// (journeys, connectivity, frustration). Names are part of the protocol.
+abstract final class InternalEvents {
+  /// Repeated taps on one spot: the user hammered something that did not
+  /// answer.
+  static const rageTap = r'$ui.rage_tap';
+  static const offline = r'$net.offline';
+  static const online = r'$net.online';
+  static const background = r'$app.background';
+  static const foreground = r'$app.foreground';
+  static const deviceHealth = r'$device.health';
+}
+
+/// A rage tap: at least [minTaps] taps within [windowMs], each within
+/// [radius] logical pixels of the first tap of the burst.
+abstract final class RageTapRule {
+  static const minTaps = 3;
+  static const windowMs = 1000;
+  static const radius = 32.0;
+}
+
 /// Paths of the ingest API, under the project endpoint.
 abstract final class IngestPaths {
   static const envelope = '/api/v1/envelope';

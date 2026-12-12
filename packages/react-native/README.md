@@ -60,7 +60,7 @@ export default ObserveRoot.wrap(RootLayout);
 
 Call `Observe.configure()` at module scope: once the root has mounted it throws. The same options can live in `app.json` under `expo.extra.observability`.
 
-Useful options: `sampleRate` (0 to 1, decided once per installation), `environment`, `beforeSend` (edit or drop an error), `ignoreUrls`, `sessionTimeoutMs`, `dispatchInDebug` (debug builds send nothing unless `true`), `enabled`. Collection toggles: `errorHandlingEnabled`, `networkTrackingEnabled`, `networkResponseBodies` (`'off'` by default, `'errors'` or `'all'`) and `networkFullUrls` (default `false`, see [Network requests](#network-requests)), `hangTrackingEnabled` (with `hangThresholdMs`, default 2000) and `resourceSampleIntervalMs` (default 300000, `0` disables).
+Useful options: `sampleRate` (0 to 1, decided once per installation), `environment`, `beforeSend` (edit or drop an error), `ignoreUrls`, `sessionTimeoutMs`, `dispatchInDebug` (debug builds send nothing unless `true`), `enabled`. Collection toggles: `errorHandlingEnabled`, `networkTrackingEnabled`, `networkResponseBodies` (`'off'` by default, `'errors'` or `'all'`) and `networkFullUrls` (default `false`, see [Network requests](#network-requests)), `hangTrackingEnabled` (with `hangThresholdMs`, default 2000), `rageTapTrackingEnabled` (default `true`) and `resourceSampleIntervalMs` (default 300000, `0` disables).
 
 ## What it records
 
@@ -69,7 +69,8 @@ Useful options: `sampleRate` (0 to 1, decided once per installation), `environme
 - **Performance**: cold and warm launch, bundle load, time to first render and time to interactive, plus slow/frozen frame counters and device state (battery, thermal, low power mode) sampled every five minutes as `$device.health` events.
 - **Network**: `XMLHttpRequest` and the native `fetch` (expo/fetch), with status, timing, sizes, **time to first byte** and the **connection type** (wifi, cellular…). Query strings are stripped and paths are templated (`/items/:id`). Every request gets a fresh **W3C trace id** injected as a `traceparent` header, so mobile requests join their backend traces. A request that got no response keeps its failure kind (network error, timeout, aborted) and the platform's message; an error response can keep its body (opt-in).
 - **Events**: `Observe.logEvent(name, { attributes, body, severity, displayName })`.
-- **Offline**: connectivity transitions are recorded as `$net.offline` / `$net.online` events, and envelopes queue while offline.
+- **Offline**: connectivity transitions are recorded as `$net.offline` / `$net.online` events, and envelopes queue while offline. The dashboard's Connectivity page turns them into time offline per session.
+- **Frustration**: three or more taps within one second on one spot send a `$ui.rage_tap` event with the screen and the tap count, plus a breadcrumb. `ObserveRoot` listens in the capture phase and never claims the touch.
 
 ## Identify users
 

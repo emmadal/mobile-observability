@@ -27,6 +27,11 @@ from iOS, Android and React Native apps alike.
   on device, in attributes, bodies and URLs.
 - **Offline queue** — items persist on disk and survive restarts; uploads are
   gzip-compressed with exponential backoff and poison-batch dropping.
+  Connectivity transitions are recorded as `$net.offline` / `$net.online`
+  events, which the dashboard turns into time offline per session.
+- **Rage taps** — three or more taps within one second on one spot send a
+  `$ui.rage_tap` event with the screen and the tap count, plus a breadcrumb.
+  The SDK observes the global pointer route and never handles the touch.
 
 ## Getting started
 
@@ -100,6 +105,7 @@ final response = await client.postUrl(Uri.parse('https://api.example.com/v1/x'))
 | `networkFullUrls`          | `false`      | Send the full URL (credentials redacted).                                                   |
 | `ignoreUrls`               | `[]`         | Substring or `RegExp` list of URLs to skip.                                                 |
 | `hangThresholdMs`          | `2000`       | Frozen-frame duration reported as a hang.                                                   |
+| `rageTapTrackingEnabled`   | `true`       | Report 3+ taps within 1 s on one spot as a `$ui.rage_tap` event (never handles the touch).  |
 | `resourceSampleIntervalMs` | `300000`     | Battery/thermal/frame health sampling; 0 disables.                                          |
 | `beforeSend`               | —            | Mutate or drop (return null) an error before it is queued.                                  |
 | `flushIntervalMs`          | `10000`      | How often queued items are uploaded.                                                        |

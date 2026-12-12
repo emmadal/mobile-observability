@@ -8,6 +8,7 @@ import 'package:mobile_observability/core/hang_watchdog.dart';
 import 'package:mobile_observability/core/ids.dart';
 import 'package:mobile_observability/core/redact.dart';
 import 'package:mobile_observability/errors/normalize.dart';
+import 'package:mobile_observability/frustration/rage_tap.dart';
 import 'package:mobile_observability/network/network_tracker.dart';
 import 'package:mobile_observability/performance/navigation.dart';
 import 'package:mobile_observability/performance/startup.dart';
@@ -36,6 +37,7 @@ class ObserveConfig {
     this.networkErrorBodiesEnabled = false,
     this.networkResponseBodies,
     this.networkFullUrls = false,
+    this.rageTapTrackingEnabled = true,
     this.ignoreUrls = const [],
     this.sessionTimeoutMs = 30000,
     this.beforeSend,
@@ -85,6 +87,11 @@ class ObserveConfig {
   /// Send the full URL of each request as called, credential-like query
   /// values redacted (default false).
   final bool networkFullUrls;
+
+  /// Report rage taps: 3 or more taps within 1 s on one spot, the sign of a
+  /// button that did not answer. Listens to the global pointer route and
+  /// never changes how the app handles touches (default true).
+  final bool rageTapTrackingEnabled;
 
   /// Request URLs to ignore: substring or RegExp.
   final List<Object> ignoreUrls;
@@ -153,7 +160,7 @@ class CaptureContext {
 typedef ErrorEvent = ErrorItem;
 
 const sdkInfoName = 'mobile_observability_flutter';
-const sdkInfoVersion = '0.1.0';
+const sdkInfoVersion = '0.2.0';
 
 const _defaults = (
   sampleRate: 1.0,
@@ -217,6 +224,7 @@ class ObservabilityClient {
   SessionManager? _sessions;
   NetworkTracker? _network;
   NavigationTracker? _navigation;
+  RageTapDetector? _rageTaps;
   AppStateStatus _appStateStatus = AppStateStatus.resumed;
   ObserveUser? _user;
   Timer? _flushTimer;
@@ -340,6 +348,7 @@ class ObservabilityClient {
     }
 
     if (config.hangTrackingEnabled) _installHangWatchdog(config.hangThresholdMs);
+    if (config.rageTapTrackingEnabled) _rageTaps = RageTapDetector(onRageTap: _reportRageTap);
     if (config.resourceSampleIntervalMs > 0) {
       _installResourceSampler(config.resourceSampleIntervalMs);
     }
@@ -369,6 +378,7 @@ class ObservabilityClient {
     networkErrorBodiesEnabled: next.networkErrorBodiesEnabled,
     networkResponseBodies: next.networkResponseBodies ?? base.networkResponseBodies,
     networkFullUrls: next.networkFullUrls,
+    rageTapTrackingEnabled: next.rageTapTrackingEnabled,
     ignoreUrls: next.ignoreUrls,
     sessionTimeoutMs: next.sessionTimeoutMs,
     beforeSend: next.beforeSend ?? base.beforeSend,
@@ -855,17 +865,56 @@ class ObservabilityClient {
     unawaited(_checkNetworkTransition());
     switch (state) {
       case AppStateStatus.paused || AppStateStatus.hidden || AppStateStatus.detached:
-        logEvent(r'$app.background', options: const LogEventOptions(severity: 'debug'));
+        logEvent(InternalEvents.background, options: const LogEventOptions(severity: 'debug'));
         _addBreadcrumb(Breadcrumb(timestamp: _now(), category: 'app_state', message: 'background'));
         _sessions?.onBackground();
         unawaited(flush());
       case AppStateStatus.resumed:
         _sessions?.onForeground();
         _addBreadcrumb(Breadcrumb(timestamp: _now(), category: 'app_state', message: 'foreground'));
-        logEvent(r'$app.foreground', options: const LogEventOptions(severity: 'debug'));
+        logEvent(InternalEvents.foreground, options: const LogEventOptions(severity: 'debug'));
       case AppStateStatus.inactive:
         break;
     }
+  }
+
+  // MARK: Frustration
+
+  /// Called by the Flutter glue for every pointer down, from the global
+  /// pointer route: it observes touches and never handles them. Coordinates
+  /// are logical pixels.
+  void onTouch(double x, double y) {
+    if (!_dispatching || _appStateStatus != AppStateStatus.resumed) return;
+    _rageTaps?.tap(x, y, _now());
+  }
+
+  /// One `$ui.rage_tap` event per burst, plus a breadcrumb for the next
+  /// error.
+  void _reportRageTap(RageTap tap) {
+    final routeName = _navigation?.currentRoute?.routeName;
+    logEvent(
+      InternalEvents.rageTap,
+      options: LogEventOptions(
+        severity: 'warn',
+        displayName: 'Rage tap',
+        attributes: {
+          'taps': tap.taps,
+          'x': tap.x,
+          'y': tap.y,
+          'durationMs': tap.durationMs,
+          if (routeName != null) 'routeName': routeName,
+        },
+      ),
+    );
+    _addBreadcrumb(
+      Breadcrumb(
+        timestamp: _now(),
+        category: 'user',
+        level: 'warning',
+        message: 'Rage tap: ${tap.taps} taps${routeName != null ? ' on $routeName' : ''}',
+        data: {'x': tap.x, 'y': tap.y},
+      ),
+    );
   }
 
   /// Called once the first frame has rendered (TTR).
@@ -888,7 +937,7 @@ class ObservabilityClient {
     if (connected == null || connected == _lastNetworkConnected) return;
     _lastNetworkConnected = connected;
     logEvent(
-      connected ? r'$net.online' : r'$net.offline',
+      connected ? InternalEvents.online : InternalEvents.offline,
       options: const LogEventOptions(severity: 'debug'),
     );
   }
@@ -961,7 +1010,7 @@ class ObservabilityClient {
     final frames = _frameStats;
     if (state == const DeviceStateSnapshot() && frames == null) return;
     logEvent(
-      r'$device.health',
+      InternalEvents.deviceHealth,
       options: LogEventOptions(
         severity: 'debug',
         attributes: {

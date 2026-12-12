@@ -1,5 +1,5 @@
 import { type ComponentType, useCallback, useRef } from 'react';
-import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { type GestureResponderEvent, type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { getClient } from '../core/singleton';
 import { ExpoRouterIntegration } from '../integrations/expo-router';
 
@@ -23,8 +23,24 @@ function ObserveRootView({ children }: ObserveRootViewProps) {
     [client],
   );
 
+  // Capture phase, never claiming the touch: every touch start passes through
+  // on its way to the real target, which still becomes the responder.
+  const onTouchCapture = useCallback(
+    (event: GestureResponderEvent) => {
+      const { pageX, pageY } = event.nativeEvent;
+      client.onTouch(pageX, pageY);
+      return false;
+    },
+    [client],
+  );
+
   return (
-    <View style={styles.root} onLayout={onLayout} collapsable={false}>
+    <View
+      style={styles.root}
+      onLayout={onLayout}
+      onStartShouldSetResponderCapture={onTouchCapture}
+      collapsable={false}
+    >
       {client.integrationOptions('expo-router') ? <ExpoRouterIntegration /> : null}
       {children}
     </View>

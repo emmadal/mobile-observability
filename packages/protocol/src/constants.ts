@@ -100,6 +100,29 @@ export type BreadcrumbCategory = (typeof BREADCRUMB_CATEGORIES)[number];
 /** Internal SDK events use this prefix and are hidden from the Events page. */
 export const INTERNAL_EVENT_PREFIX = '$';
 
+/**
+ * Internal events both SDKs send as `event` items, read by the dashboard
+ * (journeys, connectivity, frustration). Names are part of the protocol.
+ */
+export const INTERNAL_EVENTS = {
+  /** Repeated taps on one spot: the user hammered something that did not answer. */
+  rageTap: '$ui.rage_tap',
+  /** The device lost connectivity. */
+  offline: '$net.offline',
+  /** The device got connectivity back. */
+  online: '$net.online',
+  background: '$app.background',
+  foreground: '$app.foreground',
+  /** Periodic battery, thermal, connection and frame sample. */
+  deviceHealth: '$device.health',
+} as const;
+
+/**
+ * A rage tap: at least `minTaps` taps within `windowMs`, each within
+ * `radius` points of the first tap of the burst. One event per burst.
+ */
+export const RAGE_TAP = { minTaps: 3, windowMs: 1000, radius: 32 } as const;
+
 /** How an issue can be fixed: JS errors ship through an OTA update, native ones need a build. */
 export type Fixability = 'ota_update' | 'new_build';
 
