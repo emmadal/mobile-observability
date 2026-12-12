@@ -85,10 +85,17 @@ abstract final class IngestPaths {
   static const sourcemaps = '/api/v1/sourcemaps';
 }
 
+/// SDK family sent with every ingest request. A project has one ingest key
+/// per framework: the server rejects a key used by the other SDK.
+const String sdkFramework = 'flutter';
+
 /// HTTP headers of the ingest API.
 abstract final class Headers {
   /// Public ingest key of the project.
   static const apiKey = 'x-mobs-key';
+
+  /// SDK framework claiming the key.
+  static const framework = 'x-mobs-framework';
 }
 
 /// Truncates a string to `max` characters, matching the server's schema.

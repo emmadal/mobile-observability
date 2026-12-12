@@ -37,6 +37,7 @@ export async function sendEnvelope(
       'content-type': 'application/json',
       'content-encoding': 'gzip',
       'x-mobs-key': ingestKey,
+      'x-mobs-framework': 'react-native',
     },
     data: gzipSync(JSON.stringify({ ...envelope, sentAt: Date.now() })),
   });

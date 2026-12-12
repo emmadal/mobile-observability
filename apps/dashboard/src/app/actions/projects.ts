@@ -18,7 +18,7 @@ import {
 import { getCurrentUser } from '@/lib/auth/session';
 import { PlanLimitError } from '@/lib/billing/limits';
 import { clientIp } from '@/lib/request-origin';
-import type { KeyKind } from '@/server/keys/keys';
+import type { KeyFramework, KeyKind } from '@/server/keys/keys';
 
 const nameSchema = z.object({
   name: z
@@ -36,6 +36,7 @@ const deleteSchema = z.object({
 const rotateSchema = z.object({
   projectId: z.uuid(),
   kind: z.enum(['ingest', 'upload']),
+  framework: z.enum(['react-native', 'flutter']).optional(),
 });
 
 export interface CreateProjectState {
@@ -44,7 +45,8 @@ export interface CreateProjectState {
   /** Keys are returned once; the upload token is never stored in clear. */
   created?: {
     name: string;
-    ingestKey: string;
+    reactNativeIngestKey: string;
+    flutterIngestKey: string;
     uploadToken: string;
   };
 }
@@ -57,6 +59,7 @@ export interface RotateKeyState {
   error?: string;
   projectId?: string;
   kind?: KeyKind;
+  framework?: KeyFramework;
   /** The new key, shown once. */
   key?: string;
 }
@@ -98,7 +101,8 @@ export async function createProjectAction(
   return {
     created: {
       name: project.name,
-      ingestKey: project.ingestKey,
+      reactNativeIngestKey: project.ingestKeys.reactNative,
+      flutterIngestKey: project.ingestKeys.flutter,
       uploadToken: project.uploadToken,
     },
   };
@@ -115,8 +119,11 @@ export async function rotateKeyAction(
   const parsed = rotateSchema.safeParse({
     projectId: formData.get('projectId'),
     kind: formData.get('kind'),
+    framework: formData.get('framework') ?? undefined,
   });
   if (!parsed.success) return { error: 'Invalid request.' };
+  const framework = parsed.data.kind === 'ingest' ? parsed.data.framework : undefined;
+  if (parsed.data.kind === 'ingest' && !framework) return { error: 'Invalid request.' };
 
   // The audit entry names the project, so resolve it before the rotation.
   const db = getDb();
@@ -137,6 +144,7 @@ export async function rotateKeyAction(
       organizationId: context.organizationId,
       projectId: parsed.data.projectId,
       kind: parsed.data.kind,
+      framework,
       userId: context.userId,
     });
     const actor = await getCurrentUser();
@@ -145,11 +153,13 @@ export async function rotateKeyAction(
       actorId: actor.id,
       actorEmail: actor.email,
       action: 'project.key_rotated',
-      target: `${project.name} (${parsed.data.kind})`,
+      target: framework
+        ? `${project.name} (${parsed.data.kind}, ${framework})`
+        : `${project.name} (${parsed.data.kind})`,
       ip: await clientIp(),
     });
     revalidatePath('/settings');
-    return { projectId: parsed.data.projectId, kind: parsed.data.kind, key };
+    return { projectId: parsed.data.projectId, kind: parsed.data.kind, framework, key };
   } catch (error) {
     if (error instanceof ProjectNotFoundError) return { error: 'Project not found.' };
     throw error;

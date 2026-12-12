@@ -139,6 +139,7 @@ class Transport {
           'content-type': 'application/json',
           'content-encoding': 'gzip',
           Headers.apiKey: options.apiKey,
+          Headers.framework: sdkFramework,
         },
         body,
       );

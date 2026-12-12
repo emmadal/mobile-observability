@@ -60,6 +60,7 @@ void main() {
     final request = server.requests.single;
     expect(request.url, 'https://obs.example.com/api/v1/envelope');
     expect(request.headers['x-mobs-key'], 'key-1');
+    expect(request.headers['x-mobs-framework'], 'flutter');
     expect(request.headers['content-encoding'], 'gzip');
     final envelope = convert.jsonDecode(request.json) as Map<String, Object?>;
     expect(envelope['schemaVersion'], 1);

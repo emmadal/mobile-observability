@@ -3,21 +3,36 @@
 import { useActionState } from 'react';
 import { type RotateKeyState, rotateKeyAction } from '@/app/actions/projects';
 import { secondaryButtonClass } from '@/components/ui';
+import type { KeyFramework } from '@/server/keys/keys';
 import { CopyField } from './copy-field';
-import { envLine } from './env-snippet';
+import { envLine, FLUTTER_ENV } from './env-snippet';
 
 const initialState: RotateKeyState = {};
 
 interface RotateKeyFormProps {
   projectId: string;
   kind: 'ingest' | 'upload';
+  framework?: KeyFramework;
   label: string;
   description: string;
 }
 
 /** Owner-only rotation. The new key is rendered once, from the action state. */
-export function RotateKeyForm({ projectId, kind, label, description }: RotateKeyFormProps) {
+export function RotateKeyForm({
+  projectId,
+  kind,
+  framework,
+  label,
+  description,
+}: RotateKeyFormProps) {
   const [state, action, pending] = useActionState(rotateKeyAction, initialState);
+  const flutter = kind === 'ingest' && framework === 'flutter';
+  const value =
+    kind === 'upload'
+      ? envLine('uploadToken', state.key ?? '')
+      : flutter
+        ? `--dart-define=${FLUTTER_ENV.ingestKey}=${state.key}`
+        : envLine('ingestKey', state.key ?? '');
 
   return (
     <div className="flex flex-col gap-2">
@@ -29,6 +44,9 @@ export function RotateKeyForm({ projectId, kind, label, description }: RotateKey
         <form action={action}>
           <input type="hidden" name="projectId" value={projectId} />
           <input type="hidden" name="kind" value={kind} />
+          {kind === 'ingest' && framework && (
+            <input type="hidden" name="framework" value={framework} />
+          )}
           <button type="submit" disabled={pending} className={secondaryButtonClass}>
             {pending ? 'Rotating…' : kind === 'ingest' ? 'Rotate key' : 'New token'}
           </button>
@@ -43,9 +61,15 @@ export function RotateKeyForm({ projectId, kind, label, description }: RotateKey
 
       {state.key && (
         <CopyField
-          label={`New ${kind === 'ingest' ? 'public ingest key' : 'secret upload token'}`}
-          value={envLine(kind === 'ingest' ? 'ingestKey' : 'uploadToken', state.key)}
-          note="Shown once. The previous key stopped working."
+          label={
+            kind === 'upload'
+              ? 'New secret upload token'
+              : flutter
+                ? 'New Flutter public ingest key'
+                : 'New React Native public ingest key'
+          }
+          value={value}
+          note="Shown once. The previous key for this SDK stopped working."
         />
       )}
     </div>

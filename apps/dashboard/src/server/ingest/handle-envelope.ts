@@ -34,7 +34,7 @@ export async function handleEnvelope(
 ): Promise<Response> {
   const now = options.now ?? Date.now;
   const key = request.headers.get(HEADERS.apiKey);
-  const project = await resolveKey(db, key, 'ingest');
+  const project = await resolveKey(db, key, 'ingest', request.headers.get(HEADERS.framework));
   if (!project || !key) return json(401, { error: 'invalid_api_key' });
 
   const waitMs = (options.limiter ?? limiter).take(project.projectId);

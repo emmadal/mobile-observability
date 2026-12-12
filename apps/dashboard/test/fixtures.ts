@@ -24,7 +24,9 @@ export async function resetDatabase(): Promise<void> {
 export interface TestProject {
   projectId: string;
   organizationId: string;
+  /** React Native/Expo ingest key. */
   ingestKey: string;
+  flutterIngestKey: string;
   uploadToken: string;
 }
 
@@ -41,19 +43,35 @@ export async function createTestProject(name = 'Shop'): Promise<TestProject> {
     .values({ organizationId, name, slug: name.toLowerCase() })
     .returning({ id: projects.id });
   if (!project) throw new Error('project not created');
-  const ingest = generateKey('ingest');
+  const reactNative = generateKey('ingest', 'react-native');
+  const flutter = generateKey('ingest', 'flutter');
   const upload = generateKey('upload');
   await db.insert(apiKeys).values([
     {
       projectId: project.id,
       kind: 'ingest',
-      keyHash: ingest.hash,
-      keyPrefix: ingest.prefix,
-      publicKey: ingest.key,
+      framework: 'react-native',
+      keyHash: reactNative.hash,
+      keyPrefix: reactNative.prefix,
+      publicKey: reactNative.key,
+    },
+    {
+      projectId: project.id,
+      kind: 'ingest',
+      framework: 'flutter',
+      keyHash: flutter.hash,
+      keyPrefix: flutter.prefix,
+      publicKey: flutter.key,
     },
     { projectId: project.id, kind: 'upload', keyHash: upload.hash, keyPrefix: upload.prefix },
   ]);
-  return { projectId: project.id, organizationId, ingestKey: ingest.key, uploadToken: upload.key };
+  return {
+    projectId: project.id,
+    organizationId,
+    ingestKey: reactNative.key,
+    flutterIngestKey: flutter.key,
+    uploadToken: upload.key,
+  };
 }
 
 export function envelope(
@@ -104,10 +122,16 @@ export function ingestRequest(
   key: string,
   body: unknown,
   headers: Record<string, string> = {},
+  framework: string | null = 'react-native',
 ): Request {
   return new Request('http://localhost/api/v1/envelope', {
     method: 'POST',
-    headers: { 'content-type': 'application/json', 'x-mobs-key': key, ...headers },
+    headers: {
+      'content-type': 'application/json',
+      'x-mobs-key': key,
+      ...(framework ? { 'x-mobs-framework': framework } : {}),
+      ...headers,
+    },
     body: toBody(body),
   });
 }

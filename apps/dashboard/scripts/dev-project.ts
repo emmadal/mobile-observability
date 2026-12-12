@@ -77,15 +77,26 @@ async function main() {
   }
   if (!project) throw new Error('could not create demo project');
 
-  const ingest = generateKey('ingest');
+  const reactNative = generateKey('ingest', 'react-native');
+  const flutter = generateKey('ingest', 'flutter');
   const upload = generateKey('upload');
   await db.insert(apiKeys).values([
     {
       projectId: project.id,
       kind: 'ingest',
-      keyHash: ingest.hash,
-      keyPrefix: ingest.prefix,
-      publicKey: ingest.key,
+      framework: 'react-native',
+      keyHash: reactNative.hash,
+      keyPrefix: reactNative.prefix,
+      publicKey: reactNative.key,
+      createdBy: owner.id,
+    },
+    {
+      projectId: project.id,
+      kind: 'ingest',
+      framework: 'flutter',
+      keyHash: flutter.hash,
+      keyPrefix: flutter.prefix,
+      publicKey: flutter.key,
       createdBy: owner.id,
     },
     {
@@ -103,7 +114,8 @@ async function main() {
         email: EMAIL,
         password: PASSWORD,
         projectId: project.id,
-        ingestKey: ingest.key,
+        ingestKey: reactNative.key,
+        flutterIngestKey: flutter.key,
         uploadToken: upload.key,
       },
       null,

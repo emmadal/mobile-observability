@@ -113,7 +113,12 @@ export const INGEST_PATHS = {
   sourcemaps: '/api/v1/sourcemaps',
 } as const;
 
+/** SDK families with their own ingest key: a key never works from the other. */
+export const SDK_FRAMEWORKS = ['react-native', 'flutter'] as const;
+export type SdkFramework = (typeof SDK_FRAMEWORKS)[number];
+
 export const HEADERS = {
   apiKey: 'x-mobs-key',
+  framework: 'x-mobs-framework',
   uploadToken: 'authorization',
 } as const;
