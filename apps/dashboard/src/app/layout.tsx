@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     default: 'Mobile Observability',
     template: '%s | Mobile Observability',
   },
-  description: 'Crashes, errors and startup performance for React Native and Expo apps.',
+  description: 'Crashes, errors and startup performance for React Native, Expo and Flutter apps.',
 };
 
 export const viewport: Viewport = {

@@ -76,7 +76,7 @@ const DEVELOPERS: NavItem[] = [
   {
     href: '/docs/quickstart#configure',
     title: 'Install the SDK',
-    body: 'Expo and React Native apps',
+    body: 'Expo, React Native and Flutter apps',
     icon: <CodeIcon />,
     tone: 'bg-(--m-violet)/12 text-(--m-violet)',
   },
@@ -395,9 +395,12 @@ export function MarketingNav() {
             ))}
           </div>
           <div className="mt-2 flex items-center justify-between gap-3 rounded-xl border border-line bg-night/60 px-4 py-3">
-            <code className="truncate font-mono text-xs text-ink-2">
-              npx expo install @mobile-observability/react-native
-            </code>
+            <div className="min-w-0 font-mono text-xs text-ink-2">
+              <code className="block truncate">
+                npx expo install @mobile-observability/react-native
+              </code>
+              <code className="block truncate">flutter pub add mobile_observability</code>
+            </div>
             <Link
               href="/docs/quickstart"
               onClick={close}

@@ -95,8 +95,8 @@ export default async function AuthLayout({ children }: { children: ReactNode }) 
               Every crash, traced back to the session that caused it.
             </h2>
             <p className="mt-4 max-w-[26rem] text-base text-ink-2">
-              Errors, crashes, launch times and network requests from your React Native and Expo
-              apps, together in one dashboard.
+              Errors, crashes, launch times and network requests from your React Native, Expo and
+              Flutter apps, together in one dashboard.
             </p>
           </div>
           <div className="relative">

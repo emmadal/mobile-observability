@@ -20,7 +20,7 @@ import {
 } from '@/features/overview/service';
 import { OverviewToolbar } from '@/features/overview/toolbar';
 import { getOrgContext } from '@/features/projects/access';
-import { MOBS_ENV } from '@/features/projects/env-snippet';
+import { FLUTTER_ENV, MOBS_ENV } from '@/features/projects/env-snippet';
 import { ALERT_METRIC_LABELS, type AlertMetric, getFiringAlerts } from '@/server/alerts/evaluate';
 
 export const metadata = { title: 'Overview' };
@@ -458,6 +458,16 @@ Observe.configure({
   endpoint: process.env.${MOBS_ENV.endpoint},
 });`;
 
+const FLUTTER_SETUP = `flutter pub add mobile_observability
+
+Observe.configure(
+  const ObserveConfig(
+    apiKey: String.fromEnvironment('${FLUTTER_ENV.ingestKey}'),
+    endpoint: String.fromEnvironment('${FLUTTER_ENV.endpoint}'),
+  ),
+);
+Observe.setup();`;
+
 function Onboarding({ isOwner }: { isOwner: boolean }) {
   if (!isOwner) {
     return (
@@ -481,7 +491,8 @@ function Onboarding({ isOwner }: { isOwner: boolean }) {
         <ol className="mt-4 border-t border-line">
           <Step number={1} title="Create a project">
             <p>
-              Each app gets its own project, with a public ingest key and a secret upload token.
+              Each app gets its own project, with one public ingest key per platform and a secret
+              upload token.
             </p>
             <Link href="/settings#projects" className={`${primaryButtonClass} mt-3`}>
               Create a project
@@ -489,22 +500,29 @@ function Onboarding({ isOwner }: { isOwner: boolean }) {
           </Step>
           <Step number={2} title="Install the SDK">
             <p>
-              Add the SDK, copy the project&apos;s{' '}
-              <code className="font-mono text-ink">{MOBS_ENV.endpoint}</code> and{' '}
-              <code className="font-mono text-ink">{MOBS_ENV.ingestKey}</code> from Settings into
-              the app&apos;s <code className="font-mono text-ink">.env</code>, and pass them to the
-              SDK.
+              Copy the dashboard URL and the key for your platform from Settings, then pass them to
+              the SDK. React Native and Expo read them from the app&apos;s{' '}
+              <code className="font-mono text-ink">.env</code>; Flutter takes them as{' '}
+              <code className="font-mono text-ink">--dart-define</code> flags. The React Native key
+              is rejected by Flutter and the Flutter key by React Native.
             </p>
-            <pre className="mt-3 overflow-x-auto rounded-md border border-line bg-night px-3 py-2 font-mono text-2xs text-ink-2">
+            <h4 className="mt-3 text-2xs font-semibold text-ink">React Native / Expo</h4>
+            <pre className="mt-1.5 overflow-x-auto rounded-md border border-line bg-night px-3 py-2 font-mono text-2xs text-ink-2">
               {SDK_SETUP}
             </pre>
+            <h4 className="mt-3 text-2xs font-semibold text-ink">Flutter</h4>
+            <pre className="mt-1.5 overflow-x-auto rounded-md border border-line bg-night px-3 py-2 font-mono text-2xs text-ink-2">
+              {FLUTTER_SETUP}
+            </pre>
           </Step>
-          <Step number={3} title="Upload source maps in CI">
+          <Step number={3} title="Ship readable stack traces">
             <p>
-              Readable stack traces need source maps. In CI, set the secret{' '}
+              React Native stack traces need source maps. In CI, set the secret{' '}
               <code className="font-mono text-ink">{MOBS_ENV.uploadToken}</code> and{' '}
               <code className="font-mono text-ink">{MOBS_ENV.endpoint}</code>, then run the CLI
-              after each build or update.
+              after each build or update. Dart traces already carry their file and line; if you
+              obfuscate a Flutter build, keep its{' '}
+              <code className="font-mono text-ink">--split-debug-info</code> symbols.
             </p>
             <pre className="mt-3 overflow-x-auto rounded-md border border-line bg-night px-3 py-2 font-mono text-2xs text-ink-2">
               npx mobs sourcemaps upload-eas --dist dist --eas-json update.json

@@ -41,7 +41,7 @@ Credentials are the same for every command, and the endpoint is the variable you
 ```sh
 # .env
 EXPO_PUBLIC_MOBS_ENDPOINT=https://observability.example.com
-EXPO_PUBLIC_MOBS_KEY=mobs_pk_...   # read by the app, not by mobs
+EXPO_PUBLIC_MOBS_KEY=mobs_pk_rn_...   # React Native key read by the app, not by mobs
 
 # .env.local (git-ignored)
 MOBS_UPLOAD_TOKEN=mobs_sk_...

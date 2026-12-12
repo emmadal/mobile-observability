@@ -45,7 +45,7 @@ import 'package:mobile_observability/mobile_observability.dart';
 void main() {
   Observe.configure(
     const ObserveConfig(
-      apiKey: 'pk_live_...',     // Settings > Keys in the dashboard
+      apiKey: 'mobs_pk_fl_...', // Flutter key from Settings; React Native keys are rejected
       endpoint: 'https://observability.example.com',
       environment: 'production',
     ),
@@ -88,21 +88,28 @@ final response = await client.postUrl(Uri.parse('https://api.example.com/v1/x'))
 
 ### Configuration
 
-| Option                     | Default      | Description                                                         |
-| -------------------------- | ------------ | ------------------------------------------------------------------- |
-| `apiKey` / `endpoint`      | —            | Project ingest key and dashboard base URL.                          |
-| `sampleRate`               | `1`          | Fraction of installations that report.                              |
-| `dispatchInDebug`          | `false`      | Debug builds do not dispatch unless true.                           |
-| `environment`              | `production` | Free-form tag shown on the dashboard.                               |
-| `sessionTimeoutMs`         | `30000`      | Background duration that starts a new session.                      |
-| `networkTrackingEnabled`   | `true`       | Record requests.                                                    |
-| `networkResponseBodies`    | `off`        | `'off'`, `'errors'` (status ≥ 400) or `'all'` — redacted on device. |
-| `networkFullUrls`          | `false`      | Send the full URL (credentials redacted).                           |
-| `ignoreUrls`               | `[]`         | Substring or `RegExp` list of URLs to skip.                         |
-| `hangThresholdMs`          | `2000`       | Frozen-frame duration reported as a hang.                           |
-| `resourceSampleIntervalMs` | `300000`     | Battery/thermal/frame health sampling; 0 disables.                  |
-| `beforeSend`               | —            | Mutate or drop (return null) an error before it is queued.          |
-| `flushIntervalMs`          | `10000`      | How often queued items are uploaded.                                |
+| Option                     | Default      | Description                                                                                 |
+| -------------------------- | ------------ | ------------------------------------------------------------------------------------------- |
+| `apiKey` / `endpoint`      | —            | Flutter ingest key (`mobs_pk_fl_…`) and dashboard base URL. A React Native key is rejected. |
+| `sampleRate`               | `1`          | Fraction of installations that report.                                                      |
+| `dispatchInDebug`          | `false`      | Debug builds do not dispatch unless true.                                                   |
+| `environment`              | `production` | Free-form tag shown on the dashboard.                                                       |
+| `sessionTimeoutMs`         | `30000`      | Background duration that starts a new session.                                              |
+| `networkTrackingEnabled`   | `true`       | Record requests.                                                                            |
+| `networkResponseBodies`    | `off`        | `'off'`, `'errors'` (status ≥ 400) or `'all'` — redacted on device.                         |
+| `networkFullUrls`          | `false`      | Send the full URL (credentials redacted).                                                   |
+| `ignoreUrls`               | `[]`         | Substring or `RegExp` list of URLs to skip.                                                 |
+| `hangThresholdMs`          | `2000`       | Frozen-frame duration reported as a hang.                                                   |
+| `resourceSampleIntervalMs` | `300000`     | Battery/thermal/frame health sampling; 0 disables.                                          |
+| `beforeSend`               | —            | Mutate or drop (return null) an error before it is queued.                                  |
+| `flushIntervalMs`          | `10000`      | How often queued items are uploaded.                                                        |
+
+### Stack traces
+
+Dart stack traces already carry their file and line, so Flutter needs no
+source-map upload. If you build with `--obfuscate`, also pass
+`--split-debug-info=<dir>` and keep that directory: the symbols are the only
+way to turn obfuscated frames back into readable names.
 
 ## Platform notes
 
@@ -130,7 +137,7 @@ request and trigger a native crash. Run it against a local dashboard with:
 cd example
 flutter run \
   --dart-define=MOBS_ENDPOINT=http://127.0.0.1:3000 \
-  --dart-define=MOBS_KEY=pk_test_yourkey
+  --dart-define=MOBS_KEY=mobs_pk_fl_...
 ```
 
 The example also verifies the plugin natively: `flutter build apk --debug`

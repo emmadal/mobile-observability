@@ -1,7 +1,8 @@
 import { ImageResponse } from 'next/og';
 
 /** One OG image for the whole marketing site (AC-5), drawn at request time. */
-export const alt = 'Mobile Observability: crash reporting and performance for React Native apps';
+export const alt =
+  'Mobile Observability: crash reporting and performance for React Native, Expo and Flutter apps';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -50,7 +51,8 @@ export default function OpengraphImage() {
           textAlign: 'center',
         }}
       >
-        Every crash, traced back to the session that caused it. For React Native and Expo apps.
+        Every crash, traced back to the session that caused it. For React Native, Expo and Flutter
+        apps.
       </div>
       <div
         style={{
