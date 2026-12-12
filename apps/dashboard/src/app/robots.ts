@@ -6,7 +6,9 @@ const APP_PATHS = [
   '/overview',
   '/issues',
   '/sessions',
+  '/journeys',
   '/network',
+  '/connectivity',
   '/events',
   '/performance',
   '/releases',
@@ -27,7 +29,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/pricing', '/features/', '/docs/quickstart', '/legal/'],
+        allow: ['/', '/pricing', '/features/', '/platforms', '/docs/quickstart', '/legal/'],
         disallow: APP_PATHS,
       },
     ],

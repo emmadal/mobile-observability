@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { PageHeader, Panel } from '@/components/ui';
 import { MAX_EVENT_SEARCH_LENGTH, singleParam } from '@/features/events/filters';
+import { ExperiencePanel } from '@/features/experience/experience-panel';
+import { getExperience } from '@/features/experience/service';
 import {
   parseOverviewFilters,
   rangeLabel,
@@ -35,7 +37,7 @@ export default function UsersPage({ searchParams }: PageProps<'/users'>) {
     <>
       <PageHeader
         title="Users"
-        description="Identified users and their session, crash and error footprint."
+        description="Identified users, their experience score and the ones to call back, with their crash and error footprint."
         aside="Times in UTC"
       />
       <Suspense fallback={<UsersSkeleton />}>
@@ -77,11 +79,14 @@ async function UsersContent({ searchParams }: Pick<PageProps<'/users'>, 'searchP
   const query = singleParam(params.q, MAX_EVENT_SEARCH_LENGTH) ?? null;
   const segment = singleParam(params.segment, MAX_SEGMENT_LENGTH) ?? null;
   const window = resolveWindow(filters.range, now);
-  const page = await listUsers(options, filters, window, {
-    query,
-    segment,
-    cursor: singleParam(params.cursor, 512) ?? null,
-  });
+  const [page, experience] = await Promise.all([
+    listUsers(options, filters, window, {
+      query,
+      segment,
+      cursor: singleParam(params.cursor, 512) ?? null,
+    }),
+    getExperience(options, filters, window, { segment }),
+  ]);
 
   return (
     <OverviewFrame
@@ -124,6 +129,14 @@ async function UsersContent({ searchParams }: Pick<PageProps<'/users'>, 'searchP
             />
           </dl>
         </Panel>
+
+        <ExperiencePanel
+          experience={experience}
+          userHref={(id) => `/users/detail?${buildQuery(filters, { id })}`}
+          segmentHref={(value) =>
+            `/users?${buildQuery(filters, { segment: value ?? NO_SEGMENT, q: query })}`
+          }
+        />
 
         <SegmentPanel
           segments={page.segments}

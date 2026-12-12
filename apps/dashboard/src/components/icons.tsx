@@ -127,6 +127,37 @@ export function ReleasesIcon(props: IconProps) {
   );
 }
 
+/** A path through three steps: the Journeys page. */
+export function JourneyIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="3.5" cy="12" r="1.75" />
+      <circle cx="8" cy="4" r="1.75" />
+      <circle cx="12.5" cy="12" r="1.75" />
+      <path d="M4.4 10.4 7.1 5.6M8.9 5.6l2.7 4.8" />
+    </Icon>
+  );
+}
+
+/** Signal bars with a gap: connectivity and data cost. */
+export function SignalIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M2.5 13.5v-2M6 13.5v-4.5M9.5 13.5V6.5M13 13.5v-10" />
+    </Icon>
+  );
+}
+
+/** A finger tap with burst lines: frustration signals. */
+export function TapIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <circle cx="8" cy="9" r="2.25" />
+      <path d="M8 2.5v1.5M3.4 4.4l1 1M12.6 4.4l-1 1M2.5 9H4M12 9h1.5M5.5 13.5h5" />
+    </Icon>
+  );
+}
+
 export function SettingsIcon(props: IconProps) {
   return (
     <Icon {...props}>

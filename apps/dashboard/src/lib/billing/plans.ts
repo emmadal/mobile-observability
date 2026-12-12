@@ -31,10 +31,12 @@ export interface PlanFeatures {
   fullRequestDetails: boolean;
   /** Releases page (crash-free rate and adoption per version). */
   releases: boolean;
-  /** The detailed views: Sessions, Network and Events. */
+  /** The detailed views: Sessions, Network, Connectivity and Events. */
   detailedPages: boolean;
   /** The Settings audit log (who did what and when). */
   auditLog: boolean;
+  /** Journeys: critical flows with the technical cause of every drop-off. */
+  journeys: boolean;
 }
 
 export interface Plan {
@@ -60,7 +62,13 @@ export const PLANS: Record<PlanId, Plan> = {
     lookupKey: null,
     trialDays: 0,
     limits: { projects: 1, members: 1, monthlyItems: 5_000, retentionDays: 7, alertRules: 0 },
-    features: { fullRequestDetails: false, releases: false, detailedPages: false, auditLog: false },
+    features: {
+      fullRequestDetails: false,
+      releases: false,
+      detailedPages: false,
+      auditLog: false,
+      journeys: false,
+    },
     support: 'Documentation',
   },
   starter: {
@@ -71,7 +79,13 @@ export const PLANS: Record<PlanId, Plan> = {
     lookupKey: 'starter_monthly',
     trialDays: 7,
     limits: { projects: 3, members: 5, monthlyItems: 100_000, retentionDays: 30, alertRules: 3 },
-    features: { fullRequestDetails: false, releases: true, detailedPages: true, auditLog: false },
+    features: {
+      fullRequestDetails: false,
+      releases: true,
+      detailedPages: true,
+      auditLog: false,
+      journeys: true,
+    },
     support: 'Email support',
   },
   enterprise: {
@@ -88,7 +102,13 @@ export const PLANS: Record<PlanId, Plan> = {
       retentionDays: 90,
       alertRules: UNLIMITED,
     },
-    features: { fullRequestDetails: true, releases: true, detailedPages: true, auditLog: true },
+    features: {
+      fullRequestDetails: true,
+      releases: true,
+      detailedPages: true,
+      auditLog: true,
+      journeys: true,
+    },
     support: 'Priority email support',
   },
 };
@@ -110,6 +130,7 @@ export const SELF_HOSTED_FEATURES: PlanFeatures = {
   releases: true,
   detailedPages: true,
   auditLog: true,
+  journeys: true,
 };
 
 export function isPlanId(value: unknown): value is PlanId {

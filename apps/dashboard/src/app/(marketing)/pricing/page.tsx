@@ -142,9 +142,14 @@ function CompareTable() {
     { label: 'Data retention', cell: (p) => `${formatLimit(p.limits.retentionDays)} days` },
     { label: 'Alert rules', cell: (p) => formatLimit(p.limits.alertRules) },
     {
-      label: 'Sessions, network & events',
+      label: 'Sessions, network, connectivity & events',
       cell: (p) => (p.features.detailedPages ? 'yes' : 'no'),
     },
+    {
+      label: 'Journeys with drop-off causes',
+      cell: (p) => (p.features.journeys ? 'yes' : 'no'),
+    },
+    { label: 'Rage taps & experience score', cell: () => 'yes' },
     { label: 'Releases page', cell: (p) => (p.features.releases ? 'yes' : 'no') },
     {
       label: 'Full request URLs & bodies',

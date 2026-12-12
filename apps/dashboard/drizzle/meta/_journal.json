@@ -155,6 +155,13 @@
       "when": 1797075784956,
       "tag": "0021_rainy_anthem",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797080277515,
+      "tag": "0022_journeys",
+      "breakpoints": true
     }
   ]
 }

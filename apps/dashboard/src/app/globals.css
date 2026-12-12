@@ -185,6 +185,14 @@
   background: var(--color-critical);
 }
 
+.usage-bar[data-tone="muted"]::-webkit-progress-value {
+  background: var(--color-ink-3);
+}
+
+.usage-bar[data-tone="muted"]::-moz-progress-bar {
+  background: var(--color-ink-3);
+}
+
 /* The sign-in trace draws once on load (pathLength="1" on the path). */
 @keyframes trace-draw {
   from {

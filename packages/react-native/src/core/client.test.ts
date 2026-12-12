@@ -388,7 +388,11 @@ describe('ObservabilityClient rage taps', () => {
     const error = items.find((item) => item.type === 'error');
     expect(error?.type === 'error' ? error.breadcrumbs : []).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ category: 'user', level: 'warning', message: 'Rage tap: 3 taps' }),
+        expect.objectContaining({
+          category: 'user',
+          level: 'warning',
+          message: 'Rage tap: 3 taps',
+        }),
       ]),
     );
     client.close();

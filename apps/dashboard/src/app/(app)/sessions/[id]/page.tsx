@@ -5,7 +5,10 @@ import { type ReactNode, Suspense } from 'react';
 import { ArrowLeftIcon } from '@/components/icons';
 import { Divider, type Health, HealthBadge, PageHeader, Panel } from '@/components/ui';
 import { UpgradePanel } from '@/features/billing/upgrade-panel';
+import { formatOfflineTime } from '@/features/connectivity/format';
 import { SeverityBadge } from '@/features/events/severity';
+import { frustrationReasons, isFrustrated } from '@/features/experience/model';
+import { getSessionFrustration, type SessionFrustration } from '@/features/experience/service';
 import { formatDuration } from '@/features/overview/format';
 import { getOrgContext } from '@/features/projects/access';
 import {
@@ -92,6 +95,12 @@ async function SessionContent({ params }: Pick<PageProps<'/sessions/[id]'>, 'par
   if (!detail) notFound();
 
   const { session } = detail;
+  const frustration = await getSessionFrustration(session.projectId, session.sessionId, {
+    crashed: session.status === 'crashed',
+    startedAt: session.startedAt,
+    endedAt: session.endedAt,
+    lastSeenAt: session.lastSeenAt,
+  });
   return (
     <>
       <PageHeader
@@ -167,6 +176,7 @@ async function SessionContent({ params }: Pick<PageProps<'/sessions/[id]'>, 'par
             <EventsPanel detail={detail} />
           </div>
           <div className="flex flex-col gap-4">
+            <FrustrationPanel frustration={frustration} />
             <DevicePanel detail={detail} />
           </div>
         </div>
@@ -371,6 +381,42 @@ function EventsPanel({ detail }: { detail: SessionDetailView }) {
           })}
         </ul>
       )}
+    </Panel>
+  );
+}
+
+/** Was this session a bad experience, and why: the signals behind the experience score. */
+function FrustrationPanel({ frustration }: { frustration: SessionFrustration }) {
+  const frustrated = isFrustrated(frustration);
+  const reasons = frustrationReasons(frustration);
+  const rows = [
+    { label: 'Rage taps', value: formatCount(frustration.rageTaps) },
+    { label: 'Freezes (hang or ANR)', value: formatCount(frustration.hangs) },
+    { label: 'Failed requests', value: formatCount(frustration.failedRequests) },
+    {
+      label: 'Time offline',
+      value:
+        frustration.offlinePeriods === 0
+          ? 'Never offline'
+          : `${formatOfflineTime(frustration.offlineMs)} (${formatCount(frustration.offlinePeriods)}×)`,
+    },
+  ];
+  return (
+    <Panel title="Experience" description="Counts toward the experience score on the Users page.">
+      <div className="px-5 pt-3 pb-5">
+        <HealthBadge
+          health={frustrated ? 'critical' : 'good'}
+          label={frustrated ? `Frustrated: ${reasons.join(', ')}` : 'No frustration signal'}
+        />
+        <dl className="mt-3 flex flex-col gap-1.5 text-xs">
+          {rows.map((row) => (
+            <div key={row.label} className="flex justify-between gap-3">
+              <dt className="text-ink-3">{row.label}</dt>
+              <dd className="text-ink-2 tabular">{row.value}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </Panel>
   );
 }
