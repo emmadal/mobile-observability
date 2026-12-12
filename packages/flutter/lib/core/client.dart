@@ -332,6 +332,9 @@ class ObservabilityClient {
     );
     _sessions = sessions;
     sessions.start();
+    // Requests carry the connection type (wifi, cellular...) like the React
+    // Native SDK; the bridge is async, so keep a snapshot from the start.
+    _deviceState = await bridge.getDeviceState();
 
     if (config.networkTrackingEnabled) {
       final tracker = NetworkTracker(
@@ -716,6 +719,7 @@ class ObservabilityClient {
         contentType: request.contentType,
         responseBody: request.responseBody,
         routeName: route?.routeName,
+        networkType: _deviceState.networkType,
       ),
     );
     _addBreadcrumb(
@@ -933,6 +937,7 @@ class ObservabilityClient {
   Future<void> _checkNetworkTransition() async {
     if (!bridge.isAvailable) return;
     final state = await bridge.getDeviceState();
+    _deviceState = state;
     final connected = state.networkConnected;
     if (connected == null || connected == _lastNetworkConnected) return;
     _lastNetworkConnected = connected;

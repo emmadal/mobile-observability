@@ -3,6 +3,7 @@ import 'dart:io' as io;
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_observability/core/client.dart';
+import 'package:mobile_observability/network/network_tracker.dart';
 import 'package:mobile_observability/platform/native_bridge.dart';
 import 'package:mobile_observability/transport/transport.dart';
 
@@ -14,11 +15,7 @@ class FakeBridge implements NativeBridge {
   final storage = <String, String?>{};
   final persistedFatals = <String>[];
   final crashContexts = <String>[];
-  var launchInfo = const LaunchInfo(
-    processStartTime: 1000,
-    coldLaunchMs: 600,
-    prewarmed: false,
-  );
+  var launchInfo = const LaunchInfo(processStartTime: 1000, coldLaunchMs: 600, prewarmed: false);
   var appInfo = const NativeAppInfo(
     platform: 'ios',
     version: '1.2.3',
@@ -43,11 +40,8 @@ class FakeBridge implements NativeBridge {
   Future<String?> getInstallationId() async => 'install-1';
 
   @override
-  Future<DeviceStateSnapshot> getDeviceState() async => const DeviceStateSnapshot(
-        networkConnected: true,
-        networkType: 'wifi',
-        batteryLevel: 80,
-      );
+  Future<DeviceStateSnapshot> getDeviceState() async =>
+      const DeviceStateSnapshot(networkConnected: true, networkType: 'wifi', batteryLevel: 80);
 
   @override
   Future<FrameStats?> getFrameStats() async =>
@@ -106,14 +100,8 @@ Future<(ObservabilityClient, FakeBridge, Server)> make({
 }) async {
   final bridge = FakeBridge();
   final server = Server();
-  final client = ObservabilityClient(
-    bridge: bridge,
-    onWarn: (_) {},
-    post: server.post,
-  );
-  client.configure(
-    beforeSend == null ? override : ObserveConfig(beforeSend: beforeSend),
-  );
+  final client = ObservabilityClient(bridge: bridge, onWarn: (_) {}, post: server.post);
+  client.configure(beforeSend == null ? override : ObserveConfig(beforeSend: beforeSend));
   await pumpEventQueue();
   return (client, bridge, server);
 }
@@ -143,14 +131,12 @@ void main() {
     expect(error['handled'], true);
   });
 
-  test('a fatal error is persisted on the native side for the next launch',
-      () async {
+  test('a fatal error is persisted on the native side for the next launch', () async {
     final (client, bridge, server) = await make();
     addTearDown(client.close);
     client.onGlobalError(StateError('fatal one'), isFatal: true);
     expect(bridge.persistedFatals, hasLength(1));
-    final report =
-        convert.jsonDecode(bridge.persistedFatals.single) as Map<String, Object?>;
+    final report = convert.jsonDecode(bridge.persistedFatals.single) as Map<String, Object?>;
     expect(report['kind'], 'js_fatal');
     expect(report['context'], isNotNull);
     // The fatal itself never reaches the wire; the init session does.
@@ -208,14 +194,10 @@ void main() {
     await pumpEventQueue();
     addTearDown(debugClient.close);
     expect(debugClient.isDispatching, isFalse);
-    expect(
-      warnings.join(' '),
-      contains('dispatchInDebug'),
-    );
+    expect(warnings.join(' '), contains('dispatchInDebug'));
   });
 
-  test('setUser attaches the user to the context and re-sends the session',
-      () async {
+  test('setUser attaches the user to the context and re-sends the session', () async {
     final (client, bridge, server) = await make();
     addTearDown(client.close);
     client.setUser(const ObserveUser(id: 'u1', segment: 'kyc'));
@@ -229,12 +211,7 @@ void main() {
   test('sensitive attributes are redacted before they are queued', () async {
     final (client, _, server) = await make();
     addTearDown(client.close);
-    client.logEvent(
-      'checkout',
-      options: LogEventOptions(
-        attributes: {'card': '4111', 'items': 3},
-      ),
-    );
+    client.logEvent('checkout', options: LogEventOptions(attributes: {'card': '4111', 'items': 3}));
     await client.flush();
     final items = server.envelopes.last['items']! as List;
     final event = items.first as Map<String, Object?>;
@@ -243,9 +220,7 @@ void main() {
   });
 
   test('beforeSend can drop an error', () async {
-    final (client, _, server) = await make(
-      beforeSend: (event) => null,
-    );
+    final (client, _, server) = await make(beforeSend: (event) => null);
     addTearDown(client.close);
     client.captureError(StateError('dropped'));
     await client.flush();
@@ -258,8 +233,8 @@ void main() {
     final sessionCountBefore = server.envelopes.isEmpty
         ? 0
         : (server.envelopes.last['items']! as List)
-            .where((item) => (item as Map)['type'] == 'session')
-            .length;
+              .where((item) => (item as Map)['type'] == 'session')
+              .length;
     client.onAppStateChange(AppStateStatus.paused);
     await pumpEventQueue();
     client.onAppStateChange(AppStateStatus.resumed);
@@ -294,6 +269,28 @@ void main() {
       crumbs.any((crumb) => crumb['category'] == 'user' && crumb['message'] == 'Rage tap: 3 taps'),
       isTrue,
     );
+  });
+
+  test('requests carry the connection type, like the React Native SDK', () async {
+    final (client, _, server) = await make();
+    addTearDown(client.close);
+    client.recordRequest(
+      CompletedRequest(
+        method: 'GET',
+        host: 'api.example.com',
+        path: '/feed',
+        statusCode: 200,
+        startedAt: DateTime.now().millisecondsSinceEpoch,
+        durationMs: 120,
+        bytesReceived: 2048,
+      ),
+    );
+    await client.flush();
+    final request = server.envelopes
+        .expand((envelope) => envelope['items']! as List)
+        .whereType<Map<String, Object?>>()
+        .firstWhere((item) => item['type'] == 'request');
+    expect(request['networkType'], 'wifi');
   });
 
   test('rage tap tracking can be turned off', () async {
