@@ -88,21 +88,21 @@ final response = await client.postUrl(Uri.parse('https://api.example.com/v1/x'))
 
 ### Configuration
 
-| Option | Default | Description |
-| --- | --- | --- |
-| `apiKey` / `endpoint` | — | Project ingest key and dashboard base URL. |
-| `sampleRate` | `1` | Fraction of installations that report. |
-| `dispatchInDebug` | `false` | Debug builds do not dispatch unless true. |
-| `environment` | `production` | Free-form tag shown on the dashboard. |
-| `sessionTimeoutMs` | `30000` | Background duration that starts a new session. |
-| `networkTrackingEnabled` | `true` | Record requests. |
-| `networkResponseBodies` | `off` | `'off'`, `'errors'` (status ≥ 400) or `'all'` — redacted on device. |
-| `networkFullUrls` | `false` | Send the full URL (credentials redacted). |
-| `ignoreUrls` | `[]` | Substring or `RegExp` list of URLs to skip. |
-| `hangThresholdMs` | `2000` | Frozen-frame duration reported as a hang. |
-| `resourceSampleIntervalMs` | `300000` | Battery/thermal/frame health sampling; 0 disables. |
-| `beforeSend` | — | Mutate or drop (return null) an error before it is queued. |
-| `flushIntervalMs` | `10000` | How often queued items are uploaded. |
+| Option                     | Default      | Description                                                         |
+| -------------------------- | ------------ | ------------------------------------------------------------------- |
+| `apiKey` / `endpoint`      | —            | Project ingest key and dashboard base URL.                          |
+| `sampleRate`               | `1`          | Fraction of installations that report.                              |
+| `dispatchInDebug`          | `false`      | Debug builds do not dispatch unless true.                           |
+| `environment`              | `production` | Free-form tag shown on the dashboard.                               |
+| `sessionTimeoutMs`         | `30000`      | Background duration that starts a new session.                      |
+| `networkTrackingEnabled`   | `true`       | Record requests.                                                    |
+| `networkResponseBodies`    | `off`        | `'off'`, `'errors'` (status ≥ 400) or `'all'` — redacted on device. |
+| `networkFullUrls`          | `false`      | Send the full URL (credentials redacted).                           |
+| `ignoreUrls`               | `[]`         | Substring or `RegExp` list of URLs to skip.                         |
+| `hangThresholdMs`          | `2000`       | Frozen-frame duration reported as a hang.                           |
+| `resourceSampleIntervalMs` | `300000`     | Battery/thermal/frame health sampling; 0 disables.                  |
+| `beforeSend`               | —            | Mutate or drop (return null) an error before it is queued.          |
+| `flushIntervalMs`          | `10000`      | How often queued items are uploaded.                                |
 
 ## Platform notes
 
