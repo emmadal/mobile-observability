@@ -270,7 +270,7 @@ export function Bento() {
       <Card
         className="md:col-span-4"
         title="Stack traces you can read"
-        body="Minified frames are matched to the source maps from your builds, per platform and per update, so the top frame names the file and line you need to open."
+        body="Minified JavaScript frames are matched to the source maps from your builds, per platform and per update. Dart frames arrive with their file and line. Either way the top frame names the code to open."
         visual={<SymbolicationVisual />}
       />
       <Card

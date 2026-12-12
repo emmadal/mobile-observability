@@ -21,6 +21,7 @@ import { AnimatedHeadline } from '@/components/marketing/headline';
 import { HeroToasts, HeroWindow } from '@/components/marketing/hero-window';
 import { Tilt } from '@/components/marketing/motion';
 import { PlanCard } from '@/components/marketing/plan-card';
+import { PlatformTabs } from '@/components/marketing/platform-tabs';
 import { planCards } from '@/components/marketing/pricing-data';
 import {
   IssueRows,
@@ -34,10 +35,11 @@ import { StoryScroller } from '@/components/marketing/story-scroller';
 
 export const metadata = {
   title: {
-    absolute: 'Mobile Observability: crash reporting and performance for React Native',
+    absolute:
+      'Mobile Observability: crash reporting and performance for React Native, Expo and Flutter',
   },
   description:
-    'Trace every crash back to the session that caused it. Errors, launch times, network and releases for React Native and Expo apps.',
+    'Trace every crash back to the session that caused it. Errors, launch times, network and releases for React Native, Expo and Flutter apps.',
 };
 
 export default function HomePage() {
@@ -99,7 +101,7 @@ function Hero() {
 
           <p className="m-rise m-delay-7 mt-6 max-w-xl text-lg leading-relaxed text-ink-2 sm:text-xl">
             Crashes with readable stack traces, the requests around them, the session they happened
-            in and the launch times your users feel. Built for React Native and Expo.
+            in and the launch times your users feel. Built for React Native, Expo and Flutter.
           </p>
 
           <div className="m-rise m-delay-8 mt-9 flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:items-center">
@@ -237,7 +239,7 @@ function Story() {
                     icon={<IssuesIcon />}
                     kicker="Crashes & errors"
                     title="Hundreds of crashes, three things to fix"
-                    body="Identical crashes group into one issue with its stack resolved against the source maps your CI uploaded. Fix the top item, fix hundreds of sessions."
+                    body="Identical crashes group into one issue with its stack resolved against the source maps your CI uploaded, or the file and line Dart reported. Fix the top item, fix hundreds of sessions."
                     points={[
                       'Symbolicated traces, regression markers',
                       'Breadcrumbs in order, capped on device',
@@ -358,7 +360,7 @@ const TONES = {
   dim: 'text-ink-3',
 } as const;
 
-const CODE: Token[][] = [
+const EXPO_CODE: Token[][] = [
   [['npx expo install ', 'fn'], ['@mobile-observability/react-native']],
   [],
   [
@@ -378,19 +380,80 @@ const CODE: Token[][] = [
   [['export default', 'key'], [' ObserveRoot.'], ['wrap', 'fn'], ['(RootLayout);']],
 ];
 
+const FLUTTER_CODE: Token[][] = [
+  [['flutter pub add ', 'fn'], ['mobile_observability']],
+  [],
+  [['import', 'key'], [" 'package:flutter/material.dart';"]],
+  [['import', 'key'], [" 'package:mobile_observability/mobile_observability.dart';"]],
+  [],
+  [['void', 'key'], [' main() {']],
+  [['  Observe', 'fn'], ['.configure(']],
+  [['    const ObserveConfig(']],
+  [['      apiKey: '], ["String.fromEnvironment('MOBS_KEY')", 'str'], [',']],
+  [['      endpoint: '], ["String.fromEnvironment('MOBS_ENDPOINT')", 'str'], [',']],
+  [['    ),']],
+  [['  );']],
+  [['  Observe', 'fn'], ['.setup();']],
+  [['  runApp('], ['const MyApp()'], [');']],
+  [['}']],
+];
+
+function CodeWindow({ file, code }: { file: string; code: Token[][] }) {
+  return (
+    <div className="m-beam rounded-2xl">
+      <div className="m-shadow overflow-hidden rounded-2xl border border-line bg-night">
+        <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
+          <span className="size-2.5 rounded-full bg-critical/70" />
+          <span className="size-2.5 rounded-full bg-warning/70" />
+          <span className="size-2.5 rounded-full bg-good/70" />
+          <span className="ml-2 font-mono text-2xs text-ink-3">{file}</span>
+        </div>
+        <pre className="overflow-x-auto p-5 font-mono text-xs leading-7 text-ink-2">
+          <code>
+            {code.map((line, index) => (
+              <span
+                // biome-ignore lint/suspicious/noArrayIndexKey: static code listing; blank lines repeat.
+                key={index}
+                className={`m-type block ${index === 0 ? '' : `m-i-${Math.min(index, 7)}`}`}
+              >
+                {line.length === 0
+                  ? ' '
+                  : line.map(([text, tone], part) => (
+                      <span
+                        // biome-ignore lint/suspicious/noArrayIndexKey: static tokens of one line.
+                        key={part}
+                        className={tone ? TONES[tone] : undefined}
+                      >
+                        {text}
+                      </span>
+                    ))}
+              </span>
+            ))}
+          </code>
+        </pre>
+        <div className="m-row m-i-7 flex items-center gap-2 border-t border-line px-5 py-3 text-2xs text-ink-2">
+          <span className="m-pulse size-1.5 rounded-full bg-good" />
+          First session received
+          <span className="ml-auto font-mono text-ink-3">checkout-flow, iOS</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function HowItWorks() {
   const steps = [
     {
       title: 'Add the SDK',
-      body: 'One package. Rebuild the app once for native crash capture and launch timings. In Expo Go it already reports JS errors, requests, screens and sessions.',
+      body: 'One package for React Native, Expo or Flutter. Rebuild the app once for native crash capture and launch timings.',
     },
     {
-      title: 'Paste two variables',
-      body: 'Your dashboard address and your project key, both shown in Settings when you create the project.',
+      title: 'Paste two values',
+      body: 'Your dashboard address and the key for your platform, shown in Settings. `.env` on React Native/Expo (EXPO_PUBLIC_MOBS_KEY), `--dart-define` on Flutter (MOBS_KEY).',
     },
     {
       title: 'Watch it fill in',
-      body: 'Sessions land in seconds; upload source maps from CI and the traces read like code.',
+      body: 'Sessions land in seconds. React Native traces read like code once CI uploads source maps; Dart traces carry their file and line.',
     },
   ];
   return (
@@ -399,8 +462,8 @@ function HowItWorks() {
         <Reveal>
           <SectionHeading
             kicker="How it works"
-            title="Two variables, one morning"
-            body="The SDK wraps what your app already does: fetch, navigation and error boundaries. Events recorded offline wait for a connection, and size limits on the device keep your quota safe."
+            title="Two values, one morning"
+            body="The SDK wraps what your app already does: network, navigation and error handling. Events recorded offline wait for a connection, and size limits on the device keep your quota safe."
           />
         </Reveal>
         <div className="mt-14 grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-center">
@@ -427,44 +490,21 @@ function HowItWorks() {
             ))}
           </ol>
           <Reveal className="m-delay-2 min-w-0">
-            <div className="m-beam rounded-2xl">
-              <div className="m-shadow overflow-hidden rounded-2xl border border-line bg-night">
-                <div className="flex items-center gap-2 border-b border-line px-4 py-2.5">
-                  <span className="size-2.5 rounded-full bg-critical/70" />
-                  <span className="size-2.5 rounded-full bg-warning/70" />
-                  <span className="size-2.5 rounded-full bg-good/70" />
-                  <span className="ml-2 font-mono text-2xs text-ink-3">app/_layout.tsx</span>
-                </div>
-                <pre className="overflow-x-auto p-5 font-mono text-xs leading-7 text-ink-2">
-                  <code>
-                    {CODE.map((line, index) => (
-                      <span
-                        // biome-ignore lint/suspicious/noArrayIndexKey: static code listing; blank lines repeat.
-                        key={index}
-                        className={`m-type block ${index === 0 ? '' : `m-i-${Math.min(index, 7)}`}`}
-                      >
-                        {line.length === 0
-                          ? ' '
-                          : line.map(([text, tone], part) => (
-                              <span
-                                // biome-ignore lint/suspicious/noArrayIndexKey: static tokens of one line.
-                                key={part}
-                                className={tone ? TONES[tone] : undefined}
-                              >
-                                {text}
-                              </span>
-                            ))}
-                      </span>
-                    ))}
-                  </code>
-                </pre>
-                <div className="m-row m-i-7 flex items-center gap-2 border-t border-line px-5 py-3 text-2xs text-ink-2">
-                  <span className="m-pulse size-1.5 rounded-full bg-good" />
-                  First session received
-                  <span className="ml-auto font-mono text-ink-3">checkout-flow, iOS</span>
-                </div>
-              </div>
-            </div>
+            <PlatformTabs
+              label="Setup code per platform"
+              tabs={[
+                {
+                  id: 'expo',
+                  label: 'React Native / Expo',
+                  content: <CodeWindow file="app/_layout.tsx" code={EXPO_CODE} />,
+                },
+                {
+                  id: 'flutter',
+                  label: 'Flutter',
+                  content: <CodeWindow file="lib/main.dart" code={FLUTTER_CODE} />,
+                },
+              ]}
+            />
           </Reveal>
         </div>
       </div>
@@ -520,7 +560,7 @@ const FAQ = [
   },
   {
     q: 'Which app versions are supported?',
-    a: 'Expo SDK 56 or later, or React Native 0.83 or later on the New Architecture, on iOS 16.4+ and Android. Bare React Native apps add Expo modules once.',
+    a: 'Expo SDK 56 or later, or React Native 0.83 or later on the New Architecture, on iOS 16.4+ and Android. Flutter 3.44+ with Dart 3.12+ on iOS 13+ and Android API 23+. Bare React Native apps add Expo modules once.',
   },
   {
     q: 'Does it work in Expo Go?',
@@ -528,7 +568,7 @@ const FAQ = [
   },
   {
     q: 'How do stack traces become readable?',
-    a: 'Your build pipeline uploads source maps after each build or update with our command-line tool. The dashboard then shows every frame as the line of source code it came from.',
+    a: 'React Native builds upload source maps after each build or update with our command-line tool, and the dashboard shows every frame as the line of source code it came from. Dart traces already carry their file and line, so Flutter needs no upload; obfuscated builds keep their symbols separately.',
   },
   {
     q: 'How long is my data kept?',

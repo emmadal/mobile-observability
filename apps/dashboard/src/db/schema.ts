@@ -33,6 +33,7 @@ const createdAt = () => timestamp({ withTimezone: true }).defaultNow().notNull()
 const occurredAt = () => timestamp({ withTimezone: true }).notNull();
 
 export const apiKeyKind = pgEnum('api_key_kind', ['ingest', 'upload']);
+export const apiKeyFramework = pgEnum('api_key_framework', ['react-native', 'flutter']);
 export const issueStatus = pgEnum('issue_status', ['open', 'resolved', 'ignored']);
 export const errorOrigin = pgEnum('error_origin', ['js', 'native']);
 export const sessionStatus = pgEnum('session_status', ['ok', 'errored', 'crashed', 'abnormal']);
@@ -74,6 +75,8 @@ export const apiKeys = pgTable(
       .notNull()
       .references(() => projects.id, { onDelete: 'cascade' }),
     kind: apiKeyKind().notNull(),
+    /** SDK framework allowed to use this ingest key; null for upload tokens. */
+    framework: apiKeyFramework(),
     /** SHA-256 of the key; the only form used for lookups. */
     keyHash: text().notNull(),
     /** First characters, for display. */

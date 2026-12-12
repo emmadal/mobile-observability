@@ -1,7 +1,7 @@
 import { HealthBadge } from '@/components/ui';
 import { CopyField } from './copy-field';
 import { DeleteProjectForm } from './delete-project-form';
-import { appEnv, MOBS_ENV } from './env-snippet';
+import { appEnv, flutterDefines, MOBS_ENV } from './env-snippet';
 import { RotateKeyForm } from './rotate-key-form';
 import type { ProjectSummary } from './service';
 
@@ -43,16 +43,28 @@ export function ProjectCard({ project, canRotate, origin }: ProjectCardProps) {
 
       <div className="flex min-w-0 flex-col gap-4">
         <dl className="grid gap-x-4 gap-y-2 text-2xs sm:grid-cols-[8rem_minmax(0,1fr)_auto]">
-          <dt className="font-medium text-ink-3">Ingest key</dt>
+          <dt className="font-medium text-ink-3">React Native key</dt>
           <dd
             className="min-w-0 truncate font-mono text-ink"
-            title={project.ingestKey ?? undefined}
+            title={project.ingestKeys.reactNative?.key ?? undefined}
           >
-            {project.ingestKey ?? 'None active'}
+            {project.ingestKeys.reactNative?.key ?? 'None active'}
           </dd>
           <dd className="text-ink-3">
-            {project.ingestKeyCreatedAt
-              ? `public, created ${dateFormat.format(project.ingestKeyCreatedAt)}`
+            {project.ingestKeys.reactNative
+              ? `public, created ${dateFormat.format(project.ingestKeys.reactNative.createdAt)}`
+              : 'n/a'}
+          </dd>
+          <dt className="font-medium text-ink-3">Flutter key</dt>
+          <dd
+            className="min-w-0 truncate font-mono text-ink"
+            title={project.ingestKeys.flutter?.key ?? undefined}
+          >
+            {project.ingestKeys.flutter?.key ?? 'None active'}
+          </dd>
+          <dd className="text-ink-3">
+            {project.ingestKeys.flutter
+              ? `public, created ${dateFormat.format(project.ingestKeys.flutter.createdAt)}`
               : 'n/a'}
           </dd>
           <dt className="font-medium text-ink-3">Upload token</dt>
@@ -66,15 +78,32 @@ export function ProjectCard({ project, canRotate, origin }: ProjectCardProps) {
           </dd>
         </dl>
 
-        {project.ingestKey ? (
+        <p className="text-2xs text-ink-3">
+          Each project has one public key per SDK. A key only works from its own framework: the
+          Flutter key is rejected by React Native/Expo and the React Native key by Flutter.
+        </p>
+
+        {project.ingestKeys.reactNative ? (
           <CopyField
-            label="App .env"
-            value={appEnv(origin, project.ingestKey)}
+            label="React Native / Expo: app .env"
+            value={appEnv(origin, project.ingestKeys.reactNative.key)}
             multiline
-            note={`Pass both to Observe.configure. Safe to ship inside the app: the key can only send telemetry, and the CLI reads ${MOBS_ENV.endpoint} too.`}
+            note={`Pass both to Observe.configure. Safe to ship inside the app: the key can only send telemetry from React Native/Expo, and the CLI reads ${MOBS_ENV.endpoint} too.`}
           />
         ) : (
-          <p className="text-xs text-ink-3">No active ingest key. Rotate to issue a new one.</p>
+          <p className="text-xs text-ink-3">
+            No active React Native key. Rotate to issue a new one.
+          </p>
+        )}
+        {project.ingestKeys.flutter ? (
+          <CopyField
+            label="Flutter: --dart-define flags"
+            value={flutterDefines(origin, project.ingestKeys.flutter.key)}
+            multiline
+            note="Pass the same flags to flutter run or flutter build, including CI. Safe to ship: the key can only send telemetry from Flutter."
+          />
+        ) : (
+          <p className="text-xs text-ink-3">No active Flutter key. Rotate to issue a new one.</p>
         )}
 
         <div className="flex flex-col gap-4 rounded-md border border-line bg-night/40 p-4">
@@ -83,22 +112,32 @@ export function ProjectCard({ project, canRotate, origin }: ProjectCardProps) {
             <code className="font-mono text-ink-2">{MOBS_ENV.uploadToken}</code> (a CI secret or a
             git-ignored <code className="font-mono text-ink-2">.env.local</code>) for{' '}
             <code className="font-mono text-ink-2">mobs sourcemaps upload</code>; never prefix it
-            with <code className="font-mono text-ink-2">EXPO_PUBLIC_</code>.
+            with <code className="font-mono text-ink-2">EXPO_PUBLIC_</code>, and never pass it as a{' '}
+            <code className="font-mono text-ink-2">--dart-define</code>.
           </p>
           {canRotate ? (
             <>
               <RotateKeyForm
                 projectId={project.id}
-                kind="upload"
-                label="Upload token"
-                description="For source map uploads from CI."
+                kind="ingest"
+                framework="react-native"
+                label="React Native / Expo key"
+                description="Rotate if the public key is being abused or leaked."
               />
               <hr className="border-line" />
               <RotateKeyForm
                 projectId={project.id}
                 kind="ingest"
-                label="Ingest key"
-                description="Rotate if the public key is being abused."
+                framework="flutter"
+                label="Flutter key"
+                description="Rotate if the public key is being abused or leaked."
+              />
+              <hr className="border-line" />
+              <RotateKeyForm
+                projectId={project.id}
+                kind="upload"
+                label="Upload token"
+                description="For source map uploads from CI. React Native only."
               />
             </>
           ) : (

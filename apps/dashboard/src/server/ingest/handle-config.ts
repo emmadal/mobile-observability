@@ -15,7 +15,12 @@ export async function handleConfig(
   options: { now?: () => number } = {},
 ): Promise<Response> {
   const now = options.now ?? Date.now;
-  const project = await resolveKey(db, request.headers.get(HEADERS.apiKey), 'ingest');
+  const project = await resolveKey(
+    db,
+    request.headers.get(HEADERS.apiKey),
+    'ingest',
+    request.headers.get(HEADERS.framework),
+  );
   if (!project) return Response.json({ error: 'invalid_api_key' }, { status: 401 });
   const entitlements = await getCachedEntitlements(project.organizationId, db);
   const overQuota =

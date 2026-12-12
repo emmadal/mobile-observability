@@ -24,12 +24,12 @@ Installing the SDK adds only the SDK, its wire-protocol package and a gzip libra
 
 ## Configure
 
-The app needs two values; source-map uploads add a third, used only by the [`mobs` CLI](../cli/README.md):
+The app needs two values; source-map uploads add a third, used only by the [`mobs` CLI](../cli/README.md). Use the React Native/Expo key from the project card: a Flutter key is rejected by this SDK.
 
 ```sh
 # .env: shipped inside the app bundle anyway, safe to commit
 EXPO_PUBLIC_MOBS_ENDPOINT=https://observability.example.com   # your dashboard URL
-EXPO_PUBLIC_MOBS_KEY=mobs_pk_...                              # public ingest key; Settings > project card shows both lines
+EXPO_PUBLIC_MOBS_KEY=mobs_pk_rn_...                           # public React Native key; Settings shows both lines
 
 # .env.local: git-ignored, never EXPO_PUBLIC_
 MOBS_UPLOAD_TOKEN=mobs_sk_...                                 # secret upload token, CLI only

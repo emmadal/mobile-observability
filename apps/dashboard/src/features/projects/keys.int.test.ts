@@ -71,26 +71,61 @@ beforeEach(async () => {
   org = await createOrg();
 });
 
-const sendEnvelope = (key: string) =>
-  handleEnvelope(ingestRequest(key, envelope([])), db, {
+const sendEnvelope = (key: string, framework: string | null = 'react-native') =>
+  handleEnvelope(ingestRequest(key, envelope([]), {}, framework), db, {
     limiter: new RateLimiter(1_000, 1_000),
   });
 
 describe('project keys (AC-30)', () => {
+  it('issues one ingest key per framework and rejects cross-framework use', async () => {
+    const project = await createProject({ ...org, name: 'Shop' });
+
+    expect(project.ingestKeys.reactNative).toMatch(/^mobs_pk_rn_/);
+    expect(project.ingestKeys.flutter).toMatch(/^mobs_pk_fl_/);
+    expect(project.ingestKeys.reactNative).not.toBe(project.ingestKeys.flutter);
+
+    // Each key works only with its own SDK framework.
+    expect((await sendEnvelope(project.ingestKeys.reactNative)).status).toBe(202);
+    expect((await sendEnvelope(project.ingestKeys.flutter, 'flutter')).status).toBe(202);
+    expect((await sendEnvelope(project.ingestKeys.reactNative, 'flutter')).status).toBe(401);
+    expect((await sendEnvelope(project.ingestKeys.flutter, 'react-native')).status).toBe(401);
+    // SDK releases that predate the framework header are React Native.
+    expect((await sendEnvelope(project.ingestKeys.reactNative, null)).status).toBe(202);
+    expect((await sendEnvelope(project.ingestKeys.flutter, null)).status).toBe(401);
+  });
+
   it('rejects a rotated ingest key immediately, even when it was cached', async () => {
     const project = await createProject({ ...org, name: 'Shop' });
 
     // Warm the key cache, then rotate in the same process.
-    expect((await sendEnvelope(project.ingestKey)).status).toBe(202);
+    expect((await sendEnvelope(project.ingestKeys.reactNative)).status).toBe(202);
     const nextKey = await rotateKey({
       ...org,
       projectId: project.id,
       kind: 'ingest',
+      framework: 'react-native',
     });
 
-    expect(nextKey).not.toBe(project.ingestKey);
-    expect((await sendEnvelope(project.ingestKey)).status).toBe(401);
+    expect(nextKey).not.toBe(project.ingestKeys.reactNative);
+    expect((await sendEnvelope(project.ingestKeys.reactNative)).status).toBe(401);
     expect((await sendEnvelope(nextKey)).status).toBe(202);
+    // Rotating one framework leaves the other key working.
+    expect((await sendEnvelope(project.ingestKeys.flutter, 'flutter')).status).toBe(202);
+  });
+
+  it('rotates the Flutter key without touching the React Native key', async () => {
+    const project = await createProject({ ...org, name: 'Shop' });
+    const nextKey = await rotateKey({
+      ...org,
+      projectId: project.id,
+      kind: 'ingest',
+      framework: 'flutter',
+    });
+
+    expect(nextKey).toMatch(/^mobs_pk_fl_/);
+    expect((await sendEnvelope(project.ingestKeys.flutter, 'flutter')).status).toBe(401);
+    expect((await sendEnvelope(nextKey, 'flutter')).status).toBe(202);
+    expect((await sendEnvelope(project.ingestKeys.reactNative)).status).toBe(202);
   });
 
   it('replaces the upload token and keeps the old one invalid', async () => {
@@ -112,9 +147,14 @@ describe('project keys (AC-30)', () => {
     const other = await createOrg();
 
     await expect(
-      rotateKey({ ...other, projectId: project.id, kind: 'ingest' }),
+      rotateKey({
+        ...other,
+        projectId: project.id,
+        kind: 'ingest',
+        framework: 'react-native',
+      }),
     ).rejects.toBeInstanceOf(ProjectNotFoundError);
-    expect(await resolveKey(db, project.ingestKey, 'ingest')).not.toBeNull();
+    expect(await resolveKey(db, project.ingestKeys.reactNative, 'ingest')).not.toBeNull();
   });
 
   it('gives projects unique slugs inside the organization', async () => {
@@ -144,11 +184,13 @@ describe('project keys (AC-30)', () => {
 });
 
 describe('listing projects with their keys', () => {
-  it('shows the ingest key in full and only the prefix of the secret upload token', async () => {
+  it('shows both public ingest keys in full and only the prefix of the secret upload token', async () => {
     const created = await createProject({ ...org, name: 'Shop' });
     const [listed] = (await listProjects(org.organizationId, null)).projects;
-    expect(listed?.ingestKey).toBe(created.ingestKey);
-    expect(listed?.ingestKeyCreatedAt).toBeInstanceOf(Date);
+    expect(listed?.ingestKeys.reactNative?.key).toBe(created.ingestKeys.reactNative);
+    expect(listed?.ingestKeys.reactNative?.createdAt).toBeInstanceOf(Date);
+    expect(listed?.ingestKeys.flutter?.key).toBe(created.ingestKeys.flutter);
+    expect(listed?.ingestKeys.flutter?.createdAt).toBeInstanceOf(Date);
     expect(listed?.uploadToken?.prefix).toBe(created.uploadToken.slice(0, 'mobs_sk_'.length + 6));
     expect(listed?.uploadToken?.createdAt).toBeInstanceOf(Date);
     expect(JSON.stringify(listed)).not.toContain(created.uploadToken);
@@ -187,7 +229,7 @@ describe('project deletion', () => {
     const sessionId = `s-${project.id}`;
     const response = await handleEnvelope(
       ingestRequest(
-        project.ingestKey,
+        project.ingestKeys.reactNative,
         envelope([
           {
             type: 'session',
@@ -263,23 +305,23 @@ describe('project deletion', () => {
 
   it('stops accepting the deleted project keys right away, even cached ones', async () => {
     const project = await createProject({ ...org, name: 'Shop' });
-    expect((await sendEnvelope(project.ingestKey)).status).toBe(202);
+    expect((await sendEnvelope(project.ingestKeys.reactNative)).status).toBe(202);
     await deleteProject({
       organizationId: org.organizationId,
       projectId: project.id,
       confirmName: 'Shop',
     });
-    expect((await sendEnvelope(project.ingestKey)).status).toBe(401);
+    expect((await sendEnvelope(project.ingestKeys.reactNative)).status).toBe(401);
     expect(await resolveKey(db, project.uploadToken, 'upload')).toBeNull();
   });
 
   it('answers 401, not a server error, when another instance still caches the key', async () => {
     const project = await createProject({ ...org, name: 'Shop' });
-    expect((await sendEnvelope(project.ingestKey)).status).toBe(202);
+    expect((await sendEnvelope(project.ingestKeys.reactNative)).status).toBe(202);
     // Deleted without clearing this process's cache, like a delete on another instance.
     await db.delete(projects).where(eq(projects.id, project.id));
     const response = await handleEnvelope(
-      ingestRequest(project.ingestKey, envelope([errorItem()])),
+      ingestRequest(project.ingestKeys.reactNative, envelope([errorItem()])),
       db,
       { limiter: new RateLimiter(1_000, 1_000) },
     );

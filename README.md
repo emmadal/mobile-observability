@@ -144,26 +144,33 @@ npx expo install @mobile-observability/react-native
 
 Then rebuild the native app (`npx expo run:ios` / `run:android`, or a new EAS build). Bare React Native apps run `npx install-expo-modules@latest` once first. Full setup: [`packages/react-native/README.md`](packages/react-native/README.md).
 
-### Connect the app to the dashboard: three keys
+### Connect the app to the dashboard: keys and tokens
 
-Each project card in **Settings** shows the app's `.env` block, already filled with this dashboard's URL and the project's ingest key. The upload token is shown once, as a `MOBS_UPLOAD_TOKEN=` line, when the project is created or the token rotated:
+Each project card in **Settings** shows one public `.env` block for React Native/Expo, one `--dart-define` block for Flutter, and the upload token shown once as a `MOBS_UPLOAD_TOKEN=` line when the project is created or the token rotated. The two ingest keys are separate and framework-bound: the React Native key is rejected by the Flutter SDK, and the Flutter key is rejected by React Native/Expo.
 
-| Variable                    | What it is                     | Used by                | Secret |
-| --------------------------- | ------------------------------ | ---------------------- | ------ |
-| `EXPO_PUBLIC_MOBS_ENDPOINT` | Dashboard URL                  | the app and `mobs` CLI | no     |
-| `EXPO_PUBLIC_MOBS_KEY`      | Public ingest key (`mobs_pk_`) | the app                | no     |
-| `MOBS_UPLOAD_TOKEN`         | Upload token (`mobs_sk_`)      | `mobs` CLI only        | yes    |
+| Variable                    | What it is                            | Used by                | Secret |
+| --------------------------- | ------------------------------------- | ---------------------- | ------ |
+| `EXPO_PUBLIC_MOBS_ENDPOINT` | Dashboard URL                         | the app and `mobs` CLI | no     |
+| `EXPO_PUBLIC_MOBS_KEY`      | React Native/Expo key (`mobs_pk_rn_`) | React Native/Expo app  | no     |
+| `MOBS_ENDPOINT`             | Dashboard URL (Flutter dart-define)   | Flutter app            | no     |
+| `MOBS_KEY`                  | Flutter key (`mobs_pk_fl_`)           | Flutter app            | no     |
+| `MOBS_UPLOAD_TOKEN`         | Upload token (`mobs_sk_`)             | `mobs` CLI only        | yes    |
 
 ```sh
 # .env: shipped inside the app bundle anyway, safe to commit
 EXPO_PUBLIC_MOBS_ENDPOINT=https://observability.example.com
-EXPO_PUBLIC_MOBS_KEY=mobs_pk_...
+EXPO_PUBLIC_MOBS_KEY=mobs_pk_rn_...
 
 # .env.local: git-ignored; in CI or EAS use a secret / sensitive variable instead
 MOBS_UPLOAD_TOKEN=mobs_sk_...
+
+# Flutter: both values are compile-time dart-defines
+flutter run \
+  --dart-define=MOBS_ENDPOINT=https://observability.example.com \
+  --dart-define=MOBS_KEY=mobs_pk_fl_...
 ```
 
-Never give the upload token the `EXPO_PUBLIC_` prefix: Expo inlines `EXPO_PUBLIC_*` values into the JS bundle, where anyone can read them. The ingest key can only send telemetry, so it is fine in the app. The CLI reads the same `.env` files, so on your machine the endpoint is configured once for both. In CI, set `EXPO_PUBLIC_MOBS_ENDPOINT` next to the `MOBS_UPLOAD_TOKEN` secret: a token from the environment is never sent to an endpoint that only a `.env` file names.
+Never give the upload token the `EXPO_PUBLIC_` prefix: Expo inlines `EXPO_PUBLIC_*` values into the JS bundle, where anyone can read them. The ingest keys can only send telemetry, so they are fine in the app. The CLI reads the same `.env` files, so on your machine the endpoint is configured once for both. In CI, set `EXPO_PUBLIC_MOBS_ENDPOINT` next to the `MOBS_UPLOAD_TOKEN` secret: a token from the environment is never sent to an endpoint that only a `.env` file names.
 
 The API, as used by `apps/example`:
 
@@ -227,6 +234,8 @@ npx --yes @mobile-observability/cli --help
 ```
 
 Unreleased changes install from GitHub with `npm install --save-dev --install-links github:emmadal/mobs`.
+
+Flutter needs no upload step: Dart stack traces already carry their file and line. Obfuscated builds (`flutter build --obfuscate`) must also pass `--split-debug-info=<dir>` and keep that directory, since those symbols are the only way back to readable names.
 
 ## Privacy and security
 

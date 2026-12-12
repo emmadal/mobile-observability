@@ -49,6 +49,7 @@ describe('Transport (AC-9)', () => {
     expect(queue.length).toBe(0);
     expect(sent[0]?.headers['content-encoding']).toBe('gzip');
     expect(sent[0]?.headers['x-mobs-key']).toBe('pk_test');
+    expect(sent[0]?.headers['x-mobs-framework']).toBe('react-native');
     expect(sent[0]?.envelope.items).toHaveLength(1);
     expect(sent[0]?.envelope.schemaVersion).toBe(1);
   });

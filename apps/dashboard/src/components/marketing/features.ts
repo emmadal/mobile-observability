@@ -24,12 +24,12 @@ export const FEATURES: FeatureContent[] = [
     name: 'Crashes & errors',
     title: 'Crashes & errors',
     description:
-      'Grouped issues with symbolicated stack traces, breadcrumbs and the session that hit them, for React Native and Expo apps.',
+      'Grouped issues with symbolicated stack traces, breadcrumbs and the session that hit them, for React Native, Expo and Flutter apps.',
     headline: 'Readable crashes, grouped into work you can finish.',
-    body: 'Every crash and caught error arrives with its stack resolved against the source maps your CI uploaded, the breadcrumbs that led to it, and the attributes of the session it happened in. Identical crashes group into one issue, so fixing the top item fixes hundreds of sessions.',
+    body: 'Every crash and caught error arrives with its stack resolved against the source maps your CI uploaded, or the file and line Dart reported, plus the breadcrumbs that led to it and the attributes of the session it happened in. Identical crashes group into one issue, so fixing the top item fixes hundreds of sessions.',
     points: [
       'Fatal and non-fatal errors grouped by cause, with regression markers when a fixed issue comes back',
-      'Symbolicated stack traces from the source maps of your builds (EAS builds supported)',
+      'Symbolicated stack traces from the source maps of your builds (EAS builds supported), or Dart traces with their file and line',
       'Breadcrumbs: navigation, network calls and log events, in order, capped on device',
       'Resolve or ignore an issue; a resolved issue that comes back is flagged as a regression',
       'Alert rules on crash-free rate and API error rate, re-checked on the server as data arrives',
@@ -49,7 +49,7 @@ export const FEATURES: FeatureContent[] = [
     description:
       'Every request from your app with its status, method and path, and a clear answer when a fetch fails: bad API or bad network.',
     headline: 'Know whether the API failed or the network did.',
-    body: 'The SDK wraps fetch and XMLHttpRequest, so every request appears with its status, method and path, next to the user segment that sent it. A failed request says which: an answered 500 is an API problem, a refused connection is a network problem, and the two never get mixed up.',
+    body: 'The SDK captures fetch and XMLHttpRequest in React Native, and dart:io requests in Flutter, so every request appears with its status, method and path, next to the user segment that sent it. A failed request says which: an answered 500 is an API problem, a refused connection is a network problem, and the two never get mixed up.',
     points: [
       'Requests per user segment, with failure rates and p50 / p95 latency',
       'Per-session request traces, in order, next to the errors of the same session',

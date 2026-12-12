@@ -81,8 +81,8 @@ export function SiteFooter() {
               </span>
             </Link>
             <p className="max-w-xs text-sm leading-relaxed text-ink-3">
-              Crash reporting, sessions, network and performance monitoring for React Native and
-              Expo apps.
+              Crash reporting, sessions, network and performance monitoring for React Native, Expo
+              and Flutter apps.
             </p>
             <Link
               href="/signup"

@@ -6,10 +6,15 @@ import { apiKeys, projects } from '@/db/schema';
 import { assertCanAdd } from '@/lib/billing/limits';
 import { slugify } from '@/lib/slug';
 import { decodeCursor, encodeCursor, keysetCondition, nextCursor } from '@/server/db/keyset';
-import { generateKey, type KeyKind } from '@/server/keys/keys';
+import { generateKey, type KeyFramework, type KeyKind } from '@/server/keys/keys';
 import { clearKeyCache } from '@/server/keys/resolve';
 
 export const PROJECTS_PAGE_SIZE = 20;
+
+export interface IngestKeySummary {
+  key: string;
+  createdAt: Date;
+}
 
 export interface ProjectSummary {
   id: string;
@@ -17,9 +22,11 @@ export interface ProjectSummary {
   slug: string;
   createdAt: Date;
   sdkEnabled: boolean;
-  /** Public ingest key; null only if every key was revoked. */
-  ingestKey: string | null;
-  ingestKeyCreatedAt: Date | null;
+  /** One public ingest key per SDK framework; null when every key was revoked. */
+  ingestKeys: {
+    reactNative: IngestKeySummary | null;
+    flutter: IngestKeySummary | null;
+  };
   /** The upload token is a secret stored hashed: only its prefix can be shown again. */
   uploadToken: { prefix: string; createdAt: Date } | null;
 }
@@ -34,7 +41,10 @@ export interface CreatedProject {
   id: string;
   name: string;
   slug: string;
-  ingestKey: string;
+  ingestKeys: {
+    reactNative: string;
+    flutter: string;
+  };
   uploadToken: string;
 }
 
@@ -90,6 +100,7 @@ export async function listProjects(
           .select({
             projectId: apiKeys.projectId,
             kind: apiKeys.kind,
+            framework: apiKeys.framework,
             publicKey: apiKeys.publicKey,
             prefix: apiKeys.keyPrefix,
             createdAt: apiKeys.createdAt,
@@ -107,12 +118,16 @@ export async function listProjects(
           .orderBy(desc(apiKeys.createdAt))
       : [];
 
-  // Newest active key of each kind wins (rotation revokes the previous one).
-  const ingestKeys = new Map<string, { key: string; createdAt: Date }>();
+  // Newest active key of each kind and framework wins (rotation revokes the previous one).
+  const reactNativeKeys = new Map<string, IngestKeySummary>();
+  const flutterKeys = new Map<string, IngestKeySummary>();
   const uploadTokens = new Map<string, { prefix: string; createdAt: Date }>();
   for (const key of keys) {
-    if (key.kind === 'ingest' && key.publicKey && !ingestKeys.has(key.projectId)) {
-      ingestKeys.set(key.projectId, { key: key.publicKey, createdAt: key.createdAt });
+    if (key.kind === 'ingest' && key.publicKey) {
+      const map = key.framework === 'flutter' ? flutterKeys : reactNativeKeys;
+      if (!map.has(key.projectId)) {
+        map.set(key.projectId, { key: key.publicKey, createdAt: key.createdAt });
+      }
     } else if (key.kind === 'upload' && !uploadTokens.has(key.projectId)) {
       uploadTokens.set(key.projectId, { prefix: key.prefix, createdAt: key.createdAt });
     }
@@ -125,8 +140,10 @@ export async function listProjects(
       slug: project.slug,
       createdAt: project.createdAt,
       sdkEnabled: project.sdkEnabled,
-      ingestKey: ingestKeys.get(project.id)?.key ?? null,
-      ingestKeyCreatedAt: ingestKeys.get(project.id)?.createdAt ?? null,
+      ingestKeys: {
+        reactNative: reactNativeKeys.get(project.id) ?? null,
+        flutter: flutterKeys.get(project.id) ?? null,
+      },
       uploadToken: uploadTokens.get(project.id) ?? null,
     })),
     cursor: next ? encodeCursor(next) : null,
@@ -153,7 +170,8 @@ export async function createProject(input: {
   name: string;
 }): Promise<CreatedProject> {
   const db = getDb();
-  const ingest = generateKey('ingest');
+  const reactNative = generateKey('ingest', 'react-native');
+  const flutter = generateKey('ingest', 'flutter');
   const upload = generateKey('upload');
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
@@ -193,9 +211,19 @@ export async function createProject(input: {
           {
             projectId: project.id,
             kind: 'ingest',
-            keyHash: ingest.hash,
-            keyPrefix: ingest.prefix,
-            publicKey: ingest.key,
+            framework: 'react-native',
+            keyHash: reactNative.hash,
+            keyPrefix: reactNative.prefix,
+            publicKey: reactNative.key,
+            createdBy: input.userId,
+          },
+          {
+            projectId: project.id,
+            kind: 'ingest',
+            framework: 'flutter',
+            keyHash: flutter.hash,
+            keyPrefix: flutter.prefix,
+            publicKey: flutter.key,
             createdBy: input.userId,
           },
           {
@@ -207,7 +235,11 @@ export async function createProject(input: {
           },
         ]);
 
-        return { ...project, ingestKey: ingest.key, uploadToken: upload.key };
+        return {
+          ...project,
+          ingestKeys: { reactNative: reactNative.key, flutter: flutter.key },
+          uploadToken: upload.key,
+        };
       });
     } catch (error) {
       if (!isUniqueViolation(error) || attempt === 2) throw error;
@@ -217,17 +249,20 @@ export async function createProject(input: {
 }
 
 /**
- * Revokes the active key of `kind` and issues a new one. The key cache is
- * cleared so the old key is rejected immediately in this process; other
- * instances stop accepting it within the 30 s cache TTL (AC-30: ≤ 60 s).
+ * Revokes the active key of `kind` (and, for ingest, of `framework`) and
+ * issues a new one. The key cache is cleared so the old key is rejected
+ * immediately in this process; other instances stop accepting it within the
+ * 30 s cache TTL (AC-30: <= 60 s).
  */
 export async function rotateKey(input: {
   organizationId: string;
   projectId: string;
   kind: KeyKind;
+  framework?: KeyFramework;
   userId: string;
 }): Promise<string> {
-  const generated = generateKey(input.kind);
+  const framework = input.kind === 'ingest' ? (input.framework ?? 'react-native') : undefined;
+  const generated = generateKey(input.kind, framework ?? 'react-native');
   await getDb().transaction(async (tx) => {
     const [project] = await tx
       .select({ id: projects.id })
@@ -245,6 +280,7 @@ export async function rotateKey(input: {
         and(
           eq(apiKeys.projectId, project.id),
           eq(apiKeys.kind, input.kind),
+          framework ? eq(apiKeys.framework, framework) : undefined,
           isNull(apiKeys.revokedAt),
         ),
       );
@@ -252,6 +288,7 @@ export async function rotateKey(input: {
     await tx.insert(apiKeys).values({
       projectId: project.id,
       kind: input.kind,
+      framework: framework ?? null,
       keyHash: generated.hash,
       keyPrefix: generated.prefix,
       publicKey: input.kind === 'ingest' ? generated.key : null,

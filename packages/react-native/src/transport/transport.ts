@@ -82,6 +82,7 @@ export class Transport {
           'content-type': 'application/json',
           'content-encoding': 'gzip',
           [HEADERS.apiKey]: this.options.apiKey,
+          [HEADERS.framework]: 'react-native',
         },
         body: gzipSync(strToU8(JSON.stringify(this.envelopeFor(batch)))),
       });

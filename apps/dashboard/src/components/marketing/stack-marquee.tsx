@@ -1,8 +1,9 @@
 /**
  * "Fits the stack you already ship": an endless, pausable marquee of the
- * app platforms the SDK supports (SDK README: Expo SDK ≥ 56, React Native
- * ≥ 0.83 on the New Architecture, iOS 16.4+). Only the customer's side of
- * the stack is named, never what the service itself runs on.
+ * app platforms the SDK supports (SDK READMEs: Expo SDK ≥ 56, React Native
+ * ≥ 0.83 on the New Architecture, Flutter ≥ 3.44 with Dart ≥ 3.12, iOS and
+ * Android). Only the customer's side of the stack is named, never what the
+ * service itself runs on.
  * Names only — no third-party logos. The second copy of the row exists for
  * the seamless loop and is hidden from assistive tech (and dropped entirely
  * under reduced motion, where the row wraps and stands still).
@@ -10,13 +11,15 @@
 const ITEMS = [
   'Expo SDK 56+',
   'React Native 0.83+',
+  'Flutter 3.44+',
+  'Dart 3.12+',
   'New Architecture',
   'Expo Router',
   'React Navigation',
+  'Flutter Navigator',
   'EAS Build & Update',
-  'iOS 16.4+',
-  'Android',
-  'TypeScript',
+  'iOS & Android',
+  'TypeScript & Dart',
   'Source maps from CI',
   'GitHub Actions',
 ];
