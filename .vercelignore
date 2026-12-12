@@ -8,7 +8,7 @@ node_modules
 .turbo
 .expo
 *.tsbuildinfo
-docs
+/docs
 .context
 .serena
 .claude
