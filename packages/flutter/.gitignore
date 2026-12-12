@@ -7,3 +7,22 @@ build/
 pubspec.lock
 *.iml
 .idea/
+
+# Flutter tooling
+.flutter-plugins
+.flutter-plugins-dependencies
+flutter_*.log
+
+# CocoaPods (example apps that still use it)
+**/Pods/
+**/.symlinks/
+**/Generated.xcconfig
+**/Flutter/ephemeral/
+
+# Gradle (covered by the example's own ignore; belt and braces)
+**/.gradle/
+**/local.properties
+
+# Xcode noise
+xcuserdata/
+DerivedData/

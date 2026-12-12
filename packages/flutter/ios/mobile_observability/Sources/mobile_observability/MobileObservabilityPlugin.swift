@@ -12,7 +12,7 @@ public class MobileObservabilityPlugin: NSObject, FlutterPlugin {
     let channel = FlutterMethodChannel(
       name: "mobile_observability", binaryMessenger: registrar.messenger())
     let instance = MobileObservabilityPlugin(channel: channel)
-    registrar.addMethodCallHandler(instance, channel: channel)
+    registrar.addMethodCallDelegate(instance, channel: channel)
   }
 
   init(channel: FlutterMethodChannel) {

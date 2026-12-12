@@ -1,6 +1,7 @@
 import Foundation
 import MachO
 import MetricKit
+import MOBSSignalHandler
 
 /// Captures native crashes (fatal signals, uncaught NSExceptions, MetricKit
 /// crash and hang diagnostics) and JS fatals. Reports are stored as JSON files

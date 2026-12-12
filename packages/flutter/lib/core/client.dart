@@ -177,7 +177,30 @@ enum AppStateStatus { resumed, inactive, paused, detached, hidden }
 /// Orchestrates collection: owns the queue, transport, session, startup and
 /// navigation collectors, and turns every signal into a protocol item.
 class ObservabilityClient {
-  ObservabilityClient({required this.bridge, required this.onWarn, this.post});
+  ObservabilityClient({required this.bridge, required this.onWarn, this.post})
+      : _sdkLoadedAt = DateTime.now().millisecondsSinceEpoch {
+    _startup = StartupCollector(
+      StartupCollectorOptions(
+        now: _now,
+        launchInfo: () {
+          final info = _launchInfo;
+          if (info == null) return null;
+          return <String, Object?>{
+            'processStartTime': info.processStartTime,
+            'prewarmed': info.prewarmed,
+            if (info.coldLaunchMs != null) 'coldLaunchMs': info.coldLaunchMs,
+          };
+        },
+        startupTiming: () => null,
+        sdkLoadedAt: _sdkLoadedAt,
+        onMetric: (metric) => recordMetric(
+              metric.name,
+              metric.valueMs,
+              params: metric.params,
+            ),
+      ),
+    );
+  }
 
   final NativeBridge bridge;
 
@@ -202,13 +225,14 @@ class ObservabilityClient {
   Timer? _flushTimer;
   Timer? _crashContextTimer;
   Timer? _resourceTimer;
+  Timer? _coldLaunchTimer;
   LaunchInfo? _launchInfo;
   NativeAppInfo? _appInfo;
   bool _lastNetworkConnected = true;
   final List<void Function()> _cleanups = [];
   final BreadcrumbBuffer _breadcrumbs = BreadcrumbBuffer();
   late final StartupCollector _startup;
-  late final int _sdkLoadedAt;
+  final int _sdkLoadedAt;
 
   /// Epoch milliseconds, the protocol's clock.
   int _now() => DateTime.now().millisecondsSinceEpoch;
@@ -217,28 +241,6 @@ class ObservabilityClient {
     _configs.add(config);
     if (_started) return;
     _started = true;
-    _sdkLoadedAt = DateTime.now().millisecondsSinceEpoch;
-    _startup = StartupCollector(
-      StartupCollectorOptions(
-        now: _now,
-        launchInfo: () {
-          final info = _launchInfo;
-          if (info == null) return null;
-          return <String, Object?>{
-            'processStartTime': info.processStartTime,
-            'prewarmed': info.prewarmed,
-            if (info.coldLaunchMs != null) 'coldLaunchMs': info.coldLaunchMs,
-          };
-        },
-        startupTiming: () => null,
-        sdkLoadedAt: _sdkLoadedAt,
-        onMetric: (metric) => recordMetric(
-              metric.name,
-              metric.valueMs,
-              params: metric.params,
-            ),
-      ),
-    );
     unawaited(_start());
   }
 
@@ -275,8 +277,8 @@ class ObservabilityClient {
 
     final context = await _buildContext(config.environment);
     _context = context;
-    final isDebug = config.dispatchInDebug || _appInfo?.isDebugBuild == true;
-    if (isDebug) {
+    final isDebug = _appInfo?.isDebugBuild == true;
+    if (isDebug && !config.dispatchInDebug) {
       onWarn(
         '[mobile-observability] Debug build: not dispatching. Set '
         'dispatchInDebug: true to test.',
@@ -844,7 +846,11 @@ class ObservabilityClient {
   /// Called once the first frame has rendered (TTR).
   void onFirstFrame() {
     _startup.onFirstRender();
-    Timer(const Duration(seconds: 1), _startup.recordColdLaunch);
+    _coldLaunchTimer?.cancel();
+    _coldLaunchTimer = Timer(const Duration(seconds: 1), () {
+      _coldLaunchTimer = null;
+      _startup.recordColdLaunch();
+    });
   }
 
   /// Connectivity transitions become internal `$net.offline` / `$net.online`
@@ -1078,6 +1084,10 @@ class ObservabilityClient {
     _flushTimer = null;
     _crashContextTimer?.cancel();
     _crashContextTimer = null;
+    _resourceTimer?.cancel();
+    _resourceTimer = null;
+    _coldLaunchTimer?.cancel();
+    _coldLaunchTimer = null;
   }
 }
 

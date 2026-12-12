@@ -69,8 +69,8 @@ String contextKeyOf(EnvelopeContext context) => convert.jsonEncode(<Object?>[
 /// Disk-backed FIFO of items waiting for upload (AC-9). Oldest items are
 /// dropped first when over the cap; items leave the queue only after a 2xx.
 class PersistentQueue {
-  PersistentQueue(this._storage, {QueueLimits limits = defaultQueueLimits})
-      : _limits = limits {
+  PersistentQueue(this._storage, {QueueLimits queueLimits = defaultQueueLimits})
+      : _limits = queueLimits {
     _restore();
   }
 

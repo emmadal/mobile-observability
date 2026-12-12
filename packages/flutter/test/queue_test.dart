@@ -76,7 +76,7 @@ void main() {
   test('oldest items drop first over the cap, and drops are counted', () {
     final queue = PersistentQueue(
       MemoryStorage(),
-      limits: const QueueLimits(maxItems: 5, maxBytes: 1000000),
+      queueLimits: const QueueLimits(maxItems: 5, maxBytes: 1000000),
     );
     final contextA = context('a');
     for (var index = 0; index < 8; index += 1) {

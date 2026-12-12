@@ -40,49 +40,50 @@ class MobileObservabilityPlugin : FlutterPlugin, ActivityAware {
       return
     }
     when (call.method) {
-      "getLaunchInfo" -> result(
+      "getLaunchInfo" -> result.success(
         buildMap<String, Any> {
           put("processStartTime", StartupTracker.processStartMs)
           put("prewarmed", StartupTracker.startedInBackground)
           StartupTracker.coldLaunchMs?.let { put("coldLaunchMs", it) }
         },
       )
-      "getAppInfo" -> result(ObservabilityRuntime.appInfo(application))
-      "getInstallationId" -> result(ObservabilityRuntime.installationId(application))
-      "getDeviceState" -> result(ObservabilityRuntime.deviceState.snapshot())
-      "getFrameStats" -> result(FrameTracker.snapshot())
+      "getAppInfo" -> result.success(ObservabilityRuntime.appInfo(application))
+      "getInstallationId" -> result.success(ObservabilityRuntime.installationId(application))
+      "getDeviceState" -> result.success(ObservabilityRuntime.deviceState.snapshot())
+      "getFrameStats" -> result.success(FrameTracker.snapshot())
       "stopFrameTracking" -> {
         FrameTracker.stop()
-        result(null)
+        result.success(null)
       }
       "setCrashContext" -> {
-        ObservabilityRuntime.crashReporter.setContext(call.arguments<String>())
-        result(null)
+        ObservabilityRuntime.crashReporter.setContext(call.arguments<String>().orEmpty())
+        result.success(null)
       }
       "persistJsFatal" -> {
-        ObservabilityRuntime.crashReporter.persistJsFatal(call.arguments<String>())
-        result(null)
+        ObservabilityRuntime.crashReporter.persistJsFatal(call.arguments<String>().orEmpty())
+        result.success(null)
       }
-      "getPendingReports" -> result(ObservabilityRuntime.crashReporter.pendingReports())
+      "getPendingReports" -> result.success(ObservabilityRuntime.crashReporter.pendingReports())
       "deletePendingReports" -> {
         ObservabilityRuntime.crashReporter.deletePending(call.arguments<List<String>>().orEmpty())
-        result(null)
+        result.success(null)
       }
-      "storageGet" -> result(ObservabilityRuntime.keyValueStore.get(call.arguments<String>().orEmpty()))
+      "storageGet" -> result.success(ObservabilityRuntime.keyValueStore.get(call.arguments<String>().orEmpty()))
       "storageSet" -> {
         val arguments = call.arguments<Map<*, *>>()
         val key = arguments?.get("key") as? String
-        val value = arguments?.get("value") as? String?
+        // A safe cast to a nullable type already yields String?.
+        val value = arguments?.get("value") as? String
         if (key == null) {
           result.error("invalid_argument", "storageSet expects { key, value }", null)
         } else {
           ObservabilityRuntime.keyValueStore.set(key, value)
-          result(null)
+          result.success(null)
         }
       }
       "triggerTestCrash" -> {
         ObservabilityRuntime.crashReporter.triggerTestCrash(call.arguments<String>().orEmpty())
-        result(null)
+        result.success(null)
       }
       else -> result.notImplemented()
     }

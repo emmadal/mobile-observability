@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert' as convert;
+import 'dart:io' as io;
 
 import 'package:flutter/services.dart';
 
@@ -243,8 +244,14 @@ class MethodChannelBridge implements NativeBridge {
 
   final String channelName;
 
+  /// `flutter test` sets FLUTTER_TEST and its binding never answers platform
+  /// messages, so every invoke would hang until a timeout; treating the
+  /// bridge as unavailable there keeps apps testable without mocks.
+  static final bool _inFlutterTest =
+      io.Platform.environment.containsKey('FLUTTER_TEST');
+
   MethodChannel? _channel;
-  bool _available = true;
+  bool _available = !_inFlutterTest;
   final List<void Function(double durationMs)> _warmLaunchListeners = [];
 
   static const _eventWarmLaunch = 'onWarmLaunch';
@@ -271,11 +278,21 @@ class MethodChannelBridge implements NativeBridge {
   Future<T?> _invoke<T>(String method, [Map<String, Object?>? arguments]) async {
     if (!_available) return null;
     try {
-      return await _methodChannel.invokeMethod<T>(method, arguments);
+      // A channel that never answers (a broken host, or a test binding that
+      // queues platform messages) must not stall the SDK: 3 s at most, then
+      // the bridge is treated as unavailable.
+      return await _methodChannel
+          .invokeMethod<T>(method, arguments)
+          .timeout(const Duration(seconds: 3), onTimeout: () {
+        _available = false;
+        return null;
+      });
     } on MissingPluginException {
       _available = false;
       return null;
     } on PlatformException {
+      return null;
+    } on TimeoutException {
       return null;
     }
   }

@@ -122,5 +122,20 @@ flutter analyze
 flutter test
 ```
 
+An interactive harness lives in `example/`: buttons to report a handled
+error, throw a fatal one, log events, mark interactive, make a tracked HTTP
+request and trigger a native crash. Run it against a local dashboard with:
+
+```bash
+cd example
+flutter run \
+  --dart-define=MOBS_ENDPOINT=http://127.0.0.1:3000 \
+  --dart-define=MOBS_KEY=pk_test_yourkey
+```
+
+The example also verifies the plugin natively: `flutter build apk --debug`
+compiles the Kotlin side, and `flutter build ios --simulator --debug` the
+Swift side (with Swift Package Manager; a podspec is kept for CocoaPods).
+
 The protocol (`lib/protocol`), transport and collectors are plain Dart and
 mirror the TypeScript packages file by file.
