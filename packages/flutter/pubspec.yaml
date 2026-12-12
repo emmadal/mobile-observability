@@ -2,7 +2,7 @@ name: mobile_observability
 description: >-
   Crash reporting, error grouping, startup/screen performance and network
   monitoring for Flutter apps, powered by the mobile-observability platform.
-version: 0.1.0
+version: 0.2.0
 homepage: https://github.com/emmadal/mobile-observability
 repository: https://github.com/emmadal/mobile-observability/tree/main/packages/flutter
 issue_tracker: https://github.com/emmadal/mobile-observability/issues

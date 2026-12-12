@@ -1,12 +1,6 @@
 /// One stack frame of a Dart `StackTrace`, shaped for the protocol.
 class ParsedFrame {
-  const ParsedFrame({
-    this.function,
-    this.file,
-    this.line,
-    this.column,
-    this.inApp = false,
-  });
+  const ParsedFrame({this.function, this.file, this.line, this.column, this.inApp = false});
 
   final String? function;
   final String? file;
@@ -15,12 +9,12 @@ class ParsedFrame {
   final bool inApp;
 
   Map<String, Object?> toJson() => {
-        if (function != null) 'function': function,
-        if (file != null) 'file': file,
-        if (line != null) 'line': line,
-        if (column != null) 'column': column,
-        'inApp': inApp,
-      };
+    if (function != null) 'function': function,
+    if (file != null) 'file': file,
+    if (line != null) 'line': line,
+    if (column != null) 'column': column,
+    'inApp': inApp,
+  };
 }
 
 /// Frames of a Dart stack trace, oldest last.
@@ -57,12 +51,7 @@ ParsedFrame? _parseLine(String line) {
   }
   final location = _locationFrame.firstMatch(line);
   if (location != null) {
-    return _frame(
-      '<anonymous>',
-      location.group(1) ?? '',
-      location.group(2),
-      location.group(3),
-    );
+    return _frame('<anonymous>', location.group(1) ?? '', location.group(2), location.group(3));
   }
   return null;
 }

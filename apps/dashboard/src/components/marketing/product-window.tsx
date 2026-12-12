@@ -237,3 +237,125 @@ export function RequestRows() {
     </ul>
   );
 }
+
+/** A journey funnel: where sessions stop, and the cause behind the biggest drop. */
+export function JourneyFunnel() {
+  const steps = [
+    { label: 'Screen /cart', value: 100, count: '2,140' },
+    { label: 'Screen /checkout', value: 78, count: '1,669' },
+    { label: 'Event payment.submitted', value: 41, count: '877' },
+    { label: 'Event payment.success', value: 36, count: '770' },
+  ];
+  return (
+    <div className="flex flex-col gap-3">
+      <ol className="flex flex-col gap-2.5">
+        {steps.map((step, index) => (
+          <li
+            key={step.label}
+            className={`m-row ${['m-i-1', 'm-i-2', 'm-i-3', 'm-i-4'][index]} flex flex-col gap-1`}
+          >
+            <span className="flex justify-between text-2xs">
+              <span className="truncate font-mono text-ink-2">{step.label}</span>
+              <span className="text-ink-3 tabular">{step.count}</span>
+            </span>
+            <svg
+              viewBox="0 0 100 6"
+              preserveAspectRatio="none"
+              className="h-2 w-full"
+              aria-hidden="true"
+            >
+              <rect x="0" y="0" width="100" height="6" rx="3" className="fill-raised" />
+              <rect x="0" y="0" width={step.value} height="6" rx="3" className="fill-series/80" />
+            </svg>
+          </li>
+        ))}
+      </ol>
+      <div className="m-row m-i-5 rounded-lg border border-critical/30 bg-critical/8 px-3 py-2 text-2xs">
+        <p className="font-semibold text-critical">792 sessions stopped after /checkout</p>
+        <p className="mt-0.5 text-ink-2">
+          61% hit <span className="font-mono">POST /payments</span> failing first. Without a
+          problem, 72% convert; with one, 19%.
+        </p>
+      </div>
+    </div>
+  );
+}
+
+/** The users to call back: frustrated sessions per user, with the reason. */
+export function FrustrationRows() {
+  const rows = [
+    {
+      user: '+225 07 •• •• 41',
+      segment: 'merchant',
+      count: '4 / 5',
+      reason: 'Crashed, 6 rage taps',
+    },
+    { user: '+225 05 •• •• 18', segment: 'agent', count: '3 / 3', reason: '7 failed requests' },
+    { user: 'usr_8f2c41', segment: 'kyc', count: '2 / 4', reason: 'Froze twice' },
+  ];
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="m-row m-i-1 flex items-baseline justify-between">
+        <span className="font-wide text-3xl font-semibold tracking-tight text-warning tabular">
+          84<span className="ml-1 text-sm text-ink-3">/100 fair</span>
+        </span>
+        <span className="text-2xs text-ink-3">Experience score, last 7 days</span>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {rows.map((row, index) => (
+          <li
+            key={row.user}
+            className={`m-row ${['m-i-2', 'm-i-3', 'm-i-4'][index]} flex items-center gap-3 rounded-lg border border-line bg-night px-3 py-2`}
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block truncate font-mono text-xs font-semibold text-ink">
+                {row.user}
+                <span className="ml-1.5 rounded bg-raised px-1 py-0.5 text-2xs font-medium text-ink-2 uppercase">
+                  {row.segment}
+                </span>
+              </span>
+              <span className="block truncate text-2xs text-ink-3">{row.reason}</span>
+            </span>
+            <span className="shrink-0 text-2xs font-semibold text-critical tabular">
+              {row.count}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Connectivity by country: offline share, network failures and data cost. */
+export function ConnectivityRows() {
+  const rows = [
+    { country: 'Côte d’Ivoire', offline: '31%', failures: '6.2%', data: '3.1 MB' },
+    { country: 'Senegal', offline: '24%', failures: '4.8%', data: '2.7 MB' },
+    { country: 'France', offline: '6%', failures: '0.4%', data: '1.2 MB' },
+  ];
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="m-row m-i-1 grid grid-cols-[minmax(0,1fr)_repeat(3,4.5rem)] gap-2 text-2xs text-ink-3">
+        <span>Country</span>
+        <span className="text-right">Offline</span>
+        <span className="text-right">Net. fail</span>
+        <span className="text-right">Cell data</span>
+      </div>
+      {rows.map((row, index) => (
+        <div
+          key={row.country}
+          className={`m-row ${['m-i-2', 'm-i-3', 'm-i-4'][index]} grid grid-cols-[minmax(0,1fr)_repeat(3,4.5rem)] items-center gap-2 rounded-lg border border-line bg-night px-3 py-2 text-xs`}
+        >
+          <span className="truncate font-medium text-ink">{row.country}</span>
+          <span className="text-right text-ink-2 tabular">{row.offline}</span>
+          <span className="text-right text-critical tabular">{row.failures}</span>
+          <span className="text-right text-ink-2 tabular">{row.data}</span>
+        </div>
+      ))}
+      <p className="m-row m-i-5 pt-1 text-2xs text-ink-3">
+        Median session, per country. <span className="font-mono">GET /feed</span> is 58% of cellular
+        data.
+      </p>
+    </div>
+  );
+}

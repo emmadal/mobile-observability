@@ -494,7 +494,7 @@ function Onboarding({ isOwner }: { isOwner: boolean }) {
               Each app gets its own project, with one public ingest key per platform and a secret
               upload token.
             </p>
-            <Link href="/settings#projects" className={`${primaryButtonClass} mt-3`}>
+            <Link href="/settings" className={`${primaryButtonClass} mt-3`}>
               Create a project
             </Link>
           </Step>

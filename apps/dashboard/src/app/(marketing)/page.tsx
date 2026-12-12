@@ -4,9 +4,12 @@ import {
   ArrowRightIcon,
   CheckIcon,
   IssuesIcon,
+  JourneyIcon,
   NetworkIcon,
   PerformanceIcon,
   SessionsIcon,
+  SignalIcon,
+  TapIcon,
 } from '@/components/icons';
 import { Bento } from '@/components/marketing/bento';
 import {
@@ -19,12 +22,16 @@ import {
 import { DataFlow } from '@/components/marketing/data-flow';
 import { AnimatedHeadline } from '@/components/marketing/headline';
 import { HeroToasts, HeroWindow } from '@/components/marketing/hero-window';
-import { Tilt } from '@/components/marketing/motion';
+import { Spotlight, Tilt } from '@/components/marketing/motion';
 import { PlanCard } from '@/components/marketing/plan-card';
 import { PlatformTabs } from '@/components/marketing/platform-tabs';
+import { PLATFORMS } from '@/components/marketing/platforms';
 import { planCards } from '@/components/marketing/pricing-data';
 import {
+  ConnectivityRows,
+  FrustrationRows,
   IssueRows,
+  JourneyFunnel,
   LaunchChart,
   RequestRows,
   SessionTimeline,
@@ -39,7 +46,7 @@ export const metadata = {
       'Mobile Observability: crash reporting and performance for React Native, Expo and Flutter',
   },
   description:
-    'Trace every crash back to the session that caused it. Errors, launch times, network and releases for React Native, Expo and Flutter apps.',
+    'Trace every crash back to the session that caused it, see why users drop out of your key flows, and find the users who suffered. For Expo, React Native and Flutter apps.',
 };
 
 export default function HomePage() {
@@ -49,8 +56,10 @@ export default function HomePage() {
       <StackMarquee />
       <FactStrip />
       <Story />
+      <Answers />
       <Capabilities />
       <DataFlow />
+      <Platforms />
       <HowItWorks />
       <PricingTeaser />
       <Faq />
@@ -80,13 +89,13 @@ function Hero() {
       <div className="mx-auto grid w-full max-w-7xl grid-cols-1 gap-16 px-5 pt-12 pb-24 sm:px-8 sm:pt-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:items-center lg:gap-12 lg:pt-24 lg:pb-32">
         <div className="flex flex-col items-start">
           <Link
-            href="/features/network"
+            href="/features/journeys"
             className="m-fade m-beam m-beam-pill m-cta group inline-flex max-w-full items-center gap-2.5 rounded-full border border-line bg-panel/70 py-1 pr-3.5 pl-1 text-xs font-medium text-ink-2 backdrop-blur transition-colors hover:text-ink"
           >
             <span className="rounded-full bg-series/15 px-2.5 py-0.5 text-2xs font-semibold text-series">
               New
             </span>
-            <span className="truncate">Network page: every request, end to end</span>
+            <span className="truncate">Journeys: why users give up, step by step</span>
             <ArrowRightIcon className="size-3.5 shrink-0" />
           </Link>
 
@@ -115,12 +124,14 @@ function Hero() {
           </div>
 
           <ul className="m-fade m-delay-8 mt-7 flex flex-wrap gap-x-5 gap-y-2 text-sm text-ink-3">
-            {['Free plan, no card', 'Set up in minutes', 'iOS and Android'].map((item) => (
-              <li key={item} className="inline-flex items-center gap-1.5">
-                <CheckIcon className="size-4 text-good" />
-                {item}
-              </li>
-            ))}
+            {['Free plan, no card', 'Expo, React Native & Flutter', 'iOS and Android'].map(
+              (item) => (
+                <li key={item} className="inline-flex items-center gap-1.5">
+                  <CheckIcon className="size-4 text-good" />
+                  {item}
+                </li>
+              ),
+            )}
           </ul>
         </div>
 
@@ -328,6 +339,136 @@ function Story() {
   );
 }
 
+/* --------------------------------- answers -------------------------------- */
+
+/**
+ * The three questions a crash reporter leaves open, each with its page and a
+ * miniature of the answer.
+ */
+function Answers() {
+  const items = [
+    {
+      href: '/features/journeys',
+      icon: <JourneyIcon />,
+      kicker: 'Journeys',
+      question: 'Why did they give up on checkout?',
+      body: 'Funnels say where users leave. Journeys say why: the crash, failed request, freeze or rage tap that came right before, and what bugs cost in completions.',
+      mock: <JourneyFunnel />,
+    },
+    {
+      href: '/features/frustration',
+      icon: <TapIcon />,
+      kicker: 'Rage taps & experience score',
+      question: 'Who had a bad day in the app?',
+      body: 'Crash-free rate misses the user who tapped a dead button eight times. The experience score counts them, per segment, and lists who support should call back.',
+      mock: <FrustrationRows />,
+    },
+    {
+      href: '/features/connectivity',
+      icon: <SignalIcon />,
+      kicker: 'Connectivity & data cost',
+      question: 'What does the network do to them?',
+      body: 'Time offline per session, mobile data per session, failures by country and connection type, and the endpoints that eat your users’ data plans.',
+      mock: <ConnectivityRows />,
+    },
+  ];
+  return (
+    <section className="border-b border-line bg-panel/30">
+      <div className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
+        <Reveal>
+          <SectionHeading
+            kicker="Beyond crash reporting"
+            title="Three questions a crash report can’t answer"
+            body="Most lost users never crash. They wait on a failing request, rage-tap a frozen button or lose the network in a tunnel, then leave. The SDK records those signals on device, and the dashboard ties them to what users were trying to do."
+          />
+        </Reveal>
+        <Spotlight className="mt-14 grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {items.map((item, index) => (
+            <Reveal key={item.href} className={['', 'm-delay-2', 'm-delay-4'][index]}>
+              <Link
+                href={item.href}
+                className="m-spot m-cta group flex h-full flex-col gap-4 rounded-2xl border border-line bg-panel p-6"
+              >
+                <span className="flex items-center gap-3 text-xs font-semibold tracking-[0.15em] text-series uppercase">
+                  <span className="flex size-9 items-center justify-center rounded-xl border border-line bg-night text-ink-2 transition-colors group-hover:text-series">
+                    {item.icon}
+                  </span>
+                  {item.kicker}
+                </span>
+                <span className="font-wide text-xl font-semibold tracking-tight text-ink">
+                  {item.question}
+                </span>
+                <span className="text-sm leading-relaxed text-ink-3">{item.body}</span>
+                <span className="mt-auto rounded-xl border border-line bg-night/60 p-4">
+                  {item.mock}
+                </span>
+                <span className="flex items-center gap-1.5 text-sm font-medium text-series">
+                  See how it works
+                  <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            </Reveal>
+          ))}
+        </Spotlight>
+      </div>
+    </section>
+  );
+}
+
+/* -------------------------------- platforms ------------------------------- */
+
+function Platforms() {
+  return (
+    <section className="border-b border-line">
+      <div className="mx-auto w-full max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
+        <Reveal>
+          <SectionHeading
+            kicker="Platforms"
+            title="Expo, React Native or Flutter: one dashboard"
+            body={
+              <>
+                Both SDKs speak one protocol and record the same signals, including rage taps and
+                connectivity. See{' '}
+                <Link href="/platforms" className="text-series hover:underline">
+                  what each one records
+                </Link>
+                .
+              </>
+            }
+          />
+        </Reveal>
+        <div className="mt-12 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {PLATFORMS.map((platform, index) => (
+            <Reveal key={platform.slug} className={['', 'm-delay-2', 'm-delay-4'][index]}>
+              <Link
+                href={`/platforms/${platform.slug}`}
+                className="m-cta group flex h-full flex-col gap-3 rounded-2xl border border-line bg-panel p-6"
+              >
+                <span className="text-xs font-semibold tracking-[0.2em] text-series uppercase">
+                  {platform.name}
+                </span>
+                <span className="text-base font-semibold text-ink">{platform.headline}</span>
+                <ul className="flex flex-1 flex-col gap-1.5">
+                  {platform.requirements.slice(0, 2).map((requirement) => (
+                    <IncludedPoint key={requirement}>{requirement}</IncludedPoint>
+                  ))}
+                </ul>
+                <code className="truncate rounded-lg border border-line bg-night px-3 py-2 font-mono text-2xs text-ink-2">
+                  {platform.install}
+                </code>
+                <span className="flex items-center gap-1.5 text-sm font-medium text-series">
+                  {platform.name} setup
+                  <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                </span>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 /* ------------------------------ capabilities ------------------------------ */
 
 function Capabilities() {
@@ -378,6 +519,26 @@ const EXPO_CODE: Token[][] = [
   [['});']],
   [],
   [['export default', 'key'], [' ObserveRoot.'], ['wrap', 'fn'], ['(RootLayout);']],
+];
+
+const RN_CODE: Token[][] = [
+  [['npx ', 'fn'], ['install-expo-modules@latest']],
+  [['npm install ', 'fn'], ['@mobile-observability/react-native']],
+  [],
+  [
+    ['import', 'key'],
+    [' { Observe, ObserveRoot } '],
+    ['from', 'key'],
+    [" '@mobile-observability/react-native'", 'str'],
+    [';'],
+  ],
+  [['import', 'key'], [' { ObserveNavigationContainer } '], ['from', 'key']],
+  [["  '@mobile-observability/react-native/integrations/react-navigation'", 'str'], [';']],
+  [],
+  [['Observe', 'fn'], ['.configure({ apiKey, endpoint });']],
+  [],
+  [['// <ObserveNavigationContainer> replaces NavigationContainer', 'dim']],
+  [['export default', 'key'], [' ObserveRoot.'], ['wrap', 'fn'], ['(App);']],
 ];
 
 const FLUTTER_CODE: Token[][] = [
@@ -445,7 +606,7 @@ function HowItWorks() {
   const steps = [
     {
       title: 'Add the SDK',
-      body: 'One package for React Native, Expo or Flutter. Rebuild the app once for native crash capture and launch timings.',
+      body: 'One package for Expo, bare React Native or Flutter. Rebuild the app once for native crash capture and launch timings.',
     },
     {
       title: 'Paste two values',
@@ -495,8 +656,13 @@ function HowItWorks() {
               tabs={[
                 {
                   id: 'expo',
-                  label: 'React Native / Expo',
+                  label: 'Expo',
                   content: <CodeWindow file="app/_layout.tsx" code={EXPO_CODE} />,
+                },
+                {
+                  id: 'react-native',
+                  label: 'React Native',
+                  content: <CodeWindow file="App.tsx" code={RN_CODE} />,
                 },
                 {
                   id: 'flutter',
@@ -522,7 +688,7 @@ function PricingTeaser() {
           <SectionHeading
             kicker="Pricing"
             title="Start free, upgrade when it sticks"
-            body="Crashes, errors and launch times are free. Paid plans add sessions, network, events and releases, raise the ceilings, and start with a 7-day trial."
+            body="Crashes, errors, launch times and the experience score are free. Paid plans add sessions, network, connectivity, journeys, events and releases, raise the ceilings, and start with a 7-day trial."
             center
           />
         </Reveal>
@@ -556,7 +722,15 @@ function PricingTeaser() {
 const FAQ = [
   {
     q: 'What does the SDK capture?',
-    a: 'Crashes and caught errors with stack traces, breadcrumbs and sessions, cold launch and navigation timings, network requests and the log events you call. Size limits are enforced on the device, so nothing can flood your quota.',
+    a: 'Crashes and caught errors with stack traces, breadcrumbs and sessions, freezes, cold launch and navigation timings, network requests, rage taps, offline periods and the log events you call. Size limits are enforced on the device, so nothing can flood your quota.',
+  },
+  {
+    q: 'What does it tell me that a crash reporter does not?',
+    a: 'Why users give up on a flow (journeys name the crash, failed request, freeze, rage tap or offline period right before each drop-off), which users had a bad experience without crashing (the experience score and the call-back list), and what the network does to them (time offline and mobile data per session, by country and connection type).',
+  },
+  {
+    q: 'Do Flutter and React Native apps get the same features?',
+    a: 'Yes. Both SDKs send the same protocol, so journeys, rage taps, the experience score and connectivity work the same way. The differences are in setup: Flutter records requests through a tracked client or an interceptor, and React Native needs source maps for readable traces. The platforms page lists them.',
   },
   {
     q: 'Which app versions are supported?',

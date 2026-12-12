@@ -48,7 +48,11 @@ export function planCards(): PlanCard[] {
         included: true,
       },
       { text: 'Releases page', included: plan.features.releases },
-      { text: 'Sessions, network and events pages', included: plan.features.detailedPages },
+      {
+        text: 'Sessions, network, connectivity and events pages',
+        included: plan.features.detailedPages,
+      },
+      { text: 'Journeys with drop-off causes', included: plan.features.journeys },
       {
         text: 'Full request URLs and bodies',
         included: plan.features.fullRequestDetails,

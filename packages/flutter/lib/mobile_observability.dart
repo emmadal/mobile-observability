@@ -3,6 +3,7 @@ import 'dart:io' show HttpClient;
 import 'dart:ui' show ErrorCallback, PlatformDispatcher;
 
 import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart' show GestureBinding, PointerDownEvent, PointerEvent;
 import 'package:flutter/widgets.dart';
 
 import 'package:mobile_observability/core/client.dart';
@@ -69,8 +70,7 @@ abstract final class Observe {
     required String message,
     String? level,
     Map<String, Object?>? data,
-  }) =>
-      getClient().addBreadcrumb(category: category, message: message, level: level, data: data);
+  }) => getClient().addBreadcrumb(category: category, message: message, level: level, data: data);
 
   /// A dart:io `HttpClient` whose requests are recorded and shown on the
   /// dashboard.
@@ -78,8 +78,7 @@ abstract final class Observe {
 
   /// Records one HTTP request observed outside the SDK's own client —
   /// typically from a dio or `package:http` interceptor.
-  static void recordRequest(CompletedRequest request) =>
-      getClient().recordRequest(request);
+  static void recordRequest(CompletedRequest request) => getClient().recordRequest(request);
 
   /// The base URL of this app's own ingest endpoint, so interceptors can
   /// skip requests the SDK makes itself.
@@ -120,6 +119,9 @@ class _ObserveBinding with WidgetsBindingObserver {
     _setUp = true;
     WidgetsFlutterBinding.ensureInitialized();
     WidgetsBinding.instance.addObserver(this);
+    // Observes every pointer without entering the gesture arena, so it
+    // never changes how the app handles touches.
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onPointer);
 
     // The first frame this binding observes is TTR.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -147,6 +149,10 @@ class _ObserveBinding with WidgetsBindingObserver {
       if (previous != null) return previous(error, stack);
       return true;
     };
+  }
+
+  void _onPointer(PointerEvent event) {
+    if (event is PointerDownEvent) _client.onTouch(event.position.dx, event.position.dy);
   }
 
   NavigatorObserver get navigatorObserver {

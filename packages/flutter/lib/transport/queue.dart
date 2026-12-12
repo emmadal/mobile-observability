@@ -60,17 +60,17 @@ class Batch {
 const _storageKey = 'queue.v1';
 
 String contextKeyOf(EnvelopeContext context) => convert.jsonEncode(<Object?>[
-      context.installationId,
-      context.app.toJson(),
-      context.device.toJson(),
-      context.user?.toJson(),
-    ]);
+  context.installationId,
+  context.app.toJson(),
+  context.device.toJson(),
+  context.user?.toJson(),
+]);
 
 /// Disk-backed FIFO of items waiting for upload (AC-9). Oldest items are
 /// dropped first when over the cap; items leave the queue only after a 2xx.
 class PersistentQueue {
   PersistentQueue(this._storage, {QueueLimits queueLimits = defaultQueueLimits})
-      : _limits = queueLimits {
+    : _limits = queueLimits {
     _restore();
   }
 
@@ -167,19 +167,13 @@ class PersistentQueue {
   }
 
   Map<String, Object?> _snapshotToJson(PersistedQueue snapshot) => {
-        'version': snapshot.version,
-        'contexts': {
-          for (final entry in snapshot.contexts.entries) entry.key: entry.value.toJson(),
-        },
-        'entries': [
-          for (final entry in snapshot.entries)
-            {
-              'contextKey': entry.contextKey,
-              'item': entry.item.toJson(),
-              'size': entry.size,
-            },
-        ],
-      };
+    'version': snapshot.version,
+    'contexts': {for (final entry in snapshot.contexts.entries) entry.key: entry.value.toJson()},
+    'entries': [
+      for (final entry in snapshot.entries)
+        {'contextKey': entry.contextKey, 'item': entry.item.toJson(), 'size': entry.size},
+    ],
+  };
 
   void _enforceLimits() {
     while (_entries.length > _limits.maxItems ||
@@ -292,8 +286,7 @@ Map<String, String>? _stringMapOf(JsonMap map, String key) {
   if (value is! Map) return null;
   return {
     for (final entry in value.entries)
-      if (entry.key is String && entry.value is String)
-        entry.key as String: entry.value as String,
+      if (entry.key is String && entry.value is String) entry.key as String: entry.value as String,
   };
 }
 
@@ -353,57 +346,56 @@ ErrorItem _errorFromJson(JsonMap json) {
 }
 
 SessionItem _sessionFromJson(JsonMap json) => SessionItem(
-      sessionId: _str(json, 'sessionId'),
-      startedAt: _intOf(json, 'startedAt'),
-      endedAt: json['endedAt'] is int ? json['endedAt'] as int : null,
-      status: _str(json, 'status', 'ok'),
-      errorCount: _intOf(json, 'errorCount'),
-      init: _boolOf(json, 'init'),
-    );
+  sessionId: _str(json, 'sessionId'),
+  startedAt: _intOf(json, 'startedAt'),
+  endedAt: json['endedAt'] is int ? json['endedAt'] as int : null,
+  status: _str(json, 'status', 'ok'),
+  errorCount: _intOf(json, 'errorCount'),
+  init: _boolOf(json, 'init'),
+);
 
 MetricItem _metricFromJson(JsonMap json) => MetricItem(
-      eventId: _str(json, 'eventId'),
-      timestamp: _intOf(json, 'timestamp'),
-      sessionId: json['sessionId'] is String ? json['sessionId'] as String : null,
-      name: _str(json, 'name'),
-      valueMs: _doubleOf(json, 'valueMs'),
-      routeName: json['routeName'] is String ? json['routeName'] as String : null,
-      params: _mapOf(json, 'params'),
-    );
+  eventId: _str(json, 'eventId'),
+  timestamp: _intOf(json, 'timestamp'),
+  sessionId: json['sessionId'] is String ? json['sessionId'] as String : null,
+  name: _str(json, 'name'),
+  valueMs: _doubleOf(json, 'valueMs'),
+  routeName: json['routeName'] is String ? json['routeName'] as String : null,
+  params: _mapOf(json, 'params'),
+);
 
 RequestItem _requestFromJson(JsonMap json) => RequestItem(
-      eventId: _str(json, 'eventId'),
-      timestamp: _intOf(json, 'timestamp'),
-      sessionId: json['sessionId'] is String ? json['sessionId'] as String : null,
-      method: _str(json, 'method'),
-      host: _str(json, 'host'),
-      path: _str(json, 'path'),
-      statusCode: _intOf(json, 'statusCode'),
-      durationMs: _intOf(json, 'durationMs'),
-      bytesReceived: json['bytesReceived'] is int ? json['bytesReceived'] as int : null,
-      bytesSent: json['bytesSent'] is int ? json['bytesSent'] as int : null,
-      timeToFirstByteMs:
-          json['timeToFirstByteMs'] is int ? json['timeToFirstByteMs'] as int : null,
-      traceId: json['traceId'] is String ? json['traceId'] as String : null,
-      error: json['error'] is String ? json['error'] as String : null,
-      errorMessage: json['errorMessage'] is String ? json['errorMessage'] as String : null,
-      url: json['url'] is String ? json['url'] as String : null,
-      contentType: json['contentType'] is String ? json['contentType'] as String : null,
-      responseBody: json['responseBody'] is String ? json['responseBody'] as String : null,
-      routeName: json['routeName'] is String ? json['routeName'] as String : null,
-      networkType: json['networkType'] is String ? json['networkType'] as String : null,
-    );
+  eventId: _str(json, 'eventId'),
+  timestamp: _intOf(json, 'timestamp'),
+  sessionId: json['sessionId'] is String ? json['sessionId'] as String : null,
+  method: _str(json, 'method'),
+  host: _str(json, 'host'),
+  path: _str(json, 'path'),
+  statusCode: _intOf(json, 'statusCode'),
+  durationMs: _intOf(json, 'durationMs'),
+  bytesReceived: json['bytesReceived'] is int ? json['bytesReceived'] as int : null,
+  bytesSent: json['bytesSent'] is int ? json['bytesSent'] as int : null,
+  timeToFirstByteMs: json['timeToFirstByteMs'] is int ? json['timeToFirstByteMs'] as int : null,
+  traceId: json['traceId'] is String ? json['traceId'] as String : null,
+  error: json['error'] is String ? json['error'] as String : null,
+  errorMessage: json['errorMessage'] is String ? json['errorMessage'] as String : null,
+  url: json['url'] is String ? json['url'] as String : null,
+  contentType: json['contentType'] is String ? json['contentType'] as String : null,
+  responseBody: json['responseBody'] is String ? json['responseBody'] as String : null,
+  routeName: json['routeName'] is String ? json['routeName'] as String : null,
+  networkType: json['networkType'] is String ? json['networkType'] as String : null,
+);
 
 EventItem _eventFromJson(JsonMap json) => EventItem(
-      eventId: _str(json, 'eventId'),
-      timestamp: _intOf(json, 'timestamp'),
-      sessionId: json['sessionId'] is String ? json['sessionId'] as String : null,
-      name: _str(json, 'name'),
-      severity: _str(json, 'severity', 'info'),
-      body: json['body'] is String ? json['body'] as String : null,
-      displayName: json['displayName'] is String ? json['displayName'] as String : null,
-      attributes: _mapOf(json, 'attributes'),
-    );
+  eventId: _str(json, 'eventId'),
+  timestamp: _intOf(json, 'timestamp'),
+  sessionId: json['sessionId'] is String ? json['sessionId'] as String : null,
+  name: _str(json, 'name'),
+  severity: _str(json, 'severity', 'info'),
+  body: json['body'] is String ? json['body'] as String : null,
+  displayName: json['displayName'] is String ? json['displayName'] as String : null,
+  attributes: _mapOf(json, 'attributes'),
+);
 
 EnvelopeContext? _contextFromJson(String key, Object? json) {
   if (json is! Map) return null;
@@ -424,8 +416,7 @@ EnvelopeContext? _contextFromJson(String key, Object? json) {
       platform: _str(device, 'platform'),
       osVersion: _str(device, 'osVersion'),
       model: device['model'] is String ? device['model'] as String : null,
-      manufacturer:
-          device['manufacturer'] is String ? device['manufacturer'] as String : null,
+      manufacturer: device['manufacturer'] is String ? device['manufacturer'] as String : null,
       isEmulator: device['isEmulator'] is bool ? device['isEmulator'] as bool : null,
       locale: device['locale'] is String ? device['locale'] as String : null,
     ),

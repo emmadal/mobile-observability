@@ -20,11 +20,7 @@ class SessionUpdate {
 }
 
 class SessionManagerOptions {
-  const SessionManagerOptions({
-    required this.timeoutMs,
-    required this.now,
-    required this.onUpdate,
-  });
+  const SessionManagerOptions({required this.timeoutMs, required this.now, required this.onUpdate});
 
   final int timeoutMs;
   final int Function() now;
@@ -46,14 +42,16 @@ class SessionManager {
 
   /// Snapshot to persist with a fatal crash (the process will not live to
   /// send it).
-  SessionUpdate? snapshot() => _current == null ? null : SessionUpdate(
-        sessionId: _current!.sessionId,
-        startedAt: _current!.startedAt,
-        status: _current!.status,
-        errorCount: _current!.errorCount,
-        init: _current!.init,
-        endedAt: _current!.endedAt,
-      );
+  SessionUpdate? snapshot() => _current == null
+      ? null
+      : SessionUpdate(
+          sessionId: _current!.sessionId,
+          startedAt: _current!.startedAt,
+          status: _current!.status,
+          errorCount: _current!.errorCount,
+          init: _current!.init,
+          endedAt: _current!.endedAt,
+        );
 
   void start() {
     _current = SessionUpdate(

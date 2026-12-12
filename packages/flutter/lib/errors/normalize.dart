@@ -25,11 +25,7 @@ NormalizedError normalizeError(Object thrown) {
       stack: thrown.stackTrace?.toString(),
     );
   }
-  return NormalizedError(
-    type: 'NonErrorThrown',
-    message: _messageOf(thrown),
-    frames: const [],
-  );
+  return NormalizedError(type: 'NonErrorThrown', message: _messageOf(thrown), frames: const []);
 }
 
 /// The human-readable reason, without the type prefix that `toString()`

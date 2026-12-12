@@ -8,6 +8,7 @@ import { getDb } from '@/db/client';
 import { projects } from '@/db/schema';
 import { recordAudit } from '@/features/audit/service';
 import { getOrgContext } from '@/features/projects/access';
+import { type ProjectPlatform, parseNewProject } from '@/features/projects/platform';
 import {
   createProject,
   deleteProject,
@@ -19,14 +20,6 @@ import { getCurrentUser } from '@/lib/auth/session';
 import { PlanLimitError } from '@/lib/billing/limits';
 import { clientIp } from '@/lib/request-origin';
 import type { KeyFramework, KeyKind } from '@/server/keys/keys';
-
-const nameSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(2, 'Project name must be at least 2 characters.')
-    .max(80, 'Project name must be at most 80 characters.'),
-});
 
 const deleteSchema = z.object({
   projectId: z.uuid(),
@@ -41,10 +34,12 @@ const rotateSchema = z.object({
 
 export interface CreateProjectState {
   error?: string;
-  fieldErrors?: { name?: string };
+  fieldErrors?: { name?: string; platform?: string };
   /** Keys are returned once; the upload token is never stored in clear. */
   created?: {
+    id: string;
     name: string;
+    platform: ProjectPlatform;
     reactNativeIngestKey: string;
     flutterIngestKey: string;
     uploadToken: string;
@@ -72,10 +67,11 @@ export async function createProjectAction(
   if (!context) return { error: 'No organization found for this account.' };
   if (context.role !== 'owner') return { error: 'Only the workspace owner can create projects.' };
 
-  const parsed = nameSchema.safeParse({ name: formData.get('name') });
-  if (!parsed.success) {
-    return { fieldErrors: { name: parsed.error.issues[0]?.message } };
-  }
+  const parsed = parseNewProject({
+    name: formData.get('name'),
+    platform: formData.get('platform'),
+  });
+  if (!parsed.ok) return { fieldErrors: parsed.fieldErrors };
 
   let project: Awaited<ReturnType<typeof createProject>>;
   try {
@@ -83,6 +79,7 @@ export async function createProjectAction(
       organizationId: context.organizationId,
       userId: context.userId,
       name: parsed.data.name,
+      platform: parsed.data.platform,
     });
   } catch (error) {
     if (error instanceof PlanLimitError) return { error: error.message };
@@ -97,10 +94,12 @@ export async function createProjectAction(
     target: project.name,
     ip: await clientIp(),
   });
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   return {
     created: {
+      id: project.id,
       name: project.name,
+      platform: parsed.data.platform,
       reactNativeIngestKey: project.ingestKeys.reactNative,
       flutterIngestKey: project.ingestKeys.flutter,
       uploadToken: project.uploadToken,
@@ -158,7 +157,7 @@ export async function rotateKeyAction(
         : `${project.name} (${parsed.data.kind})`,
       ip: await clientIp(),
     });
-    revalidatePath('/settings');
+    revalidatePath('/settings', 'layout');
     return { projectId: parsed.data.projectId, kind: parsed.data.kind, framework, key };
   } catch (error) {
     if (error instanceof ProjectNotFoundError) return { error: 'Project not found.' };
@@ -210,5 +209,5 @@ export async function deleteProjectAction(
 
   // Every page lists or filters by project.
   revalidatePath('/', 'layout');
-  redirect(`/settings?deleted=${encodeURIComponent(name)}#projects`);
+  redirect(`/settings?deleted=${encodeURIComponent(name)}`);
 }

@@ -25,9 +25,11 @@ import {
   type CreatedProject,
   createProject,
   deleteProject,
+  getProjectSummary,
   listProjects,
   ProjectNameMismatchError,
   ProjectNotFoundError,
+  projectActivity,
   rotateKey,
 } from './service';
 
@@ -194,6 +196,82 @@ describe('listing projects with their keys', () => {
     expect(listed?.uploadToken?.prefix).toBe(created.uploadToken.slice(0, 'mobs_sk_'.length + 6));
     expect(listed?.uploadToken?.createdAt).toBeInstanceOf(Date);
     expect(JSON.stringify(listed)).not.toContain(created.uploadToken);
+  });
+});
+
+describe('project platform', () => {
+  it('stores the platform picked at creation and lists it', async () => {
+    const created = await createProject({ ...org, name: 'Wallet', platform: 'flutter' });
+    expect(created.platform).toBe('flutter');
+    const legacy = await createProject({ ...org, name: 'Legacy' });
+    expect(legacy.platform).toBeNull();
+    const listed = (await listProjects(org.organizationId, null)).projects;
+    expect(listed.find((project) => project.id === created.id)?.platform).toBe('flutter');
+    expect(listed.find((project) => project.id === legacy.id)?.platform).toBeNull();
+  });
+});
+
+describe('one project, with its keys and activity', () => {
+  const minutesAgo = (minutes: number) => new Date(Date.now() - minutes * 60_000);
+
+  async function session(projectId: string, sessionId: string, startedMinutesAgo: number) {
+    await db.insert(sessions).values({
+      projectId,
+      sessionId,
+      installationId: `install-${sessionId}`,
+      status: 'ok',
+      startedAt: minutesAgo(startedMinutesAgo),
+      lastSeenAt: minutesAgo(startedMinutesAgo - 5),
+      platform: 'ios',
+      appVersion: '1.0.0',
+      appBuild: '1',
+      environment: 'production',
+    });
+  }
+
+  it('returns the project of the organization only', async () => {
+    const created = await createProject({ ...org, name: 'Shop', platform: 'expo' });
+    const summary = await getProjectSummary(org.organizationId, created.id);
+    expect(summary?.name).toBe('Shop');
+    expect(summary?.platform).toBe('expo');
+    expect(summary?.ingestKeys.flutter?.key).toBe(created.ingestKeys.flutter);
+    expect(summary?.uploadToken?.prefix).toBeTruthy();
+
+    const other = await createOrg();
+    expect(await getProjectSummary(other.organizationId, created.id)).toBeNull();
+  });
+
+  it('counts sessions of the last 24 hours, open issues and the last data received', async () => {
+    const shop = await createProject({ ...org, name: 'Shop' });
+    const quiet = await createProject({ ...org, name: 'Quiet' });
+    await session(shop.id, 'recent-1', 30);
+    await session(shop.id, 'recent-2', 90);
+    await session(shop.id, 'old', 3 * 24 * 60);
+    const base = {
+      projectId: shop.id,
+      origin: 'js' as const,
+      kind: 'exception' as const,
+      type: 'TypeError',
+      message: 'boom',
+      fatal: false,
+      eventCount: 1,
+      firstSeen: minutesAgo(60),
+      lastSeen: minutesAgo(1),
+    };
+    await db.insert(issues).values([
+      { ...base, fingerprint: randomUUID() },
+      { ...base, fingerprint: randomUUID() },
+      { ...base, fingerprint: randomUUID(), status: 'resolved' },
+    ]);
+
+    const activity = await projectActivity([shop.id, quiet.id]);
+    expect(activity.get(shop.id)?.sessions24h).toBe(2);
+    expect(activity.get(shop.id)?.openIssues).toBe(2);
+    const lastSeen = activity.get(shop.id)?.lastDataAt;
+    expect(lastSeen).toBeInstanceOf(Date);
+    expect(Math.abs((lastSeen?.getTime() ?? 0) - minutesAgo(25).getTime())).toBeLessThan(60_000);
+    expect(activity.get(quiet.id)).toEqual({ sessions24h: 0, openIssues: 0, lastDataAt: null });
+    expect((await projectActivity([])).size).toBe(0);
   });
 });
 

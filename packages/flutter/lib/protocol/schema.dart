@@ -56,15 +56,15 @@ class Frame {
   final String? address;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        if (function != null) 'function': truncated(function!, 256),
-        if (file != null) 'file': truncated(file!, 512),
-        if (line != null) 'line': line,
-        if (column != null) 'column': column,
-        if (inApp != null) 'inApp': inApp,
-        if (native != null) 'native': native,
-        if (module != null) 'module': truncated(module!, 256),
-        if (address != null) 'address': truncated(address!, 32),
-      };
+    if (function != null) 'function': truncated(function!, 256),
+    if (file != null) 'file': truncated(file!, 512),
+    if (line != null) 'line': line,
+    if (column != null) 'column': column,
+    if (inApp != null) 'inApp': inApp,
+    if (native != null) 'native': native,
+    if (module != null) 'module': truncated(module!, 256),
+    if (address != null) 'address': truncated(address!, 32),
+  };
 }
 
 /// Context attached before an error: the trail the user followed.
@@ -84,12 +84,12 @@ class Breadcrumb {
   final Map<String, Object?>? data;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'timestamp': timestamp,
-        'category': category,
-        'message': truncated(message, Limits.maxMessageLength),
-        if (level != null) 'level': level,
-        if (data != null) 'data': data,
-      };
+    'timestamp': timestamp,
+    'category': category,
+    'message': truncated(message, Limits.maxMessageLength),
+    if (level != null) 'level': level,
+    if (data != null) 'data': data,
+  };
 }
 
 /// A captured error: fatal or handled, with its frames and breadcrumbs.
@@ -129,33 +129,31 @@ class ErrorItem extends TimestampedItem {
 
   @override
   Map<String, Object?> toJson() => <String, Object?>{
-        'type': type,
-        'eventId': eventId,
-        'timestamp': timestamp,
-        if (sessionId != null) 'sessionId': sessionId,
-        'origin': origin,
-        'kind': kind,
-        'fatal': fatal,
-        'handled': handled,
-        'exception': <String, Object?>{
-          'type': truncated(exceptionType, 256),
-          'message': truncated(exceptionMessage, Limits.maxMessageLength),
-          'frames': [
-            for (final frame in frames.take(Limits.maxFrames)) frame.toJson(),
-          ],
-        },
-        if (rawStack != null) 'rawStack': truncated(rawStack!, Limits.maxRawStackLength),
-        'breadcrumbs': [
-          for (final breadcrumb in _lastBreadcrumbs(breadcrumbs, Limits.maxBreadcrumbs))
-            breadcrumb.toJson(),
-        ],
-        if (routeName != null) 'routeName': truncated(routeName!, 256),
-        if (tags != null)
-          'tags': {
-            for (final entry in tags!.entries)
-              if (entry.value.isNotEmpty) entry.key: truncated(entry.value, 256),
-          },
-      };
+    'type': type,
+    'eventId': eventId,
+    'timestamp': timestamp,
+    if (sessionId != null) 'sessionId': sessionId,
+    'origin': origin,
+    'kind': kind,
+    'fatal': fatal,
+    'handled': handled,
+    'exception': <String, Object?>{
+      'type': truncated(exceptionType, 256),
+      'message': truncated(exceptionMessage, Limits.maxMessageLength),
+      'frames': [for (final frame in frames.take(Limits.maxFrames)) frame.toJson()],
+    },
+    if (rawStack != null) 'rawStack': truncated(rawStack!, Limits.maxRawStackLength),
+    'breadcrumbs': [
+      for (final breadcrumb in _lastBreadcrumbs(breadcrumbs, Limits.maxBreadcrumbs))
+        breadcrumb.toJson(),
+    ],
+    if (routeName != null) 'routeName': truncated(routeName!, 256),
+    if (tags != null)
+      'tags': {
+        for (final entry in tags!.entries)
+          if (entry.value.isNotEmpty) entry.key: truncated(entry.value, 256),
+      },
+  };
 }
 
 /// The most recent `limit` breadcrumbs, like the server's `slice(-limit)`.
@@ -196,14 +194,14 @@ class SessionItem extends Item {
 
   @override
   Map<String, Object?> toJson() => <String, Object?>{
-        'type': type,
-        'sessionId': sessionId,
-        'startedAt': startedAt,
-        if (endedAt != null) 'endedAt': endedAt,
-        'status': status,
-        'errorCount': errorCount,
-        'init': init,
-      };
+    'type': type,
+    'sessionId': sessionId,
+    'startedAt': startedAt,
+    if (endedAt != null) 'endedAt': endedAt,
+    'status': status,
+    'errorCount': errorCount,
+    'init': init,
+  };
 }
 
 /// A startup or navigation performance metric, in milliseconds.
@@ -228,15 +226,15 @@ class MetricItem extends TimestampedItem {
 
   @override
   Map<String, Object?> toJson() => <String, Object?>{
-        'type': type,
-        'eventId': eventId,
-        'timestamp': timestamp,
-        if (sessionId != null) 'sessionId': sessionId,
-        'name': name,
-        'valueMs': _round(valueMs),
-        if (routeName != null) 'routeName': truncated(routeName!, 256),
-        if (params != null) 'params': params,
-      };
+    'type': type,
+    'eventId': eventId,
+    'timestamp': timestamp,
+    if (sessionId != null) 'sessionId': sessionId,
+    'name': name,
+    'valueMs': _round(valueMs),
+    if (routeName != null) 'routeName': truncated(routeName!, 256),
+    if (params != null) 'params': params,
+  };
 
   /// Two decimals at most, like `Math.round(value * 100) / 100`.
   static double _round(double value) => (value * 100).roundToDouble() / 100;
@@ -290,27 +288,28 @@ class RequestItem extends TimestampedItem {
 
   @override
   Map<String, Object?> toJson() => <String, Object?>{
-        'type': type,
-        'eventId': eventId,
-        'timestamp': timestamp,
-        if (sessionId != null) 'sessionId': sessionId,
-        'method': _method,
-        'host': truncated(host, 255),
-        'path': truncated(path, 1024),
-        'statusCode': statusCode,
-        'durationMs': durationMs,
-        if (bytesReceived != null) 'bytesReceived': bytesReceived,
-        if (bytesSent != null) 'bytesSent': bytesSent,
-        if (timeToFirstByteMs != null) 'timeToFirstByteMs': timeToFirstByteMs,
-        if (traceId != null) 'traceId': traceId,
-        if (error != null) 'error': truncated(error!, 256),
-        if (errorMessage != null) 'errorMessage': truncated(errorMessage!, 512),
-        if (url != null) 'url': truncated(url!, Limits.maxUrlLength),
-        if (contentType != null) 'contentType': truncated(contentType!, 128),
-        if (responseBody != null) 'responseBody': truncated(responseBody!, Limits.maxResponseBodyLength),
-        if (routeName != null) 'routeName': truncated(routeName!, 256),
-        if (networkType != null) 'networkType': truncated(networkType!, 16),
-      };
+    'type': type,
+    'eventId': eventId,
+    'timestamp': timestamp,
+    if (sessionId != null) 'sessionId': sessionId,
+    'method': _method,
+    'host': truncated(host, 255),
+    'path': truncated(path, 1024),
+    'statusCode': statusCode,
+    'durationMs': durationMs,
+    if (bytesReceived != null) 'bytesReceived': bytesReceived,
+    if (bytesSent != null) 'bytesSent': bytesSent,
+    if (timeToFirstByteMs != null) 'timeToFirstByteMs': timeToFirstByteMs,
+    if (traceId != null) 'traceId': traceId,
+    if (error != null) 'error': truncated(error!, 256),
+    if (errorMessage != null) 'errorMessage': truncated(errorMessage!, 512),
+    if (url != null) 'url': truncated(url!, Limits.maxUrlLength),
+    if (contentType != null) 'contentType': truncated(contentType!, 128),
+    if (responseBody != null)
+      'responseBody': truncated(responseBody!, Limits.maxResponseBodyLength),
+    if (routeName != null) 'routeName': truncated(routeName!, 256),
+    if (networkType != null) 'networkType': truncated(networkType!, 16),
+  };
 
   String get _method {
     final upper = method.toUpperCase();
@@ -342,16 +341,16 @@ class EventItem extends TimestampedItem {
 
   @override
   Map<String, Object?> toJson() => <String, Object?>{
-        'type': type,
-        'eventId': eventId,
-        'timestamp': timestamp,
-        if (sessionId != null) 'sessionId': sessionId,
-        'name': truncated(name, 128),
-        'severity': severity,
-        if (body != null) 'body': truncated(body!, 4096),
-        if (displayName != null) 'displayName': truncated(displayName!, 128),
-        if (attributes != null) 'attributes': attributes,
-      };
+    'type': type,
+    'eventId': eventId,
+    'timestamp': timestamp,
+    if (sessionId != null) 'sessionId': sessionId,
+    'name': truncated(name, 128),
+    'severity': severity,
+    if (body != null) 'body': truncated(body!, 4096),
+    if (displayName != null) 'displayName': truncated(displayName!, 128),
+    if (attributes != null) 'attributes': attributes,
+  };
 }
 
 /// The app that reported: version, build number, environment.
@@ -369,11 +368,11 @@ class AppContext {
   final String environment;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'version': version,
-        'build': build,
-        if (bundleId != null) 'bundleId': bundleId,
-        'environment': environment,
-      };
+    'version': version,
+    'build': build,
+    if (bundleId != null) 'bundleId': bundleId,
+    'environment': environment,
+  };
 }
 
 /// The device that reported: platform, OS version, hardware and locale.
@@ -396,13 +395,13 @@ class DeviceContext {
   final String? locale;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'platform': platform,
-        'osVersion': truncated(osVersion, 64),
-        if (model != null) 'model': truncated(model!, 128),
-        if (manufacturer != null) 'manufacturer': truncated(manufacturer!, 128),
-        if (isEmulator != null) 'isEmulator': isEmulator,
-        if (locale != null) 'locale': truncated(locale!, 32),
-      };
+    'platform': platform,
+    'osVersion': truncated(osVersion, 64),
+    if (model != null) 'model': truncated(model!, 128),
+    if (manufacturer != null) 'manufacturer': truncated(manufacturer!, 128),
+    if (isEmulator != null) 'isEmulator': isEmulator,
+    if (locale != null) 'locale': truncated(locale!, 32),
+  };
 }
 
 /// The signed-in user, attached to sessions, errors, events and requests.
@@ -443,11 +442,11 @@ class EnvelopeContext {
   final UserContext? user;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'installationId': installationId,
-        'app': app.toJson(),
-        'device': device.toJson(),
-        if (user != null) 'user': user!.toJson(),
-      };
+    'installationId': installationId,
+    'app': app.toJson(),
+    'device': device.toJson(),
+    if (user != null) 'user': user!.toJson(),
+  };
 }
 
 /// The full envelope: one upload of items sharing one context.
@@ -467,13 +466,13 @@ class Envelope {
   final List<Item> items;
 
   Map<String, Object?> toJson() => <String, Object?>{
-        'schemaVersion': currentSchemaVersion,
-        'sentAt': sentAt,
-        'sdk': {'name': sdkName, 'version': sdkVersion},
-        'installationId': context.installationId,
-        'app': context.app.toJson(),
-        'device': context.device.toJson(),
-        if (context.user != null) 'user': context.user!.toJson(),
-        'items': [for (final item in items) item.toJson()],
-      };
+    'schemaVersion': currentSchemaVersion,
+    'sentAt': sentAt,
+    'sdk': {'name': sdkName, 'version': sdkVersion},
+    'installationId': context.installationId,
+    'app': context.app.toJson(),
+    'device': context.device.toJson(),
+    if (context.user != null) 'user': context.user!.toJson(),
+    'items': [for (final item in items) item.toJson()],
+  };
 }

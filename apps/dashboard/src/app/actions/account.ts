@@ -145,7 +145,7 @@ export async function unlinkSignInMethod(
     if (error instanceof APIError) return { error: unlinkError(error) };
     throw error;
   }
-  revalidatePath('/account');
+  revalidatePath('/account', 'layout');
   await recordAuditForUser(getDb(), {
     actorId: session.id,
     actorEmail: session.email,
@@ -159,26 +159,27 @@ export async function unlinkSignInMethod(
 /**
  * Starts linking Google or GitHub to the signed-in account through the
  * provider's own redirect (no client-supplied tokens). The provider comes
- * back to /account; linking only succeeds when both sides carry the same
+ * back to /account/connections; linking only succeeds when both sides carry the same
  * verified address (see src/lib/auth/server.ts).
  */
 export async function connectSignInMethod(formData: FormData): Promise<void> {
   await getCurrentUser();
   const provider = formData.get('provider');
   // Only a provider whose client id and secret are set may start a link.
-  if (!enabledSocialProviders().includes(provider as SocialProviderId)) redirect('/account');
+  if (!enabledSocialProviders().includes(provider as SocialProviderId))
+    redirect('/account/connections');
   // The connect itself is recorded in the auth databaseHooks (account.create)
   // when the provider's callback completes — intent alone would log connects
   // that never happened.
   const { url } = await auth.api.linkSocialAccount({
     body: {
       provider: provider as SocialProviderId,
-      callbackURL: '/account',
-      errorCallbackURL: '/account?error=link',
+      callbackURL: '/account/connections',
+      errorCallbackURL: '/account/connections?error=link',
     },
     headers: await headers(),
   });
   // A configured provider always returns a URL; anything else is a bug.
-  if (!url) redirect('/account?error=link');
+  if (!url) redirect('/account/connections?error=link');
   redirect(url);
 }

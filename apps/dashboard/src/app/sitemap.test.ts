@@ -18,6 +18,13 @@ describe('sitemap (AC-5)', () => {
       '/features/network',
       '/features/sessions',
       '/features/performance',
+      '/features/journeys',
+      '/features/frustration',
+      '/features/connectivity',
+      '/platforms',
+      '/platforms/expo',
+      '/platforms/react-native',
+      '/platforms/flutter',
       '/docs/quickstart',
       '/legal/terms',
       '/legal/privacy',
@@ -39,6 +46,9 @@ describe('robots (AC-5)', () => {
     expect(rule?.disallow).toContain('/overview');
     expect(rule?.disallow).toContain('/api/');
     expect(rule?.disallow).toContain('/login');
+    expect(rule?.disallow).toContain('/journeys');
+    expect(rule?.disallow).toContain('/connectivity');
+    expect(rule?.allow).toContain('/platforms');
   });
 
   it('points at the sitemap', () => {

@@ -31,10 +31,10 @@ class FakeServer {
 }
 
 EnvelopeContext context() => EnvelopeContext(
-      installationId: 'install-1',
-      app: const AppContext(version: '1.0.0', build: '7'),
-      device: const DeviceContext(platform: 'android', osVersion: '14'),
-    );
+  installationId: 'install-1',
+  app: const AppContext(version: '1.0.0', build: '7'),
+  device: const DeviceContext(platform: 'android', osVersion: '14'),
+);
 
 void main() {
   test('sends a gzip envelope with the API key header and clears the queue', () async {

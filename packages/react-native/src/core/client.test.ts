@@ -370,6 +370,46 @@ describe('ObservabilityClient sessions, events and TTI', () => {
   });
 });
 
+describe('ObservabilityClient rage taps', () => {
+  it('sends one $ui.rage_tap event per burst and a user breadcrumb', async () => {
+    const { client, platform } = await started();
+    for (const offset of [0, 120, 240, 360]) {
+      platform.clock.now += offset === 0 ? 0 : 120;
+      client.onTouch(150, 320);
+    }
+    client.captureError(new Error('pay button dead'));
+    const items = await sentItems(client, platform);
+    const rage = items.filter((item) => item.type === 'event' && item.name === '$ui.rage_tap');
+    expect(rage).toHaveLength(1);
+    expect(rage[0]).toMatchObject({
+      severity: 'warn',
+      attributes: { taps: 3, x: 150, y: 320, durationMs: 240 },
+    });
+    const error = items.find((item) => item.type === 'error');
+    expect(error?.type === 'error' ? error.breadcrumbs : []).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          category: 'user',
+          level: 'warning',
+          message: 'Rage tap: 3 taps',
+        }),
+      ]),
+    );
+    client.close();
+  });
+
+  it('can be turned off', async () => {
+    const { client, platform } = await started({ rageTapTrackingEnabled: false });
+    for (let index = 0; index < 5; index += 1) {
+      platform.clock.now += 50;
+      client.onTouch(10, 10);
+    }
+    const items = await sentItems(client, platform);
+    expect(items.some((item) => item.type === 'event' && item.name === '$ui.rage_tap')).toBe(false);
+    client.close();
+  });
+});
+
 describe('isDevServerRequest', () => {
   it('matches the bundle origin and Metro-only endpoints, not the app API', () => {
     const origin = 'http://192.168.1.2:8081';

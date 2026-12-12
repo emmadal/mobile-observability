@@ -15,6 +15,8 @@ interface RotateKeyFormProps {
   framework?: KeyFramework;
   label: string;
   description: string;
+  /** The row around it names the key: show `description` as a small hint beside the button. */
+  buttonOnly?: boolean;
 }
 
 /** Owner-only rotation. The new key is rendered once, from the action state. */
@@ -24,6 +26,7 @@ export function RotateKeyForm({
   framework,
   label,
   description,
+  buttonOnly = false,
 }: RotateKeyFormProps) {
   const [state, action, pending] = useActionState(rotateKeyAction, initialState);
   const flutter = kind === 'ingest' && framework === 'flutter';
@@ -37,17 +40,26 @@ export function RotateKeyForm({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="text-xs font-medium text-ink">{label}</p>
+        {buttonOnly ? (
           <p className="text-2xs text-ink-3">{description}</p>
-        </div>
+        ) : (
+          <div>
+            <p className="text-xs font-medium text-ink">{label}</p>
+            <p className="text-2xs text-ink-3">{description}</p>
+          </div>
+        )}
         <form action={action}>
           <input type="hidden" name="projectId" value={projectId} />
           <input type="hidden" name="kind" value={kind} />
           {kind === 'ingest' && framework && (
             <input type="hidden" name="framework" value={framework} />
           )}
-          <button type="submit" disabled={pending} className={secondaryButtonClass}>
+          <button
+            type="submit"
+            disabled={pending}
+            aria-label={buttonOnly ? `Rotate the ${label}` : undefined}
+            className={secondaryButtonClass}
+          >
             {pending ? 'Rotating…' : kind === 'ingest' ? 'Rotate key' : 'New token'}
           </button>
         </form>

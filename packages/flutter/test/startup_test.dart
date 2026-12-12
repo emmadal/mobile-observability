@@ -12,14 +12,14 @@ class Harness {
   final metrics = <StartupMetric>[];
 
   StartupCollector build() => StartupCollector(
-        StartupCollectorOptions(
-          now: nowFn ?? () => now,
-          launchInfo: () => launch,
-          startupTiming: () => timing,
-          sdkLoadedAt: 1000,
-          onMetric: metrics.add,
-        ),
-      );
+    StartupCollectorOptions(
+      now: nowFn ?? () => now,
+      launchInfo: () => launch,
+      startupTiming: () => timing,
+      sdkLoadedAt: 1000,
+      onMetric: metrics.add,
+    ),
+  );
 }
 
 void main() {
@@ -33,18 +33,23 @@ void main() {
     final collector = harness.build();
     collector.onFirstRender();
     final names = [for (final metric in harness.metrics) metric.name];
-    expect(names, containsAll(<String>[
-      'app_startup.ttr',
-      'app_startup.cold_launch_time',
-      'app_startup.bundle_load_time',
-    ]));
+    expect(
+      names,
+      containsAll(<String>[
+        'app_startup.ttr',
+        'app_startup.cold_launch_time',
+        'app_startup.bundle_load_time',
+      ]),
+    );
     final ttr = harness.metrics.firstWhere((metric) => metric.name == 'app_startup.ttr');
     expect(ttr.valueMs, 4000);
-    final cold =
-        harness.metrics.firstWhere((metric) => metric.name == 'app_startup.cold_launch_time');
+    final cold = harness.metrics.firstWhere(
+      (metric) => metric.name == 'app_startup.cold_launch_time',
+    );
     expect(cold.valueMs, 800);
-    final bundle =
-        harness.metrics.firstWhere((metric) => metric.name == 'app_startup.bundle_load_time');
+    final bundle = harness.metrics.firstWhere(
+      (metric) => metric.name == 'app_startup.bundle_load_time',
+    );
     expect(bundle.valueMs, 300);
   });
 
@@ -57,35 +62,25 @@ void main() {
     collector.onFirstRender();
     collector.recordColdLaunch();
     expect(
-      [for (final metric in harness.metrics) metric.name]
-          .where((name) => name == 'app_startup.ttr')
-          .length,
+      [
+        for (final metric in harness.metrics) metric.name,
+      ].where((name) => name == 'app_startup.ttr').length,
       1,
     );
   });
 
   test('a prewarmed launch emits no launch-relative durations', () {
-    final harness = Harness(
-      launch: {'processStartTime': 1000, 'prewarmed': true},
-    );
+    final harness = Harness(launch: {'processStartTime': 1000, 'prewarmed': true});
     final collector = harness.build();
     collector.onFirstRender();
-    expect(
-      [for (final metric in harness.metrics) metric.name],
-      isNot(contains('app_startup.ttr')),
-    );
+    expect([for (final metric in harness.metrics) metric.name], isNot(contains('app_startup.ttr')));
     final interactive = collector.markInteractive({});
     expect(interactive, isFalse);
-    expect(
-      [for (final metric in harness.metrics) metric.name],
-      isNot(contains('app_startup.tti')),
-    );
+    expect([for (final metric in harness.metrics) metric.name], isNot(contains('app_startup.tti')));
   });
 
   test('markInteractive records the app-level tti once', () {
-    final harness = Harness(
-      launch: {'processStartTime': 1000, 'prewarmed': false},
-    );
+    final harness = Harness(launch: {'processStartTime': 1000, 'prewarmed': false});
     final collector = harness.build();
     collector.onFirstRender();
     now = 6000;

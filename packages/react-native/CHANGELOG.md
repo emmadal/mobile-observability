@@ -3,6 +3,24 @@
 All notable changes to `@mobile-observability/react-native`. Each section is
 also published as the GitHub release for its `react-native-v<version>` tag.
 
+## 0.5.0
+
+### Added
+
+- **Rage taps.** Three or more taps within one second on one spot (the
+  button that did not answer) send one `$ui.rage_tap` event per burst, with
+  the screen, the tap count and the position, and add a `user` breadcrumb so
+  the next error shows it. `ObserveRoot` listens in the capture phase and
+  never claims the touch, so gestures and buttons behave exactly as before.
+  The dashboard uses rage taps in journey drop-off causes, the experience
+  score and the session timeline. Turn it off with
+  `rageTapTrackingEnabled: false`.
+
+### Changed
+
+- Internal event names come from `INTERNAL_EVENTS` in
+  `@mobile-observability/protocol` 0.5 (same names as before).
+
 ## 0.4.0
 
 ### Added

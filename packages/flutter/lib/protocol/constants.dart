@@ -15,8 +15,10 @@ abstract final class Limits {
   static const maxBreadcrumbs = 100;
   static const maxRawStackLength = 32 * 1024;
   static const maxMetricValueMs = 60 * 60 * 1000;
+
   /// Response body kept per request (characters).
   static const maxResponseBodyLength = 4096;
+
   /// Full URL kept per request (characters).
   static const maxUrlLength = 2048;
 }
@@ -31,11 +33,7 @@ const startupMetrics = <String>[
 ];
 
 /// Navigation (per-screen) metric names the server understands.
-const navigationMetrics = <String>[
-  'navigation.cold_ttr',
-  'navigation.warm_ttr',
-  'navigation.tti',
-];
+const navigationMetrics = <String>['navigation.cold_ttr', 'navigation.warm_ttr', 'navigation.tti'];
 
 /// Every metric name the server accepts.
 const metricNames = <String>[...startupMetrics, ...navigationMetrics];
@@ -78,6 +76,27 @@ const breadcrumbCategories = <String>[
 /// Internal SDK events use this prefix and are hidden from the Events page.
 const internalEventPrefix = r'$';
 
+/// Internal events both SDKs send as `event` items, read by the dashboard
+/// (journeys, connectivity, frustration). Names are part of the protocol.
+abstract final class InternalEvents {
+  /// Repeated taps on one spot: the user hammered something that did not
+  /// answer.
+  static const rageTap = r'$ui.rage_tap';
+  static const offline = r'$net.offline';
+  static const online = r'$net.online';
+  static const background = r'$app.background';
+  static const foreground = r'$app.foreground';
+  static const deviceHealth = r'$device.health';
+}
+
+/// A rage tap: at least [minTaps] taps within [windowMs], each within
+/// [radius] logical pixels of the first tap of the burst.
+abstract final class RageTapRule {
+  static const minTaps = 3;
+  static const windowMs = 1000;
+  static const radius = 32.0;
+}
+
 /// Paths of the ingest API, under the project endpoint.
 abstract final class IngestPaths {
   static const envelope = '/api/v1/envelope';
@@ -99,23 +118,20 @@ abstract final class Headers {
 }
 
 /// Truncates a string to `max` characters, matching the server's schema.
-String truncated(String value, int max) =>
-    value.length <= max ? value : value.substring(0, max);
+String truncated(String value, int max) => value.length <= max ? value : value.substring(0, max);
 
 /// Free-form JSON values an envelope can hold.
 sealed class JsonValue {
   const JsonValue();
 
   dynamic get value => switch (this) {
-        JsonString(:final value) => value,
-        JsonNumber(:final value) => value,
-        JsonBoolean(:final value) => value,
-        JsonNull() => null,
-        JsonList(:final value) => [for (final item in value) item.value],
-        JsonObject(:final value) => {
-            for (final entry in value.entries) entry.key: entry.value.value,
-          },
-      };
+    JsonString(:final value) => value,
+    JsonNumber(:final value) => value,
+    JsonBoolean(:final value) => value,
+    JsonNull() => null,
+    JsonList(:final value) => [for (final item in value) item.value],
+    JsonObject(:final value) => {for (final entry in value.entries) entry.key: entry.value.value},
+  };
 }
 
 class JsonString extends JsonValue {

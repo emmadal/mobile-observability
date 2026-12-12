@@ -276,7 +276,7 @@ export async function sendTestNotification(
     project: null,
     rule: null,
     value: null,
-    url: dashboardUrl('/settings#notifications'),
+    url: dashboardUrl('/settings/notifications'),
   };
   return deliverAndRecord(db, row.channel, notice, options);
 }

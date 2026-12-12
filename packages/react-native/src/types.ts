@@ -72,6 +72,12 @@ export interface ObserveConfig {
    * (default false).
    */
   networkFullUrls?: boolean;
+  /**
+   * Report rage taps: 3 or more taps within 1 s on one spot, the sign of a
+   * button that did not answer. Listens in the capture phase of ObserveRoot
+   * and never claims the touch (default true).
+   */
+  rageTapTrackingEnabled?: boolean;
   /** Request URLs to ignore: substring or RegExp. */
   ignoreUrls?: (string | RegExp)[];
   /** A new session starts after this long in background (default 30 s). */

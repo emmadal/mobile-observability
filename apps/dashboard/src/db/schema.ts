@@ -54,6 +54,12 @@ export const projects = pgTable(
       .references(() => organization.id, { onDelete: 'cascade' }),
     name: text().notNull(),
     slug: text().notNull(),
+    /**
+     * What the app is built with (expo, react-native, flutter), picked at
+     * creation: decides which key and setup the dashboard shows first. Null
+     * for projects created before the choice existed.
+     */
+    platform: text().$type<'expo' | 'react-native' | 'flutter'>(),
     /** Kill switch served by /api/v1/config. */
     sdkEnabled: boolean().default(true).notNull(),
     sampleRate: real().default(1).notNull(),
@@ -429,6 +435,32 @@ export const alertRules = pgTable(
     lastNotifiedAt: timestamp({ withTimezone: true }),
   },
   (table) => [index('alert_rules_project_idx').on(table.projectId)],
+);
+
+/** One step of a journey: a screen (route name) or an event (logEvent name). */
+export interface JourneyStep {
+  kind: 'screen' | 'event';
+  name: string;
+}
+
+/**
+ * A critical flow the team watches (signup, KYC, checkout): ordered screens
+ * and events. The Journeys page computes, per step, how many sessions got
+ * there and why the others left (src/features/journeys).
+ */
+export const journeys = pgTable(
+  'journeys',
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    projectId: uuid()
+      .notNull()
+      .references(() => projects.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    steps: jsonb().$type<JourneyStep[]>().notNull(),
+    createdBy: text().references(() => user.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (table) => [index('journeys_project_idx').on(table.projectId, table.createdAt)],
 );
 
 export const notificationChannelKind = pgEnum('notification_channel_kind', [

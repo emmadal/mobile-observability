@@ -28,6 +28,8 @@ export const AUDIT_ACTIONS = [
   { id: 'channel.created', label: 'Channel created', group: 'Alerts' },
   { id: 'channel.tested', label: 'Channel tested', group: 'Alerts' },
   { id: 'channel.deleted', label: 'Channel deleted', group: 'Alerts' },
+  { id: 'journey.created', label: 'Journey created', group: 'Projects' },
+  { id: 'journey.deleted', label: 'Journey deleted', group: 'Projects' },
   { id: 'billing.plan_changed', label: 'Plan changed', group: 'Billing' },
 ] as const;
 

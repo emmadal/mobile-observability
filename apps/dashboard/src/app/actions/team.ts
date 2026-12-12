@@ -53,7 +53,7 @@ export async function inviteMemberAction(
       },
       headers: await headers(),
     });
-    revalidatePath('/settings');
+    revalidatePath('/settings', 'layout');
     const user = await getCurrentUser();
     await recordAudit(getDb(), {
       organizationId: context.organizationId,
@@ -100,7 +100,7 @@ export async function revokeInvitationAction(
     }
     throw error;
   }
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   return {};
 }
 
@@ -137,7 +137,7 @@ export async function removeMemberAction(
     }
     throw error;
   }
-  revalidatePath('/settings');
+  revalidatePath('/settings', 'layout');
   const actor = await getCurrentUser();
   await recordAudit(db, {
     organizationId: context.organizationId,

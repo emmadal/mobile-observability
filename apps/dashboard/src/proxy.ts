@@ -27,6 +27,8 @@ function isMarketingPath(pathname: string): boolean {
     pathname === '/' ||
     pathname === '/pricing' ||
     pathname.startsWith('/features/') ||
+    pathname === '/platforms' ||
+    pathname.startsWith('/platforms/') ||
     pathname === '/docs/quickstart' ||
     pathname.startsWith('/legal/') ||
     // Generated preview images of the marketing pages (next/og).

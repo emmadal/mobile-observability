@@ -35,6 +35,35 @@ const EXPO_UPLOAD = `# GitHub Actions: after each EAS update
     ${MOBS_ENV.endpoint}: https://your-dashboard.example.com
     ${MOBS_ENV.uploadToken}: \${{ secrets.${MOBS_ENV.uploadToken} }}`;
 
+const RN_INSTALL = `npx install-expo-modules@latest   # once: adds Expo modules autolinking
+npm install @mobile-observability/react-native
+cd ios && pod install`;
+
+const RN_ENV = `// src/observability.ts: or read them from your own config module
+export const MOBS_ENDPOINT = 'https://your-dashboard.example.com';
+export const MOBS_KEY = 'your-react-native-key';`;
+
+const RN_CONFIG = `// App.tsx
+import { Observe, ObserveRoot } from '@mobile-observability/react-native';
+import { ObserveNavigationContainer } from '@mobile-observability/react-native/integrations/react-navigation';
+import { MOBS_ENDPOINT, MOBS_KEY } from './src/observability';
+
+Observe.configure({ apiKey: MOBS_KEY, endpoint: MOBS_ENDPOINT });
+
+function App() {
+  // Replaces NavigationContainer: every screen is timed by name.
+  return <ObserveNavigationContainer>{/* your navigators */}</ObserveNavigationContainer>;
+}
+
+export default ObserveRoot.wrap(App);`;
+
+const RN_UPLOAD = `npx react-native bundle --platform android --dev false \\
+  --entry-file index.js --bundle-output index.android.bundle \\
+  --sourcemap-output index.android.map
+
+npx --yes @mobile-observability/cli sourcemaps upload --platform android \\
+  --file index.android.map --app-version 1.4.2 --build 42`;
+
 const FLUTTER_INSTALL = `flutter pub add mobile_observability`;
 
 const FLUTTER_RUN = `flutter run \\
@@ -80,8 +109,12 @@ export default function QuickstartPage() {
           <p className="m-rise m-delay-2 mt-6 text-lg leading-relaxed text-ink-2">
             Five steps: create a project, add two values, call{' '}
             <code className="font-mono text-ink">Observe.configure</code> once, ship readable
-            traces, and watch the first session land. React Native, Expo and Flutter are all
-            supported.
+            traces, and watch the first session land. Expo, bare React Native and Flutter are all
+            covered; each has its own{' '}
+            <Link href="/platforms" className="text-series hover:underline">
+              platform page
+            </Link>
+            .
           </p>
         </div>
       </section>
@@ -113,7 +146,7 @@ export default function QuickstartPage() {
                 tabs={[
                   {
                     id: 'expo',
-                    label: 'React Native / Expo',
+                    label: 'Expo',
                     content: (
                       <div className="flex flex-col gap-3">
                         <p>
@@ -122,6 +155,20 @@ export default function QuickstartPage() {
                           <code className="font-mono text-ink">.env</code>.
                         </p>
                         <Pre>{EXPO_ENV}</Pre>
+                      </div>
+                    ),
+                  },
+                  {
+                    id: 'react-native',
+                    label: 'React Native',
+                    content: (
+                      <div className="flex flex-col gap-3">
+                        <p>
+                          A bare app passes both values however it reads configuration: a constants
+                          file, your build flavours or a config library. Use the React Native / Expo
+                          key.
+                        </p>
+                        <Pre>{RN_ENV}</Pre>
                       </div>
                     ),
                   },
@@ -152,7 +199,7 @@ export default function QuickstartPage() {
                 tabs={[
                   {
                     id: 'expo',
-                    label: 'React Native / Expo',
+                    label: 'Expo',
                     content: (
                       <div className="flex flex-col gap-3">
                         <Pre>{EXPO_INSTALL}</Pre>
@@ -164,6 +211,27 @@ export default function QuickstartPage() {
                           errors, requests and screens.
                         </p>
                         <Pre>{EXPO_CONFIG}</Pre>
+                      </div>
+                    ),
+                  },
+                  {
+                    id: 'react-native',
+                    label: 'React Native',
+                    content: (
+                      <div className="flex flex-col gap-3">
+                        <p>
+                          The SDK is an Expo module: a bare app (React Native 0.83+ on the New
+                          Architecture) adds Expo modules autolinking once, without Expo Router or
+                          the managed workflow.
+                        </p>
+                        <Pre>{RN_INSTALL}</Pre>
+                        <p>
+                          Configure it at the root and swap{' '}
+                          <code className="font-mono text-ink">NavigationContainer</code> for the
+                          drop-in container, so React Navigation screens are timed and usable in
+                          journeys.
+                        </p>
+                        <Pre>{RN_CONFIG}</Pre>
                       </div>
                     ),
                   },
@@ -195,7 +263,7 @@ export default function QuickstartPage() {
                 tabs={[
                   {
                     id: 'expo',
-                    label: 'React Native / Expo',
+                    label: 'Expo',
                     content: (
                       <div className="flex flex-col gap-3">
                         <p>
@@ -204,6 +272,22 @@ export default function QuickstartPage() {
                           into the app.
                         </p>
                         <Pre>{EXPO_UPLOAD}</Pre>
+                      </div>
+                    ),
+                  },
+                  {
+                    id: 'react-native',
+                    label: 'React Native',
+                    content: (
+                      <div className="flex flex-col gap-3">
+                        <p>
+                          Bundle with Metro (or take the map your native build writes) and upload it
+                          with the version and build number that will report crashes. On iOS, point{' '}
+                          <code className="font-mono text-ink">--file</code> at the map your Xcode
+                          bundle phase writes when it sets{' '}
+                          <code className="font-mono text-ink">SOURCEMAP_FILE</code>.
+                        </p>
+                        <Pre>{RN_UPLOAD}</Pre>
                       </div>
                     ),
                   },
@@ -231,6 +315,12 @@ export default function QuickstartPage() {
                 with its stack, breadcrumbs and requests.
               </p>
               <ul className="mt-2 flex flex-col gap-2">
+                <IncludedPoint>
+                  Journeys: describe a key flow as screens and events and see why users drop off.
+                </IncludedPoint>
+                <IncludedPoint>
+                  Rage taps, offline periods and the experience score need no extra code.
+                </IncludedPoint>
                 <IncludedPoint>
                   Alerts: pick a metric and a threshold; firing alerts lead the overview.
                 </IncludedPoint>

@@ -3,8 +3,26 @@ import { collectPageErrors } from './helpers';
 
 /** The public site with the hosted flags on; runs against the marketing server. */
 
-const PAGES = ['/', '/pricing', '/docs/quickstart', '/legal/terms', '/legal/privacy'];
-const FEATURES = ['crashes', 'network', 'sessions', 'performance'];
+const PAGES = [
+  '/',
+  '/pricing',
+  '/docs/quickstart',
+  '/platforms',
+  '/platforms/expo',
+  '/platforms/react-native',
+  '/platforms/flutter',
+  '/legal/terms',
+  '/legal/privacy',
+];
+const FEATURES = [
+  'crashes',
+  'network',
+  'sessions',
+  'performance',
+  'journeys',
+  'frustration',
+  'connectivity',
+];
 
 // AC-1: anonymous GET returns 200 for every public path, with no console
 // errors (a CSP violation — an inline style, a script without a nonce —
@@ -54,10 +72,15 @@ test('reduced motion leaves no animation or transition running', async ({ browse
   await context.close();
 });
 
-test('the home page links the four features, pricing, docs and sign-up', async ({ page }) => {
+test('the home page links every feature, the platforms, pricing, docs and sign-up', async ({
+  page,
+}) => {
   await page.goto('/');
   for (const slug of FEATURES) {
-    await expect(page.getByRole('link', { name: new RegExp(slug, 'i') }).first()).toBeAttached();
+    await expect(page.locator(`a[href="/features/${slug}"]`).first()).toBeAttached();
+  }
+  for (const slug of ['expo', 'react-native', 'flutter']) {
+    await expect(page.locator(`a[href="/platforms/${slug}"]`).first()).toBeAttached();
   }
   await expect(page.getByRole('link', { name: /sign up/i }).first()).toBeAttached();
   await expect(page.getByRole('link', { name: /quickstart/i }).first()).toBeAttached();

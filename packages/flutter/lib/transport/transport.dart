@@ -19,11 +19,8 @@ class HttpResponse {
 }
 
 /// Posts one gzip-compressed envelope.
-typedef HttpPost = Future<HttpResponse> Function(
-  String url,
-  Map<String, String> headers,
-  List<int> body,
-);
+typedef HttpPost =
+    Future<HttpResponse> Function(String url, Map<String, String> headers, List<int> body);
 
 /// Response headers of [Transport.defaultPost], flattened.
 class PostResult {
@@ -33,11 +30,7 @@ class PostResult {
 }
 
 /// Posts one gzip-compressed envelope with dart:io's HttpClient.
-Future<HttpResponse> defaultPost(
-  String url,
-  Map<String, String> headers,
-  List<int> body,
-) async {
+Future<HttpResponse> defaultPost(String url, Map<String, String> headers, List<int> body) async {
   final client = io.HttpClient();
   try {
     final request = await client.postUrl(Uri.parse(url));
@@ -88,9 +81,10 @@ const _nonRetryable = {400, 401, 403, 404, 413, 422};
 /// 408/429) drops it as poison, anything else backs off and retries (AC-9).
 class Transport {
   Transport(this.options)
-      : _now = options.now ?? defaultNow,
-        _batchSize =
-            (options.batchSize ?? 100) < Limits.maxItemsPerEnvelope ? (options.batchSize ?? 100) : Limits.maxItemsPerEnvelope;
+    : _now = options.now ?? defaultNow,
+      _batchSize = (options.batchSize ?? 100) < Limits.maxItemsPerEnvelope
+          ? (options.batchSize ?? 100)
+          : Limits.maxItemsPerEnvelope;
 
   final TransportOptions options;
   final int Function() _now;
@@ -133,16 +127,12 @@ class Transport {
 
     HttpResponse response;
     try {
-      response = await options.post(
-        envelopeUrl,
-        {
-          'content-type': 'application/json',
-          'content-encoding': 'gzip',
-          Headers.apiKey: options.apiKey,
-          Headers.framework: sdkFramework,
-        },
-        body,
-      );
+      response = await options.post(envelopeUrl, {
+        'content-type': 'application/json',
+        'content-encoding': 'gzip',
+        Headers.apiKey: options.apiKey,
+        Headers.framework: sdkFramework,
+      }, body);
     } on Exception {
       _scheduleRetry(null);
       return FlushResult.retry;
@@ -169,15 +159,15 @@ class Transport {
   }
 
   Envelope _envelopeFor(Batch batch) => Envelope(
-        sentAt: _now(),
-        sdkName: options.sdkName,
-        sdkVersion: options.sdkVersion,
-        context: EnvelopeContext(
-          installationId: batch.context.installationId,
-          app: batch.context.app,
-          device: batch.context.device,
-          user: batch.context.user,
-        ),
-        items: batch.items,
-      );
+    sentAt: _now(),
+    sdkName: options.sdkName,
+    sdkVersion: options.sdkVersion,
+    context: EnvelopeContext(
+      installationId: batch.context.installationId,
+      app: batch.context.app,
+      device: batch.context.device,
+      user: batch.context.user,
+    ),
+    items: batch.items,
+  );
 }

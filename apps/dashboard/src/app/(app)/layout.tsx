@@ -5,6 +5,7 @@ import {
   BillingIcon,
   EventsIcon,
   IssuesIcon,
+  JourneyIcon,
   MarkIcon,
   NetworkIcon,
   OverviewIcon,
@@ -12,6 +13,7 @@ import {
   ReleasesIcon,
   SessionsIcon,
   SettingsIcon,
+  SignalIcon,
   UsersIcon,
 } from '@/components/icons';
 import { isBillingEnabled } from '@/lib/flags';
@@ -23,7 +25,9 @@ const monitor = [
   { href: '/overview', label: 'Overview', icon: <OverviewIcon /> },
   { href: '/issues', label: 'Issues', icon: <IssuesIcon /> },
   { href: '/sessions', label: 'Sessions', icon: <SessionsIcon /> },
+  { href: '/journeys', label: 'Journeys', icon: <JourneyIcon /> },
   { href: '/network', label: 'Network', icon: <NetworkIcon /> },
+  { href: '/connectivity', label: 'Connectivity', icon: <SignalIcon /> },
   { href: '/events', label: 'Events', icon: <EventsIcon /> },
   { href: '/performance', label: 'Performance', icon: <PerformanceIcon /> },
   { href: '/releases', label: 'Releases', icon: <ReleasesIcon /> },

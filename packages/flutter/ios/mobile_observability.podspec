@@ -3,7 +3,7 @@
 #
 Pod::Spec.new do |s|
   s.name             = 'mobile_observability'
-  s.version          = '0.1.0'
+  s.version          = '0.2.0'
   s.summary          = 'Crash reporting, performance and network monitoring for Flutter apps.'
   s.description      = <<-DESC
 Crash reporting, error grouping, startup/screen performance and network

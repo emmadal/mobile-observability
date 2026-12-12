@@ -15,19 +15,18 @@ class Harness {
   int launchStart() => 900000;
 
   NavigationTracker build() => NavigationTracker(
-        NavigationTrackerOptions(
-          now: () => now,
-          scheduleAfterFrame: scheduleMicrotask,
-          launchStart: launchStart,
-          onMetric: metrics.add,
-          onRouteChange: routes.add,
-        ),
-      );
+    NavigationTrackerOptions(
+      now: () => now,
+      scheduleAfterFrame: scheduleMicrotask,
+      launchStart: launchStart,
+      onMetric: metrics.add,
+      onRouteChange: routes.add,
+    ),
+  );
 }
 
 void main() {
-  testWidgets('the first screen is a cold ttr measured from the launch',
-      (tester) async {
+  testWidgets('the first screen is a cold ttr measured from the launch', (tester) async {
     final harness = Harness();
     final tracker = harness.build();
 
@@ -46,8 +45,9 @@ void main() {
     expect(metric.valueMs, greaterThanOrEqualTo(0));
   });
 
-  testWidgets('pushing a named screen records its cold ttr, popping reveals nothing new',
-      (tester) async {
+  testWidgets('pushing a named screen records its cold ttr, popping reveals nothing new', (
+    tester,
+  ) async {
     final harness = Harness();
     final tracker = harness.build();
 
@@ -56,9 +56,7 @@ void main() {
         navigatorObservers: [tracker],
         onGenerateRoute: (settings) => MaterialPageRoute<void>(
           settings: settings,
-          builder: (context) => Scaffold(
-            body: Center(child: Text('Screen: ${settings.name}')),
-          ),
+          builder: (context) => Scaffold(body: Center(child: Text('Screen: ${settings.name}'))),
         ),
         home: Builder(
           builder: (context) => TextButton(

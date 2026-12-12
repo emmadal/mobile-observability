@@ -30,9 +30,9 @@ bool isSensitiveKey(String key) {
 
 /// Returns a copy where every sensitive top-level key is redacted.
 Map<String, Object?> redactSensitive(Map<String, Object?> values) => {
-      for (final entry in values.entries)
-        entry.key: isSensitiveKey(entry.key) ? _redacted : entry.value,
-    };
+  for (final entry in values.entries)
+    entry.key: isSensitiveKey(entry.key) ? _redacted : entry.value,
+};
 
 const _maxRedactDepth = 8;
 
@@ -47,8 +47,9 @@ Object? redactDeep(Object? value, [int depth = 0]) {
   return {
     for (final entry in (value as Map<Object?, Object?>).entries)
       if (entry.key is String)
-        entry.key as String:
-            isSensitiveKey(entry.key as String) ? _redacted : redactDeep(entry.value, depth + 1),
+        entry.key as String: isSensitiveKey(entry.key as String)
+            ? _redacted
+            : redactDeep(entry.value, depth + 1),
   };
 }
 
@@ -167,8 +168,7 @@ String? sanitizeResponseBody(String text, int maxLength) {
     }
   }
   // Only the kept prefix (with room for a value cut at the edge) is scanned.
-  final kept =
-      trimmed.length <= maxLength * 2 ? trimmed : trimmed.substring(0, maxLength * 2);
+  final kept = trimmed.length <= maxLength * 2 ? trimmed : trimmed.substring(0, maxLength * 2);
   return truncated(_redactText(kept), maxLength);
 }
 

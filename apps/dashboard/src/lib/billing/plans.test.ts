@@ -20,6 +20,7 @@ describe('plans (spec §3, as revised 2026-11-30: Free drops to 5k items and los
         releases: false,
         detailedPages: false,
         auditLog: false,
+        journeys: false,
       },
     });
     expect(PLANS.starter).toMatchObject({
@@ -27,7 +28,13 @@ describe('plans (spec §3, as revised 2026-11-30: Free drops to 5k items and los
       trialDays: 7,
       lookupKey: 'starter_monthly',
       limits: { projects: 3, members: 5, monthlyItems: 100_000, retentionDays: 30, alertRules: 3 },
-      features: { fullRequestDetails: false, releases: true, detailedPages: true, auditLog: false },
+      features: {
+        fullRequestDetails: false,
+        releases: true,
+        detailedPages: true,
+        auditLog: false,
+        journeys: true,
+      },
     });
     expect(PLANS.enterprise).toMatchObject({
       priceUsd: 20,
@@ -40,7 +47,13 @@ describe('plans (spec §3, as revised 2026-11-30: Free drops to 5k items and los
         retentionDays: 90,
         alertRules: Number.POSITIVE_INFINITY,
       },
-      features: { fullRequestDetails: true, releases: true, detailedPages: true, auditLog: true },
+      features: {
+        fullRequestDetails: true,
+        releases: true,
+        detailedPages: true,
+        auditLog: true,
+        journeys: true,
+      },
     });
   });
 
