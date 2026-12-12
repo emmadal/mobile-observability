@@ -1,9 +1,18 @@
 /**
- * The four feature pages, one template (T12). Content only — the template
- * lives in src/app/(marketing)/features/[slug]/page.tsx.
+ * The feature pages, one template (T12). Content only — the template lives
+ * in src/app/(marketing)/features/[slug]/page.tsx. The first four are the
+ * monitoring basics; journeys, frustration and connectivity are the answers
+ * crash reporting alone does not give.
  */
 export interface FeatureContent {
-  slug: 'crashes' | 'network' | 'sessions' | 'performance';
+  slug:
+    | 'crashes'
+    | 'network'
+    | 'sessions'
+    | 'performance'
+    | 'journeys'
+    | 'frustration'
+    | 'connectivity';
   name: string;
   title: string;
   description: string;
@@ -110,6 +119,75 @@ export const FEATURES: FeatureContent[] = [
         'The performance page shows the navigation p75 of that screen tripling against its target, and the release marker points at the version that did it.',
     },
     page: 'Performance',
+  },
+  {
+    slug: 'journeys',
+    name: 'Journeys',
+    title: 'Journeys with drop-off causes',
+    description:
+      'Define a critical flow as screens and events, and see for every step how many users gave up and which crash, failed request, freeze or rage tap came right before.',
+    headline: 'Not just where users drop off. Why.',
+    body: 'A funnel tells you 40% of users leave between checkout and payment. It does not tell you that most of them hit a failing endpoint first. A journey is the screens and events of a flow you care about; for every session that stopped at a step, the dashboard looks at what happened next in that session and names the technical cause, with the issue, endpoint or screen behind it.',
+    points: [
+      'Steps from what the SDK already sends: screens from your navigation integration, events from Observe.logEvent',
+      'Per step: sessions lost, and the share of them that crashed, froze, hit a network failure or an API error, rage-tapped, went offline or waited on a slow screen',
+      'The culprit for each cause: the issue to open, the endpoint that failed, the screen that was slow',
+      'Conversion with and without a technical problem, so the cost of bugs is a number of lost completions',
+      'Recent abandoned sessions, one click from the full session timeline',
+    ],
+    story: {
+      situation:
+        'A payment flow converts at 36%. Product suspects the price page, engineering suspects nothing: there is no crash spike.',
+      outcome:
+        'The journey shows 61% of the users lost after checkout hit POST /payments failing first, and that sessions without a problem convert at 72%. The fix is a timeout and a retry, not a redesign.',
+    },
+    page: 'Journeys',
+  },
+  {
+    slug: 'frustration',
+    name: 'Rage taps & experience score',
+    title: 'Rage taps and the experience score',
+    description:
+      'Rage taps detected on device, an experience score per segment, and the list of users support should call back before they churn.',
+    headline: 'Find the users who suffered, before they leave a one-star review.',
+    body: 'Crash-free rate misses the user who tapped a dead button eight times, waited on a frozen screen, or watched three requests fail in a row. The SDK detects rage taps on device, and the dashboard counts a session as frustrated when it crashed, froze, rage-tapped or hit repeated failed requests. The share of calm sessions is the experience score, per segment, with the users who had the worst of it listed by phone or id.',
+    points: [
+      'Rage taps: three or more taps within a second on the same spot, detected by both SDKs with nothing to add per screen',
+      'Experience score: the share of sessions with no crash, freeze, rage tap or repeated failed requests',
+      'Scores per user segment, so one product line or role going bad stands out',
+      'Users to call back: the identified users with the most frustrated sessions, and what went wrong for each',
+      'Every session page lists its frustration signals, from rage taps to time offline',
+    ],
+    story: {
+      situation:
+        'Crash-free sessions sit at 99.6%, yet merchants keep writing in. The Users page shows the merchant segment at 71 against 93 for everyone else.',
+      outcome:
+        'The call-back list names twelve merchants with six rage taps each on the same "Confirm" button, which silently waits on a slow endpoint. Support calls them the same afternoon.',
+    },
+    page: 'Users',
+  },
+  {
+    slug: 'connectivity',
+    name: 'Connectivity & data cost',
+    title: 'Connectivity and mobile data cost',
+    description:
+      'Time offline per session, API data per session and over cellular, failures by country and connection type, and the endpoints that cost your users the most data.',
+    headline: 'Your users are not on office Wi-Fi.',
+    body: 'Mobile apps live on prepaid data plans, crowded cells and trains that go through tunnels. The SDK records every switch between offline and online, and the size of every request it captures, so the Connectivity page answers what generic API monitoring cannot: how long users are cut off, what a session costs them in data, and which countries and endpoints make it worse.',
+    points: [
+      'Share of sessions that went offline, and how long they stayed offline (median and slowest tenth)',
+      'API data per session, the share sent over cellular, and the cellular cost of a typical session',
+      'Network failures, API errors and latency by connection type: Wi-Fi, cellular, ethernet',
+      'Countries ranked by sessions, with offline share, failure rate, p75 latency and cellular data per session',
+      'The heaviest endpoints on cellular, per 1,000 sessions: what to compress, paginate or cache first',
+    ],
+    story: {
+      situation:
+        'Retention in one country is half of the others with the same app version and no crash difference.',
+      outcome:
+        'Connectivity shows a third of sessions there go offline and that a feed endpoint sends 1.9 MB per session over cellular. Paginating it halves the data cost and the drop-off.',
+    },
+    page: 'Connectivity',
   },
 ];
 

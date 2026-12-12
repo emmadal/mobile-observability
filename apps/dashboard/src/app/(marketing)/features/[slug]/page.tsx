@@ -5,9 +5,12 @@ import type { ReactNode } from 'react';
 import {
   ArrowRightIcon,
   IssuesIcon,
+  JourneyIcon,
   NetworkIcon,
   PerformanceIcon,
   SessionsIcon,
+  SignalIcon,
+  TapIcon,
 } from '@/components/icons';
 import {
   CtaBlock,
@@ -19,7 +22,10 @@ import {
 import { FEATURES, type FeatureContent, featureForSlug } from '@/components/marketing/features';
 import { Spotlight } from '@/components/marketing/motion';
 import {
+  ConnectivityRows,
+  FrustrationRows,
   IssueRows,
+  JourneyFunnel,
   LaunchChart,
   RequestRows,
   SessionTimeline,
@@ -28,7 +34,7 @@ import { Reveal } from '@/components/marketing/reveal';
 
 const SLUGS = FEATURES.map((feature) => feature.slug);
 
-/** Feature page by slug: /features/{crashes,network,sessions,performance}. */
+/** Feature page by slug: /features/{crashes,network,sessions,performance,journeys,…}. */
 export function generateStaticParams() {
   return SLUGS.map((slug) => ({ slug }));
 }
@@ -38,6 +44,9 @@ const ICONS = {
   network: <NetworkIcon />,
   sessions: <SessionsIcon />,
   performance: <PerformanceIcon />,
+  journeys: <JourneyIcon />,
+  frustration: <TapIcon />,
+  connectivity: <SignalIcon />,
 } as const;
 
 /** The product mock each page leads with, and the window title above it. */
@@ -46,6 +55,9 @@ const MOCKS: Record<FeatureContent['slug'], { title: string; body: ReactNode }> 
   network: { title: 'checkout-flow / Network', body: <RequestRows /> },
   sessions: { title: 'Session 8f2c41a0, iPhone 15', body: <SessionTimeline /> },
   performance: { title: 'checkout-flow / Releases', body: <LaunchChart /> },
+  journeys: { title: 'checkout-flow / Journeys / Payment', body: <JourneyFunnel /> },
+  frustration: { title: 'checkout-flow / Users / Users to call back', body: <FrustrationRows /> },
+  connectivity: { title: 'checkout-flow / Connectivity', body: <ConnectivityRows /> },
 };
 
 export async function generateMetadata(props: PageProps<'/features/[slug]'>): Promise<Metadata> {
@@ -201,7 +213,7 @@ function Others({ others }: { others: FeatureContent[] }) {
         </Reveal>
         <Spotlight className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
           {others.map((other, index) => (
-            <Reveal key={other.slug} className={['', 'm-delay-2', 'm-delay-4'][index]}>
+            <Reveal key={other.slug} className={['', 'm-delay-2', 'm-delay-4'][index % 3]}>
               <Link
                 href={`/features/${other.slug}`}
                 className="m-spot m-cta group flex h-full flex-col gap-3 rounded-2xl border border-line bg-panel p-6"

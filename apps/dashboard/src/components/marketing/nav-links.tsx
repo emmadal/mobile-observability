@@ -10,12 +10,15 @@ import {
   CloseIcon,
   CodeIcon,
   IssuesIcon,
+  JourneyIcon,
   LayersIcon,
   MenuIcon,
   NetworkIcon,
   PerformanceIcon,
   SessionsIcon,
+  SignalIcon,
   SparkIcon,
+  TapIcon,
 } from '@/components/icons';
 
 /**
@@ -62,6 +65,34 @@ const PRODUCT: NavItem[] = [
     body: 'Launch times and release health',
     icon: <PerformanceIcon />,
     tone: 'bg-warning/12 text-warning',
+  },
+  {
+    href: '/features/journeys',
+    title: 'Journeys',
+    body: 'Why users give up, step by step',
+    icon: <JourneyIcon />,
+    tone: 'bg-(--m-violet)/12 text-(--m-violet)',
+  },
+  {
+    href: '/features/frustration',
+    title: 'Rage taps & experience',
+    body: 'Who suffered, and who to call back',
+    icon: <TapIcon />,
+    tone: 'bg-critical/12 text-critical',
+  },
+  {
+    href: '/features/connectivity',
+    title: 'Connectivity',
+    body: 'Offline time and mobile data cost',
+    icon: <SignalIcon />,
+    tone: 'bg-series/12 text-series',
+  },
+  {
+    href: '/platforms',
+    title: 'Platforms',
+    body: 'Expo, React Native and Flutter',
+    icon: <CodeIcon />,
+    tone: 'bg-good/12 text-good',
   },
 ];
 
@@ -308,6 +339,16 @@ export function MarketingNav() {
           </li>
           <li>
             <Link
+              href="/platforms"
+              aria-current={isSection('/platforms') ? 'page' : undefined}
+              onPointerEnter={hoverClose}
+              className={`${triggerClass} text-ink-2 hover:text-ink aria-[current=page]:text-ink`}
+            >
+              Platforms
+            </Link>
+          </li>
+          <li>
+            <Link
               href="/pricing"
               aria-current={pathname === '/pricing' ? 'page' : undefined}
               onPointerEnter={hoverClose}
@@ -479,6 +520,10 @@ export function MarketingMobileMenu({ signedIn }: { signedIn: boolean }) {
               </div>
             </details>
           ))}
+          <Link href="/platforms" onClick={close} className={plainLink}>
+            Platforms
+            <ArrowRightIcon className="size-4 text-ink-3" />
+          </Link>
           <Link href="/pricing" onClick={close} className={plainLink}>
             Pricing
             <ArrowRightIcon className="size-4 text-ink-3" />
