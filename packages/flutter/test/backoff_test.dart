@@ -35,9 +35,6 @@ void main() {
   test('parseRetryAfter reads HTTP dates', () {
     // Wed, 21 Oct 2015 07:28:00 GMT
     final epoch = DateTime.utc(2015, 10, 21, 7, 27, 30).millisecondsSinceEpoch;
-    expect(
-      parseRetryAfter('Wed, 21 Oct 2015 07:28:00 GMT', epoch),
-      30000,
-    );
+    expect(parseRetryAfter('Wed, 21 Oct 2015 07:28:00 GMT', epoch), 30000);
   });
 }

@@ -8,10 +8,7 @@ ObservabilityClient? _client;
 ObservabilityClient getClient() {
   final existing = _client;
   if (existing != null) return existing;
-  final created = ObservabilityClient(
-    bridge: MethodChannelBridge(),
-    onWarn: _warn,
-  );
+  final created = ObservabilityClient(bridge: MethodChannelBridge(), onWarn: _warn);
   _client = created;
   return created;
 }

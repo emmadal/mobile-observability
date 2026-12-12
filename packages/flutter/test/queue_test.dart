@@ -19,10 +19,10 @@ class MemoryStorage implements QueueStorage {
 EventItem event(String id) => EventItem(eventId: id, timestamp: 1000, name: 'tap');
 
 EnvelopeContext context(String installationId) => EnvelopeContext(
-      installationId: installationId,
-      app: const AppContext(version: '1', build: '1'),
-      device: const DeviceContext(platform: 'ios', osVersion: '17'),
-    );
+  installationId: installationId,
+  app: const AppContext(version: '1', build: '1'),
+  device: const DeviceContext(platform: 'ios', osVersion: '17'),
+);
 
 void main() {
   test('enqueue keeps FIFO order and nextBatch returns the same context', () {
@@ -113,12 +113,8 @@ void main() {
       handled: true,
       exceptionType: 'StateError',
       exceptionMessage: 'no element',
-      frames: const [
-        Frame(function: 'main', file: 'main.dart', line: 3, column: 1, inApp: true),
-      ],
-      breadcrumbs: [
-        const Breadcrumb(timestamp: 1, category: 'navigation', message: '/home'),
-      ],
+      frames: const [Frame(function: 'main', file: 'main.dart', line: 3, column: 1, inApp: true)],
+      breadcrumbs: [const Breadcrumb(timestamp: 1, category: 'navigation', message: '/home')],
       routeName: '/home',
       tags: const {'flow': 'checkout'},
     );

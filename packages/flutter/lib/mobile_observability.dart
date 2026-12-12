@@ -70,8 +70,7 @@ abstract final class Observe {
     required String message,
     String? level,
     Map<String, Object?>? data,
-  }) =>
-      getClient().addBreadcrumb(category: category, message: message, level: level, data: data);
+  }) => getClient().addBreadcrumb(category: category, message: message, level: level, data: data);
 
   /// A dart:io `HttpClient` whose requests are recorded and shown on the
   /// dashboard.
@@ -79,8 +78,7 @@ abstract final class Observe {
 
   /// Records one HTTP request observed outside the SDK's own client —
   /// typically from a dio or `package:http` interceptor.
-  static void recordRequest(CompletedRequest request) =>
-      getClient().recordRequest(request);
+  static void recordRequest(CompletedRequest request) => getClient().recordRequest(request);
 
   /// The base URL of this app's own ingest endpoint, so interceptors can
   /// skip requests the SDK makes itself.

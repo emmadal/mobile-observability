@@ -5,10 +5,29 @@ void main() {
   group('isSensitiveKey', () {
     test('flags credentials, payment data and personal identifiers', () {
       for (final key in [
-        'password', 'userPassword', 'PASSWORD', 'pwd', 'secret', 'clientSecret',
-        'token', 'accessToken', 'api_key', 'apiKey', 'authorization', 'Bearer',
-        'creditCard', 'card_number', 'cvv', 'cvc', 'ssn', 'otp', 'oneTimeCode',
-        'pin', 'pinCode', 'credentials', 'one-time-code',
+        'password',
+        'userPassword',
+        'PASSWORD',
+        'pwd',
+        'secret',
+        'clientSecret',
+        'token',
+        'accessToken',
+        'api_key',
+        'apiKey',
+        'authorization',
+        'Bearer',
+        'creditCard',
+        'card_number',
+        'cvv',
+        'cvc',
+        'ssn',
+        'otp',
+        'oneTimeCode',
+        'pin',
+        'pinCode',
+        'credentials',
+        'one-time-code',
       ]) {
         expect(isSensitiveKey(key), isTrue, reason: key);
       }
@@ -33,15 +52,17 @@ void main() {
   });
 
   test('redactDeep walks nested maps and lists', () {
-    final redacted = redactDeep({
-      'user': {
-        'name': 'ada',
-        'token': 'secret',
-        'history': [
-          {'otp': '123456', 'page': 1},
-        ],
-      },
-    }) as Map<String, Object?>;
+    final redacted =
+        redactDeep({
+              'user': {
+                'name': 'ada',
+                'token': 'secret',
+                'history': [
+                  {'otp': '123456', 'page': 1},
+                ],
+              },
+            })
+            as Map<String, Object?>;
     final user = redacted['user']! as Map<String, Object?>;
     expect(user['name'], 'ada');
     expect(user['token'], '[redacted]');

@@ -8,8 +8,9 @@ void main() {
     expect(value[14], '4');
     expect('89ab'.contains(value[19]), isTrue);
     expect(
-      RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')
-          .hasMatch(value),
+      RegExp(
+        r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$',
+      ).hasMatch(value),
       isTrue,
     );
   });
@@ -28,10 +29,7 @@ void main() {
   test('traceparent has the W3C shape', () {
     final id = traceId();
     final header = traceparent(id);
-    expect(
-      RegExp(r'^00-[0-9a-f]{32}-[0-9a-f]{16}-01$').hasMatch(header),
-      isTrue,
-    );
+    expect(RegExp(r'^00-[0-9a-f]{32}-[0-9a-f]{16}-01$').hasMatch(header), isTrue);
     expect(header.contains(id), isTrue);
   });
 

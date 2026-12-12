@@ -5,16 +5,16 @@ import 'package:mobile_observability/protocol/constants.dart';
 import 'package:mobile_observability/protocol/schema.dart';
 
 Envelope minimalEnvelope(Item item) => Envelope(
-      sentAt: 1700000000000,
-      sdkName: 'mobile_observability_flutter',
-      sdkVersion: '0.1.0',
-      context: EnvelopeContext(
-        installationId: '11111111-2222-4333-8444-555555555555',
-        app: const AppContext(version: '1.2.3', build: '45'),
-        device: const DeviceContext(platform: 'ios', osVersion: '17.4'),
-      ),
-      items: [item],
-    );
+  sentAt: 1700000000000,
+  sdkName: 'mobile_observability_flutter',
+  sdkVersion: '0.1.0',
+  context: EnvelopeContext(
+    installationId: '11111111-2222-4333-8444-555555555555',
+    app: const AppContext(version: '1.2.3', build: '45'),
+    device: const DeviceContext(platform: 'ios', osVersion: '17.4'),
+  ),
+  items: [item],
+);
 
 void main() {
   test('error item serializes exactly like the server schema expects', () {
@@ -32,9 +32,7 @@ void main() {
         Frame(function: 'main', file: 'package:app/main.dart', line: 12, column: 3, inApp: true),
       ],
       rawStack: '#0 main (package:app/main.dart:12:3)',
-      breadcrumbs: [
-        Breadcrumb(timestamp: 1699999999000, category: 'navigation', message: '/home'),
-      ],
+      breadcrumbs: [Breadcrumb(timestamp: 1699999999000, category: 'navigation', message: '/home')],
       routeName: '/home',
       tags: const {'flow': 'checkout'},
     );
@@ -152,7 +150,9 @@ void main() {
   });
 
   test('isWithinJsonDepth rejects deep nesting', () {
-    final shallow = <String, Object?>{'a': {'b': 1}};
+    final shallow = <String, Object?>{
+      'a': {'b': 1},
+    };
     expect(isWithinJsonDepth(shallow), isTrue);
     Object deep = 1;
     for (var index = 0; index < 12; index += 1) {

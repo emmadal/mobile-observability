@@ -15,8 +15,10 @@ abstract final class Limits {
   static const maxBreadcrumbs = 100;
   static const maxRawStackLength = 32 * 1024;
   static const maxMetricValueMs = 60 * 60 * 1000;
+
   /// Response body kept per request (characters).
   static const maxResponseBodyLength = 4096;
+
   /// Full URL kept per request (characters).
   static const maxUrlLength = 2048;
 }
@@ -31,11 +33,7 @@ const startupMetrics = <String>[
 ];
 
 /// Navigation (per-screen) metric names the server understands.
-const navigationMetrics = <String>[
-  'navigation.cold_ttr',
-  'navigation.warm_ttr',
-  'navigation.tti',
-];
+const navigationMetrics = <String>['navigation.cold_ttr', 'navigation.warm_ttr', 'navigation.tti'];
 
 /// Every metric name the server accepts.
 const metricNames = <String>[...startupMetrics, ...navigationMetrics];
@@ -120,23 +118,20 @@ abstract final class Headers {
 }
 
 /// Truncates a string to `max` characters, matching the server's schema.
-String truncated(String value, int max) =>
-    value.length <= max ? value : value.substring(0, max);
+String truncated(String value, int max) => value.length <= max ? value : value.substring(0, max);
 
 /// Free-form JSON values an envelope can hold.
 sealed class JsonValue {
   const JsonValue();
 
   dynamic get value => switch (this) {
-        JsonString(:final value) => value,
-        JsonNumber(:final value) => value,
-        JsonBoolean(:final value) => value,
-        JsonNull() => null,
-        JsonList(:final value) => [for (final item in value) item.value],
-        JsonObject(:final value) => {
-            for (final entry in value.entries) entry.key: entry.value.value,
-          },
-      };
+    JsonString(:final value) => value,
+    JsonNumber(:final value) => value,
+    JsonBoolean(:final value) => value,
+    JsonNull() => null,
+    JsonList(:final value) => [for (final item in value) item.value],
+    JsonObject(:final value) => {for (final entry in value.entries) entry.key: entry.value.value},
+  };
 }
 
 class JsonString extends JsonValue {

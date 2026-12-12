@@ -6,11 +6,7 @@ import 'package:flutter/services.dart';
 
 /// What the native layer reports about a launch.
 class LaunchInfo {
-  const LaunchInfo({
-    required this.processStartTime,
-    required this.prewarmed,
-    this.coldLaunchMs,
-  });
+  const LaunchInfo({required this.processStartTime, required this.prewarmed, this.coldLaunchMs});
 
   final int processStartTime;
   final int? coldLaunchMs;
@@ -123,16 +119,16 @@ class DeviceStateSnapshot {
   }
 
   Map<String, Object?> toJson() => {
-        if (lowPowerMode != null) 'lowPowerMode': lowPowerMode,
-        if (thermalState != null) 'thermalState': thermalState,
-        if (batteryLevel != null) 'batteryLevel': batteryLevel,
-        if (batteryCharging != null) 'batteryCharging': batteryCharging,
-        if (networkConnected != null) 'networkConnected': networkConnected,
-        if (networkType != null) 'networkType': networkType,
-        if (networkExpensive != null) 'networkExpensive': networkExpensive,
-        if (networkConstrained != null) 'networkConstrained': networkConstrained,
-        if (dataSaverEnabled != null) 'dataSaverEnabled': dataSaverEnabled,
-      };
+    if (lowPowerMode != null) 'lowPowerMode': lowPowerMode,
+    if (thermalState != null) 'thermalState': thermalState,
+    if (batteryLevel != null) 'batteryLevel': batteryLevel,
+    if (batteryCharging != null) 'batteryCharging': batteryCharging,
+    if (networkConnected != null) 'networkConnected': networkConnected,
+    if (networkType != null) 'networkType': networkType,
+    if (networkExpensive != null) 'networkExpensive': networkExpensive,
+    if (networkConstrained != null) 'networkConstrained': networkConstrained,
+    if (dataSaverEnabled != null) 'dataSaverEnabled': dataSaverEnabled,
+  };
 }
 
 /// Slow and frozen frame counts, from the native frame tracker.
@@ -247,8 +243,7 @@ class MethodChannelBridge implements NativeBridge {
   /// `flutter test` sets FLUTTER_TEST and its binding never answers platform
   /// messages, so every invoke would hang until a timeout; treating the
   /// bridge as unavailable there keeps apps testable without mocks.
-  static final bool _inFlutterTest =
-      io.Platform.environment.containsKey('FLUTTER_TEST');
+  static final bool _inFlutterTest = io.Platform.environment.containsKey('FLUTTER_TEST');
 
   MethodChannel? _channel;
   bool _available = !_inFlutterTest;
@@ -283,10 +278,13 @@ class MethodChannelBridge implements NativeBridge {
       // the bridge is treated as unavailable.
       return await _methodChannel
           .invokeMethod<T>(method, arguments)
-          .timeout(const Duration(seconds: 3), onTimeout: () {
-        _available = false;
-        return null;
-      });
+          .timeout(
+            const Duration(seconds: 3),
+            onTimeout: () {
+              _available = false;
+              return null;
+            },
+          );
     } on MissingPluginException {
       _available = false;
       return null;
@@ -374,9 +372,7 @@ class MethodChannelBridge implements NativeBridge {
 
   @override
   void triggerTestCrash({required bool asException}) {
-    unawaited(
-      _invoke<Object?>('triggerTestCrash', {'kind': asException ? 'exception' : 'signal'}),
-    );
+    unawaited(_invoke<Object?>('triggerTestCrash', {'kind': asException ? 'exception' : 'signal'}));
   }
 
   @override

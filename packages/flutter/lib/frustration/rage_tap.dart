@@ -62,7 +62,8 @@ class RageTapDetector {
 
   void tap(double x, double y, int at) {
     if (!x.isFinite || !y.isFinite) return;
-    final sameBurst = _burst.isNotEmpty &&
+    final sameBurst =
+        _burst.isNotEmpty &&
         at - _burst.last.at <= windowMs &&
         _distance(x, y, _burst.first) <= radius;
     if (!sameBurst) {
