@@ -93,7 +93,7 @@ export async function confirmTwoFactorSetup(
     action: 'user.two_factor_enabled',
     ip: await clientIp(),
   });
-  revalidatePath('/account');
+  revalidatePath('/account', 'layout');
   return { done: true };
 }
 
@@ -120,7 +120,7 @@ export async function disableTwoFactorAction(
     action: 'user.two_factor_disabled',
     ip: await clientIp(),
   });
-  revalidatePath('/account');
+  revalidatePath('/account', 'layout');
   return { done: true };
 }
 
@@ -168,7 +168,7 @@ export async function deletePasskeyAction(formData: FormData): Promise<void> {
     target: removed?.name ?? null,
     ip: await clientIp(),
   });
-  revalidatePath('/account');
+  revalidatePath('/account', 'layout');
 }
 
 /**
